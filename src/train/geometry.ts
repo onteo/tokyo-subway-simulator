@@ -143,14 +143,22 @@ export class CoachMesh {
   /** Indexed Blender mesh. Local X spans one seat, Y points from the window
    * towards the aisle, Z is measured from the floor. Reflecting the left/right
    * bench changes the sign of the determinant, hence the swapped winding. */
+  /** One seat cushion. The corners a passenger meets are rounded in plan, the
+   *  front of the pan and the top of the back, and the pad is slightly crowned. */
   upholsteredPad(data:readonly [number[],number[]],color:number,side:number,half:number,
-                 floor:number,start:number,end:number) {
+                 floor:number,start:number,end:number,back=false) {
     const [vertices,faces]=data,pack=this.data.body
     const offset=pack.pos.length/3,mid=(start+end)*.5,pitch=end-start
     const normalScale=.45725/pitch
+    const ease=(a:number,b:number,v:number)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
     for(let i=0;i<vertices.length;i+=7) {
-      const p:V=[side*(half-vertices[i+1]*.0005),floor+vertices[i+2]*.0005,mid+pitch*vertices[i]/2048]
-      const n=unit([-side*vertices[i+4],vertices[i+5],normalScale*vertices[i+3]])
+      const u=vertices[i]/1024,depth=vertices[i+1]*.0005,height=vertices[i+2]*.0005
+      const corner=ease(.42,1,Math.abs(u))*(back?ease(.62,.81,height):ease(.44,.61,depth))
+      const crown=(1-u*u)*(back?ease(.42,.5,height)*(1-ease(.7,.81,height)):ease(.2,.3,depth)*(1-ease(.5,.6,depth)))
+      const facing=back?Math.max(0,vertices[i+4]/127):Math.max(0,vertices[i+5]/127)
+      const p:V=[side*(half-depth-(back?.012*crown*facing:0)),floor+height+(back?0:.013*crown*facing),
+        mid+pitch*.5*u*(.985-.24*corner*corner)]
+      const n=unit([-side*vertices[i+4],vertices[i+5],normalScale*vertices[i+3]+Math.sign(u)*corner*96])
       pack.vertex(p,n,blankUV,color,upholstery,this.slide,vertices[i+6]/255)
     }
     for(let i=0;i<faces.length;i+=3){

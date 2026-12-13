@@ -75,8 +75,10 @@ const textureLayer=`
       vec4 tex = texture2D(railNoise,seatUV*1.52)-0.5;
       float fleck = texture2D(railNoise, seatUV*.30).r-.5;
       float weave = texture2D(railNoise, seatUV*.65).a-.5;
-      micro = .36*tex.a+.27*tex.r;
-      diffuseColor.rgb *= 1.0+micro+.29*fleck+.40*weave;
+      // A fine, even weave: the yarn shows up close, the cloth reads as one colour.
+      micro = .15*tex.a+.10*tex.r;
+      float yarn = .05*sin(seatUV.x*1450.0)*sin(seatUV.y*1180.0);
+      diffuseColor.rgb *= 1.0+micro+yarn+.07*fleck+.11*weave;
       // Moquette patterns are sampled in physical millimetres. Reduce their
       // contrast before they slip below the pixel footprint on distant seats.
       vec2 texel=seatUV*vec2(110.0,138.0);

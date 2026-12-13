@@ -269,7 +269,7 @@ export class Hud {
           sim.phase==='closing'?tr('閉扉中','Closing doors'):sim.phase==='opening'?tr('開扉中','Opening doors'):tr('ドアを開ける','Open doors')
         button.title=button.disabled?label:label+tr('（Space）',' (Space)')
         button.setAttribute('aria-label',label)
-        button.innerHTML=icon(correction?'RotateCcw':sim.phase==='open'?'DoorClosed':'DoorOpen',16)+'<span>'+label+'</span>'
+        button.innerHTML=icon(correction?'RotateCcw':sim.phase==='open'||sim.phase==='opening'?'DoorOpen':'DoorClosed',16)+'<span>'+label+'</span>'
         all<HTMLButtonElement>('.keys-drive button,[data-act=emergency]').forEach(b=>b.disabled=!available)
         $('#assist').setAttribute('aria-pressed',String(sim.driverAssist))
       }

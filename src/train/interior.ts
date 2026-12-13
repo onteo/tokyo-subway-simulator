@@ -84,7 +84,7 @@ function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
     for(let j=0;j<count;j++){
       const z=mix(a,b,j/count),end=mix(a,b,(j+1)/count)
       m.upholsteredPad(panCushion,f.seat,s,g.half,floor,z,end)
-      m.upholsteredPad(backCushion,f.back,s,g.half,floor,z,end)
+      m.upholsteredPad(backCushion,f.back,s,g.half,floor,z,end,true)
     }
   } else {
     // Retain the original low-detail extrusions in the unoccupied cars.
