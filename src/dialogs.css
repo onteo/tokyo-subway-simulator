@@ -4,6 +4,7 @@ dialog::backdrop{background:#050b1399;backdrop-filter:blur(5px)}
 #modal[data-kind="status"],#modal[data-kind="credits"]{width:min(560px,calc(100% - 32px))}
 .dialog-head,.caption,.list-row,.link-row,.pills,.slider,.check,.searchbox{display:flex;align-items:center}
 .dialog-head{justify-content:space-between;flex:none;padding:14px 15px 14px 22px;border-bottom:1px solid var(--stroke)}
+.dialog-head .ib:focus-visible{outline:0}
 .dialog-head h2{font-size:18px;font-weight:720;margin:0}
 #dialog-content{overflow:auto;overscroll-behavior:contain;padding:0 21px 17px;scrollbar-width:thin;scrollbar-color:#455269 transparent}
 #dialog-content h3,#layers h3{color:#a0afbf;font-size:12px;letter-spacing:.05em;font-weight:600;margin:17px 0 9px}

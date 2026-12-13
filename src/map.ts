@@ -50,6 +50,8 @@ export class RailMap {
   private compactLandscape=false
   private pinWidth=0
   private pinch=0
+  private drag={x:0,y:0,t:0}
+  private glide?:{x:number;y:number;t:number}
   private click?:{x:number;y:number}
   private unclean=true
   private moving=false
@@ -148,11 +150,11 @@ export class RailMap {
       const m1=this.network.M1A.path,xs=m1.map(p=>p[0]),ys=m1.map(p=>p[1])
       const a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys)
       const mobile=w<740&&!this.compactLandscape
-      const z=mobile?clamp(w*.84/(b-a),.03,.05):Math.min(2*(w-this.center.x)*.66/(b-a),h*.6/(d-c))
+      const z=(mobile?clamp(w*.84/(b-a),.03,.05):Math.min(2*(w-this.center.x)*.66/(b-a),h*.6/(d-c)))*1.14
       this.goto((a+b)/2,(c+d)/2,z,animate)
       return
     }
-    const z=w<740?clamp(w/8350,.043,.072):clamp(Math.min((w-322)/12950,h/9440),.059,.141)
+    const z=(w<740?clamp(w/8350,.043,.072):clamp(Math.min((w-322)/12950,h/9440),.059,.141))*1.14
     this.goto(-170,140,z,animate)
   }
   private goto(x:number,y:number,z:number,animate=true){
@@ -208,7 +210,8 @@ export class RailMap {
     canvas.onpointerdown=ev=>{
       const p=at(ev)
       canvas.setPointerCapture(ev.pointerId)
-      this.animation=undefined;this.pointers.set(ev.pointerId,p);this.click=p
+      this.animation=undefined;this.glide=undefined;this.drag={x:0,y:0,t:performance.now()}
+      this.pointers.set(ev.pointerId,p);this.click=p
       this.pinch=0;this.hideTip()
       canvas.style.cursor='grabbing'
     }
@@ -226,6 +229,9 @@ export class RailMap {
         if(this.click&&Math.hypot(this.click.x-p.x,this.click.y-p.y)<4)return
         this.click=undefined
         this.v.x-=(p.x-last.x)/this.v.z;this.v.y-=(p.y-last.y)/this.v.z
+        // Finger speed in px/ms, smoothed over the last few moves, for the glide on release.
+        const now=performance.now(),dt=Math.max(1,now-this.drag.t),k=Math.min(1,dt/60)
+        this.drag={x:mix(this.drag.x,(p.x-last.x)/dt,k),y:mix(this.drag.y,(p.y-last.y)/dt,k),t:now}
         this.bound()
       }
       this.moving=true;this.invalidate()
@@ -234,7 +240,10 @@ export class RailMap {
       this.pointers.delete(ev.pointerId)
       canvas.style.cursor='grab'
       if(!this.pointers.size){
-        this.moving=false;this.invalidate()
+        const still=performance.now()-this.drag.t>90,speed=Math.hypot(this.drag.x,this.drag.y)
+        if(!this.click&&!still&&speed>.08)this.glide={x:this.drag.x,y:this.drag.y,t:performance.now()}
+        else this.moving=false
+        this.invalidate()
         const p=this.click;this.click=undefined
         if(p){
           const hit=this.hit(p.x,p.y,ev.pointerType==='touch'?6:1)
@@ -469,6 +478,14 @@ export class RailMap {
       this.v.x=mix(a.from.x,a.to.x,t);this.v.y=mix(a.from.y,a.to.y,t);this.v.z=mix(a.from.z,a.to.z,t)
       this.invalidate()
       if(t>=1)this.animation=undefined
+    }
+    if(this.glide){
+      // Coast after a flick, slowing exponentially like a native map.
+      const g=this.glide,dt=Math.min(40,time-g.t),decay=Math.exp(-dt/320)
+      this.v.x-=g.x*dt/this.v.z;this.v.y-=g.y*dt/this.v.z;this.bound()
+      g.x*=decay;g.y*=decay;g.t=time
+      if(Math.hypot(g.x,g.y)<.012){this.glide=undefined;this.moving=false}
+      this.invalidate()
     }
     const dirty=this.unclean
     if(dirty)this.paint()

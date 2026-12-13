@@ -39,18 +39,24 @@ export class Announcer {
   level(volume:number, inside:boolean) {
     if (this.out && this.ctx) this.out.gain.setTargetAtTime(volume * (inside ? .85 : .18), this.ctx.currentTime, .08)
   }
-  next(stop:Stop, after = 3.5) {
+  /** After departure: the next station, with interchanges and the English part. */
+  next(stop:Stop) { this.say(stop.code, true, 3.5) }
+  /** On the approach, after a chime: the station's name. */
+  approach(stop:Stop) { this.say(stop.code + '-n', true, 0) }
+  /** As the doors open: the station's name again. */
+  arrived(stop:Stop) { this.say(stop.code + '-n', false, .2) }
+  private say(file:string, bell:boolean, after:number) {
     const { ctx, entry } = this
     if (!ctx || !entry || !this.chime) return
     this.silence()
-    const voice = clip(ctx, `voice/${this.line}/${stop.code}.mp3`, this.abort.signal)
+    const voice = clip(ctx, `voice/${this.line}/${file}.mp3`, this.abort.signal)
     voice.catch(() => {})
     this.timer = window.setTimeout(async () => {
       try {
-        const [bell, words] = await Promise.all([this.chime!, voice])
+        const [tone, words] = await Promise.all([this.chime!, voice])
         if (this.abort.signal.aborted || ctx.state === 'closed') return
         let at = ctx.currentTime + .05
-        for (const buffer of [bell, words]) {
+        for (const buffer of bell ? [tone, words] : [words]) {
           const source = new AudioBufferSourceNode(ctx, { buffer })
           source.connect(entry); source.start(at)
           this.playing.push(source)
