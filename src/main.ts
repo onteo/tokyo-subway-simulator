@@ -329,10 +329,15 @@ async function init(){
       back();showError(e)
     }
   }
+  function cities(open=$('#cities').hidden){
+    $('#cities').hidden=!open
+    $('.brand').setAttribute('aria-expanded',String(open))
+  }
   function execute(k:string){
     const {line,start,dir}=journey
     switch(k){
       case 'dismiss':close();break
+      case 'cities':cities();break
       case 'continue':continueGame();break
       case 'map-home':map.solo=false;map.home();break
       case 'collapse':$('#card').hidden=true;$('#expand').hidden=false;$('#geography').classList.add('reduced');break
@@ -369,6 +374,7 @@ async function init(){
     const el=ev.target as HTMLElement
     if(el===dlg){const b=dlg.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)close();return}
     if(!el.closest('#map-flags'))$('#layers').hidden=true
+    if(!el.closest('.brand'))cities(false)
     const button=el.closest<HTMLButtonElement>('button')
     if(!button||button.disabled)return
     const a=button.dataset
