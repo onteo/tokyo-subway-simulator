@@ -6,7 +6,7 @@ export interface Host {
   restart:(mode:Mode,plan:Journey)=>void
   help:()=>void
   settings:()=>void
-  message:(text:string)=>void
+  message:(text:string,progress?:number)=>void
   full:()=>void
   sound:()=>void
   vehicles:()=>{vehicles:Vehicle[];now:number}
@@ -54,7 +54,7 @@ export class Game {
     this.game=$('#game')
   }
   async open(){
-    this.host.message(tr('線路を読み込み中','Loading tracks'))
+    this.host.message(tr('線路を読み込み中','Loading tracks'),.04)
     const initAudio=this.audio.init()
     const tracks=await loadTracks()
     if(this.abort.signal.aborted)return

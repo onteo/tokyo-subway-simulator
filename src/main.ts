@@ -8,9 +8,10 @@ import './mobile.css'
 import {lines,loadNetwork,mainCode,home,jst,optionsAt,terminal,routeName,destName,destIndex,progressAt,type Feed,type Journey,type Vehicle,type Dir,type Line} from './lines.ts'
 import {RailMap,type Pick} from './map.ts'
 import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,basis,rowText,volumeIcon,clockText,operatorLabel,type Preferences} from './ui.ts'
-import {displayCode,displayLine,displayText} from './identity.ts'
+import {displayCode,displayLine} from './identity.ts'
 import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
+import {showLoader,updateLoader} from './loader.ts'
 import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
 import type {Mode} from './simulation.ts'
 import type {Game} from './game.ts'
@@ -296,9 +297,7 @@ async function init(){
     }
     const token=++request
     $('#continue').hidden=true;map.player=undefined
-    $('#loading').hidden=false
-    $('#preparing').textContent=lineName(plan.line.code)+tr('　',' · ')+modelName(plan.line)
-    $('#loading-message').textContent=tr('車両を準備中','Preparing train')
+    showLoader(plan,ist?cover:'./art/photo/'+plan.line.code+'.webp')
     // Train sound is the point of a ride: play it even when the phone's ringer is silenced.
     const session=(navigator as Navigator&{audioSession?:{type:string}}).audioSession
     if(session)session.type='playback'
@@ -312,7 +311,7 @@ async function init(){
       const game=new Game(net,plan,mode,audio,{
         back,chart,restart:(m,p)=>void play(m,p),
         settings:()=>{settings();tools()},help,
-        message:text=>$('#loading-message').textContent=displayText(text),
+        message:updateLoader,
         full,sound,vehicles:()=>({vehicles,now:feed?.now??0})
       })
       active=game

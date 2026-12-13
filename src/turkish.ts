@@ -68,7 +68,7 @@ const words:Record<string,string>={
   'This simulator is unofficial. For real journeys, check the operators’ travel and service information.':
     'Bu simülatör resmî değildir. Gerçek yolculuklar için işletmelerin yolculuk ve sefer bilgilerine bak.',
   // Loading and errors
-  'Loading tracks':'Hat yükleniyor','Loading track and materials':'Hat ve malzemeler yükleniyor','Lighting and materials · ':'Işık ve malzemeler · ',
+  'Loading tracks':'Hat yükleniyor','Loading track and materials':'Hat ve malzemeler yükleniyor','Lighting and materials · ':'Işık ve malzemeler · ','Lighting and materials':'Işık ve malzemeler',
   'Setting up trains and platforms':'Trenler ve peronlar kuruluyor','Preparing lights and reflections':'Işıklar ve yansımalar hazırlanıyor',
   'Audio couldn’t start. Check your sound settings.':'Ses başlatılamadı. Ses ayarlarını denetle.',
   '3D rendering stopped. If you can’t resume, lower the graphics quality in Settings and restart your trip.':

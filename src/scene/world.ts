@@ -105,11 +105,11 @@ export class RailWorld {
     this.resize()
     this.attach()
   }
-  async open(progress:(message:string)=>void){
-    progress(tr('軌道とマテリアルを読み込み中','Loading track and materials'))
+  async open(progress:(message:string,done?:number)=>void){
+    progress(tr('軌道とマテリアルを読み込み中','Loading track and materials'),.1)
     const sim=this.sim
     await Promise.all([
-      this.kit.load(v=>{if(!this.closed)progress(tr('照明とマテリアル　','Lighting and materials · ')+Math.round(v*100)+'%')},this.course.line.code==='G'),
+      this.kit.load(v=>{if(!this.closed)progress(tr('照明とマテリアル　','Lighting and materials · ')+Math.round(v*100)+'%',.1+v*.62)},this.course.line.code==='G'),
       this.city.load(),this.rivers.load(),preloadTrainAds(),
       document.fonts.load('700 45px "Noto Sans JP Variable"',sim.course.line.stops.map(s=>s.name).join('')+'出口停先発各駅停車方面号車優先席'),
       document.fonts.load('700 45px "Inter Variable"','1234567890 TOKYO SUBWAY'),
@@ -117,7 +117,7 @@ export class RailWorld {
       document.fonts.load('600 30px "Barlow Condensed"','0123456789 ABC Ginza')
     ])
     if(this.closed)return
-    progress(tr('車両・ホームを配置中','Setting up trains and platforms'))
+    progress(tr('車両・ホームを配置中','Setting up trains and platforms'),.76)
     this.pmrem=new T.PMREMGenerator(this.renderer)
     this.env=this.pmrem.fromEquirectangular(this.kit.stationEnv)
     this.scene.environment=this.env.texture
@@ -137,7 +137,7 @@ export class RailWorld {
     this.advance()
     this.locate()
     this.lights(false)
-    progress(tr('光源と反射を準備中','Preparing lights and reflections'))
+    progress(tr('光源と反射を準備中','Preparing lights and reflections'),.9)
     try{
       await this.film.prepare(this.scene,this.camera)
     }finally{buildings?.dispose()}
@@ -299,7 +299,11 @@ export class RailWorld {
     const a=t.cars[this.listenerCar]
     const camera=this.camera,mode=this.mode
     const small=Math.max(0,1.28-camera.aspect)
-    camera.fov=clamp(viewSettings[mode]+this.fov+small*17,25,92)
+    // Held upright, a phone sees a narrow slice of the cab or the car: start
+    // the inside views at their widest and let a pinch zoom in from there.
+    const inside=mode==='cab'||mode==='passenger'||mode==='window'
+    const widest=camera.aspect<.8&&inside?22:0
+    camera.fov=clamp(Math.min(92,viewSettings[mode]+widest+small*17)+Math.min(this.fov,widest?0:22),25,92)
     camera.updateProjectionMatrix()
     const face=sim.stopped?sim.current.side:mix(sim.current.side,sim.target.side,smoothstep(.24,.76,sim.progress))
     const turn=this.rot.x

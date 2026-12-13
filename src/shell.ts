@@ -30,7 +30,7 @@ export const shell=`
     </div>
   </section>
   <section id="game" hidden></section>
-  <div id="loading" hidden><div class="loader"><img width="46" src="./mark.svg" alt=""><strong id="preparing"></strong><span id="loading-message"></span><div><i></i></div><button data-do="cancel-load"></button></div></div>
+  <div id="loading" hidden></div>
   <dialog id="modal" class="glass" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2></div>
     <div id="dialog-content"></div>
@@ -81,8 +81,6 @@ export function renderChrome(onMap=false){
   $('#map-footer [data-do=credits]').textContent=tr('データ出典','Credits')
   $('#railbar').setAttribute('aria-label',tr('路線切り替え','Choose a line'))
   $('#map-key').innerHTML=`<span><b class="tri live"></b>${tr('実位置を補間','Live (interpolated)')} <em id="number-live"></em></span><span><b class="tri"></b>${tr('推定列車','Estimated')} <em id="number-model"></em></span>`
-  $('#loading-message').textContent=tr('車両を準備中','Preparing train')
-  $('[data-do=cancel-load]').textContent=tr('キャンセル','Cancel')
   $('.dialog-head [data-do=dismiss]')?.remove()
   $('.dialog-head').insertAdjacentHTML('beforeend',action('dismiss','X',tr('閉じる','Close'),21))
 }
