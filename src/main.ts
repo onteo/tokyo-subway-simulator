@@ -12,6 +12,7 @@ import {displayCode,displayLine} from './identity.ts'
 import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
 import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
+import {showSplash} from './splash.ts'
 import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
 import type {Mode} from './simulation.ts'
 import type {Game} from './game.ts'
@@ -20,6 +21,7 @@ const app=$('#app')
 document.documentElement.classList.toggle('no-fullscreen',!document.fullscreenEnabled)
 const delay=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
 async function init(){
+  const splash=showSplash()
   const ist=istanbul?await import('./istanbul.ts'):null
   const cover='./art/m1a.jpg?v=541c'
   applyDocumentLanguage()
@@ -431,5 +433,6 @@ async function init(){
   })
   clock();setInterval(clock,500)
   renderCard();tools();void poll()
+  void splash?.finish()
 }
-init().catch(e=>{console.error(e);app.textContent=tr('起動できませんでした。サーバーの接続と地図ファイルを確認してください。','Unable to load the map. Check your connection and reload the page.')})
+init().catch(e=>{console.error(e);document.querySelector('#splash')?.remove();app.textContent=tr('起動できませんでした。サーバーの接続と地図ファイルを確認してください。','Unable to load the map. Check your connection and reload the page.')})
