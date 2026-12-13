@@ -27,9 +27,9 @@ for (const [code, name, en, short, photoName, photoEn] of routes) {
     operatorEn:city ? 'Musashi City Transit' : 'Toshin Rapid Railway', short })
 }
 
-fictional.set('M1A',{name:'Yenikapı – Atatürk Havalimanı',en:'M1A Airport Line',short:'M1A',operator:'İstanbul',operatorEn:'İstanbul Metro'})
+fictional.set('M1A',{name:'Yenikapı – Atatürk Havalimanı',en:'M1A Airport Line',short:'M1A',operator:'Haliç Kent Metrosu',operatorEn:'Haliç City Metro'})
 export function registerMapLine(code:string,name:string){
-  fictional.set(code,{name,en:code+' Line',short:code,operator:'İstanbul',operatorEn:'İstanbul Metro'})
+  fictional.set(code,{name,en:code+' Line',short:code,operator:'Haliç Kent Metrosu',operatorEn:'Haliç City Metro'})
 }
 const routeKey = (code:string) => fictional.has(code)?code:code.replace(/-?\d{2}$/, '')
 export function displayLine(code:string):Label {

@@ -103,7 +103,7 @@ function matrix(c:Ctx,w:number,h:number){
 const linePalette:Record<string,string>={M1A:'#d82a36',G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
 const ist=typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'
 const adsPath=ist?'./art/istanbul.png':'./art/car-ads.png'
-let ibb:HTMLImageElement|undefined
+let cityMark:HTMLImageElement|undefined
 let ads:HTMLImageElement|undefined
 let adsReady:Promise<void>|undefined
 
@@ -114,9 +114,9 @@ export function preloadTrainAds():Promise<void>{
     const art=new Image()
     art.src=adsPath
     const mark=ist?new Image():undefined
-    if(mark)mark.src='./art/ibb.png'
+    if(mark)mark.src='./art/operator.png'
     adsReady=Promise.all([art.decode(),mark?.decode()]).then(()=>{
-      ibb=mark
+      cityMark=mark
       if(!ist&&(art.naturalWidth!==2048||art.naturalHeight!==2048)) throw Error('Expected a 2 × 4 train advertising sheet')
       ads=art
     }).catch(error=>{adsReady=undefined;throw error})
@@ -170,13 +170,13 @@ function decals(spec:TrainSpec,destination:string,service:string,stops:readonly 
     text(c,spec.number,241,107,139,ist?'#151a23':spec.code==='G'?'#141516':'#eeeedd',700,433)
   })
   draw(c,A.emblem,'#f2f5f2',()=>{
-    if(ibb){c.drawImage(ibb,89,0,122,176,22,0,148,192);return}
+    if(cityMark){c.drawImage(cityMark,89,0,122,176,22,0,148,192);return}
     drawOperator(c,code,96,96,92)
   })
   draw(c,A.operator,'#f8faf7',()=>{
-    if(ibb){
-      c.drawImage(ibb,89,0,122,176,4,17,26,94)
-      text(c,'İSTANBUL BÜYÜKŞEHİR BELEDİYESİ',209,68,57,'#003675',800,338);return
+    if(cityMark){
+      c.drawImage(cityMark,89,0,122,176,4,17,26,94)
+      text(c,'HALİÇ KENT METROSU',209,68,57,'#003675',800,338);return
     }
     drawOperator(c,code,65,64,55)
     text(c,route.operator,248,47,39,'#172732',800,235)

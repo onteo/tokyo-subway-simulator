@@ -12,7 +12,7 @@ The game includes original artwork and AI-assisted visuals. The fictional advert
 
 The app icon in `public/mark.svg` and the iOS icon and launch images rendered from it were drawn for this fork. They replace the original project's icon and are not part of the reservation below.
 
-The sound bank in `public/audio/field.wav` and `public/audio/regions.json` is this fork's own selection and processing of the CC0 recordings listed below (`scripts/audio/arrange.py`); it replaces the original project's arrangement. The station announcements and chime in `public/audio/voice/` and the loading-screen music in `public/audio/music/` were generated for this fork with ElevenLabs under a paid plan.
+The sound bank in `public/audio/field.wav` and `public/audio/regions.json` is this fork's own selection and processing of the CC0 recordings listed below (`scripts/audio/arrange.py`); it replaces the original project's arrangement. The fictional İstanbul operator emblem in `public/art/operator.png` was also drawn for this fork. The station announcements and chime in `public/audio/voice/` and the loading-screen music in `public/audio/music/` were generated for this fork with ElevenLabs under a paid plan.
 
 These items accompany the project so you can run it, inspect it and develop contributions. The MIT license on the code does not grant permission to reuse or redistribute these items as standalone assets or in a separate product. Please seek permission or supply replacements for those uses. This reservation applies only to rights held by the project authors. In particular it places no restrictions on the original CC0 recordings, public domain material or other third-party rights. The audio engine in `public/audio/rail.js` is MIT licensed.
 

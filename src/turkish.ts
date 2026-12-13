@@ -122,7 +122,7 @@ const words:Record<string,string>={
   'Trains are turning back early':'Trenler erken dönüyor','Delays reported':'Gecikme bildirildi','Service changes in effect':'Sefer düzeni değişti',
   'Service alert · Check the operator’s latest notice':'Sefer uyarısı · İşletmenin son duyurusuna bak',
   // İstanbul
-  'M1A Airport Line':'M1A Hattı','İstanbul Metro':'İstanbul Metrosu','Underground':'Yer altı','Surface':'Yüzey','Viaduct':'Viyadük',
+  'M1A Airport Line':'M1A Hattı','İstanbul Metro':'İstanbul Metrosu','Haliç City Metro':'Haliç Kent Metrosu','Underground':'Yer altı','Surface':'Yüzey','Viaduct':'Viyadük',
   'Sea of Marmara':'Marmara Denizi','Golden Horn':'Haliç','Bosphorus':'Boğaziçi','Historic Peninsula':'Tarihî Yarımada',
   'Belgrad Forest':'Belgrad Ormanı','Princes’ Islands':'Adalar','Lake Küçükçekmece':'Küçükçekmece Gölü'
 }
