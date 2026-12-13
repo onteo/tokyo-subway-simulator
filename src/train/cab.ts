@@ -112,10 +112,18 @@ export function driverCab(m:CoachMesh,f:TrainSpec,g:CarSpace,unoccupied=false){
   m.rod(control,0xe8dcc4,[x+.321,b+.613,z+1.015],[x+.321,b+.613,z+1.032],.021,10)
   m.rod(control,0xe8dcc4,[x+.391,b+.613,z+1.015],[x+.391,b+.613,z+1.032],.021,10)
   // Driver's seat, under-console pedals and a gooseneck public-address microphone.
-  m.box(desk,0x525a5b,[x,b+.219,z+1.47],[.314,.444,.318])
-  m.box(upholstery,0x263b50,[x,b+.468,z+1.466],[.472,.101,.429])
-  m.box(upholstery,0x253749,[x,b+.755,z+1.713],[.473,.574,.082])
-  m.box(upholstery,0x283e51,[x,b+1.062,z+1.711],[.392,.115,.08])
+  // A pedestal seat: rounded cushion with side bolsters, a waisted backrest and a headrest.
+  m.rod(trim,0x2c3134,[x,b+.012,z+1.47],[x,b+.05,z+1.47],.2,16)
+  m.rod(chrome,0x9a9fa1,[x,b+.05,z+1.47],[x,b+.37,z+1.47],.038,12)
+  m.housing(desk,0x33393c,[x,b+.392,z+1.47],[.4,.05,.37],.07,'y')
+  m.housing(upholstery,0x263b50,[x,b+.468,z+1.462],[.47,.11,.44],.11,'y',6)
+  for(const a of sides)m.housing(upholstery,0x21354a,[x+a*.212,b+.5,z+1.47],[.07,.09,.36],.035,'y',4)
+  m.housing(desk,0x2b3033,[x,b+.6,z+1.74],[.3,.34,.04],.04,'z')
+  m.housing(upholstery,0x253749,[x,b+.79,z+1.705],[.45,.52,.1],.13,'z',6)
+  for(const a of sides)m.housing(upholstery,0x21354a,[x+a*.2,b+.76,z+1.672],[.075,.4,.07],.035,'z',4)
+  m.rod(chrome,0x9a9fa1,[x-.07,b+1.04,z+1.715],[x-.07,b+1.1,z+1.715],.009,8)
+  m.rod(chrome,0x9a9fa1,[x+.07,b+1.04,z+1.715],[x+.07,b+1.1,z+1.715],.009,8)
+  m.housing(upholstery,0x283e51,[x,b+1.16,z+1.705],[.29,.16,.095],.07,'z',6)
   m.box(rubber,0x172124,[x,b+.069,z+.871],[.673,.074,.291])
   for(const a of sides)m.box(desk,0x5f6361,[x+a*.103,b+.124,z+.897],[.127,.037,.142])
   const mic=x+.551*d

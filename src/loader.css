@@ -1,5 +1,11 @@
 /* Ride loading screens: departure board, train photograph and line diagram. */
-#loading[data-kind]{display:block;backdrop-filter:none;background:#0c1017}
+#loading[data-kind]{display:block;backdrop-filter:none;background:#0c1017;transition:opacity .65s ease}
+#loading[data-kind][hidden]{display:none}
+#loading.out{opacity:0;pointer-events:none}
+.ld>*{animation:ld-in .55s both}
+.ld>:nth-child(2){animation-delay:.08s}.ld>:nth-child(3){animation-delay:.16s}.ld>:nth-child(n+4){animation-delay:.24s}
+@keyframes ld-in{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.ld>*{animation:none}}
 .ld{position:absolute;inset:0;display:flex;flex-direction:column;color:#f3f6fa;overflow:hidden;
   padding:calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}
 .ld-board,.ld-route{max-width:470px;margin:0 auto}
@@ -42,7 +48,7 @@
 .ld-meta{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:#c5ceda}
 .ld-meta .badge{--size:30px;flex:none}
 .ld-line{position:relative;height:3px;border-radius:2px;background:#ffffff1f;margin:34px 0 16px}
-.ld-line i{position:absolute;left:0;top:0;height:3px;width:calc(var(--done,0)*100%);min-width:6px;border-radius:2px;background:linear-gradient(90deg,#ffac2600,#ffac26);transition:width .45s}
+.ld-line i{position:absolute;left:0;top:0;height:3px;width:calc(var(--done,0)*100%);min-width:6px;border-radius:2px;background:linear-gradient(90deg,#ffac2600,#ffac26)}
 .ld-line i:after{content:"";position:absolute;right:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 14px 4px #ffc867}
 
 /* Line diagram */
@@ -54,7 +60,7 @@
 .ld-track.first{--from:14%}
 .ld-track:before,.ld-fill{content:"";position:absolute;left:22px;top:0;width:8px;border-radius:4px}
 .ld-track:before{bottom:0;background:#2a323d}
-.ld-fill{height:calc(var(--from) + (var(--here) - var(--from))*var(--done,0));background:var(--line);transition:height .45s}
+.ld-fill{height:calc(var(--from) + (var(--here) - var(--from))*var(--done,0));background:var(--line)}
 .ld-stop{position:absolute;left:10px;right:0;display:flex;align-items:center;gap:22px;transform:translateY(-50%)}
 .ld-stop u{width:32px;height:32px;border-radius:9px;background:#0c1017;border:5px solid #2a323d;flex:none}
 .ld-stop b{display:block;font-size:19px;font-weight:600;color:#7d8997}
@@ -64,7 +70,7 @@
 .ld-stop.here b{font-size:clamp(28px,9vw,38px);line-height:1;font-weight:740;letter-spacing:-.03em;color:#fff}
 .ld-stop.here small{color:#ffbd59;font-size:12.5px;margin-top:7px}
 .ld-stop.next{top:74%}.ld-stop.after{top:100%}
-.ld-train{position:absolute;left:0;top:calc(var(--from) + (var(--here) - var(--from))*var(--done,0));width:52px;height:52px;margin-top:-26px;border-radius:15px;display:grid;place-items:center;box-shadow:0 8px 26px #000a;transition:top .45s;z-index:2}
+.ld-train{position:absolute;left:0;top:calc(var(--from) + (var(--here) - var(--from))*var(--done,0));width:52px;height:52px;margin-top:-26px;border-radius:15px;display:grid;place-items:center;box-shadow:0 8px 26px #000a;z-index:2}
 .ld-train img{width:52px;height:52px}
 .ld-route .ld-foot b{font-size:30px;font-weight:700;letter-spacing:-.02em}
 .ld-route .ld-cancel{align-self:flex-start;margin-top:4px}

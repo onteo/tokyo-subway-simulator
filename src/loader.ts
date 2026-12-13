@@ -64,24 +64,67 @@ export function showLoader(plan:Journey,photo:string){
   host.dataset.kind=kind
   host.style.setProperty('--line',line.color)
   host.innerHTML=`<div class="ld ld-${kind}">${body}</div>`
+  window.clearTimeout(closing)
+  host.classList.remove('out')
   host.hidden=false
-  updateLoader(tr('車両を準備中','Preparing train'),0)
+  shown=0;opened=performance.now();previous=0
+  paint()
+  updateLoader(tr('車両を準備中','Preparing train'),.02)
 }
 
-/** Stage text from the game, with overall progress from 0 to 1 when it is known. */
+/** Stage text from the game, with overall progress from 0 to 1 when it is known.
+ *  The screen follows that target at an even pace so it never jumps or flashes by. */
 export function updateLoader(text:string,progress?:number){
   const host=$('#loading')
   if(!host.dataset.kind||!$('#loading-percent'))return
   if(progress!==undefined)done=Math.max(done,Math.min(1,progress))
   $('#loading-message').textContent=displayText(text).replace(/[\s　·]*\d+%$/,'')
-  $('#loading-percent').textContent=Math.round(done*100)+'%'
-  host.style.setProperty('--done',String(done))
-  all('.ld-blocks i',host).forEach((block,i,list)=>block.classList.toggle('on',i<Math.round(done*list.length)))
+  if(!frame)frame=requestAnimationFrame(step)
+}
+const pace=.36,shortest=3000,fade=650
+let shown=0,opened=0,frame=0,previous=0
+let settle:(()=>void)|undefined
+function step(now:number){
+  const dt=Math.min(.05,(now-(previous||now))/1000)
+  previous=now
+  // Ease towards the target, quickest in the middle of the bar.
+  shown=Math.min(done,shown+dt*pace*(.55+.9*Math.sin(Math.PI*Math.min(1,shown+.08))))
+  paint()
+  if(settle&&shown>=.999&&performance.now()-opened>=shortest){
+    frame=0;const resolve=settle;settle=undefined;resolve();return
+  }
+  frame=shown<done||settle?requestAnimationFrame(step):0
+  if(!frame)previous=0
+}
+function paint(){
+  const host=$('#loading')
+  if(!$('#loading-percent'))return
+  $('#loading-percent').textContent=Math.round(shown*100)+'%'
+  host.style.setProperty('--done',shown.toFixed(4))
+  all('.ld-blocks i',host).forEach((block,i,list)=>block.classList.toggle('on',i<Math.round(shown*list.length)))
   const ready=tr('完了','Ready','Hazır'),waiting=tr('待機中','Waiting','Bekliyor')
   // Tracks, then materials by percentage, then the train and platform.
-  const state=[done>=.1?ready:'…',done<.1?waiting:done>=.72?ready:Math.round((done-.1)/.62*100)+'%',done<.74?waiting:done>=.99?ready:'…']
+  const state=[shown>=.1?ready:'…',shown<.1?waiting:shown>=.72?ready:Math.round((shown-.1)/.62*100)+'%',shown<.74?waiting:shown>=.99?ready:'…']
   all('.ld-rows div',host).forEach((row,i)=>{
     $('i',row).textContent=state[i]
     row.classList.toggle('wait',state[i]===waiting)
   })
 }
+/** Resolves when the bar has run to the end and the screen has been up long enough to read. */
+export function loaderComplete(){
+  done=1
+  return new Promise<void>(resolve=>{
+    settle=resolve
+    if(!frame)frame=requestAnimationFrame(step)
+  })
+}
+/** Fade to the ride, or drop the screen at once when the load is cancelled. */
+export function hideLoader(immediate=false){
+  const host=$('#loading')
+  cancelAnimationFrame(frame);frame=0;previous=0;settle=undefined
+  window.clearTimeout(closing)
+  if(immediate||host.hidden){host.hidden=true;host.classList.remove('out');return}
+  host.classList.add('out')
+  closing=window.setTimeout(()=>{host.hidden=true;host.classList.remove('out')},fade)
+}
+let closing=0

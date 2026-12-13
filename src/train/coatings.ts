@@ -98,7 +98,7 @@ const textureLayer=`
         motif=(1.0-smoothstep(.09,.22,length(pp)))*.78-.087;
       } else {
         vec2 pp=fract(texel*vec2(.37,.57))-.5;
-        motif=.46*(1.0-smoothstep(.055,.15,abs(abs(pp.x)-abs(pp.y))))-.175;
+        motif=.17*(1.0-smoothstep(.055,.15,abs(abs(pp.x)-abs(pp.y))))-.065;
       }
       diffuseColor.rgb*=1.0+motif*visibility;
       if(railProfile==2.0 && vHeight>.395 && diffuseColor.r>diffuseColor.g*1.55) {

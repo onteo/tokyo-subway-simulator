@@ -11,7 +11,7 @@ import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,b
 import {displayCode,displayLine} from './identity.ts'
 import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
-import {showLoader,updateLoader} from './loader.ts'
+import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
 import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
 import type {Mode} from './simulation.ts'
 import type {Game} from './game.ts'
@@ -271,7 +271,7 @@ async function init(){
     savePrefs();tools();active?.applySettings()
   }
   function back(){
-    request++;$('#loading').hidden=true
+    request++;hideLoader(true)
     active?.dispose();active=undefined
     $('#game').hidden=true;$('#hub').hidden=false
     map.player=undefined;$('#continue').hidden=true
@@ -319,7 +319,9 @@ async function init(){
       $('#hub').hidden=true;$('#game').hidden=false
       await game.open()
       if(token!==request)return
-      $('#loading').hidden=true;tools()
+      await loaderComplete()
+      if(token!==request)return
+      hideLoader();tools()
       game.begin()
     }catch(e){
       if(token!==request)return
