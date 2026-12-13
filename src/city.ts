@@ -9,7 +9,7 @@ const scale=6378137*Math.cos(35.68*Math.PI/180)
 const originX=scale*(Math.PI+139.75*Math.PI/180)
 const originY=scale*(Math.PI-Math.asinh(Math.tan(35.68*Math.PI/180)))
 async function loadTiles(z:number){
-  const raw=new Int16Array(await unzip('/data/city'+z+'.bin'))
+  const raw=new Int16Array(await unzip('./data/city'+z+'.bin'))
   const tiles:Tile[]=[]
   let off=0
   const size=2*Math.PI*scale/(1<<z)

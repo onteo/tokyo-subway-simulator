@@ -3,7 +3,7 @@ import {readFile,writeFile,copyFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 
 const common={configFile:false,logLevel:'warn'}
-await build({...common,build:{outDir:'dist/client',emptyOutDir:true,chunkSizeWarningLimit:950,target:'es2022'}})
+await build({...common,base:process.env.VITE_PAGES==='1'?'./':'/',build:{outDir:'dist/client',emptyOutDir:true,chunkSizeWarningLimit:950,target:'es2022'}})
 await copyFile('LICENSE','dist/client/licenses/MIT.txt')
 await copyFile('ASSETS.md','dist/client/licenses/ASSETS.md')
 const shell=await readFile('dist/client/index.html','utf8')

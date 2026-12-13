@@ -13,7 +13,7 @@ type RiversideData={
 }
 let decoded:Promise<RiversideData>|undefined
 export function riverData(){
-  return decoded??=unzip('/data/riverside.bin').then(buffer=>JSON.parse(new TextDecoder().decode(buffer)))
+  return decoded??=unzip('./data/riverside.bin').then(buffer=>JSON.parse(new TextDecoder().decode(buffer)))
 }
 export function arakawa(c:Course,d:number){
   return c.line.code==='T'&&Math.abs(c.frame(d).x-8800)<590

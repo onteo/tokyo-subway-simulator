@@ -72,7 +72,7 @@ export function networkFrom(data:Record<string,Pick<Line,'path'|'stops'>>):Netwo
   }))
 }
 export async function loadNetwork():Promise<Network> {
-  return networkFrom(await (await fetch('/data/rail.json')).json())
+  return networkFrom(await (await fetch('./data/rail.json')).json())
 }
 
 export function segment<T>(path:T[],d:number,station:(x:T)=>number) {

@@ -92,7 +92,7 @@ function matrix(c:Ctx,w:number,h:number){
   for(let i=0;i<w;i+=5)c.fillRect(i,0,1.1,h)
 }
 const linePalette:Record<string,string>={G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
-const adsPath='/art/car-ads.png'
+const adsPath='./art/car-ads.png'
 let ads:HTMLImageElement|undefined
 let adsReady:Promise<void>|undefined
 

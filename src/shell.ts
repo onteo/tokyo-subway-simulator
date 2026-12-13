@@ -29,7 +29,7 @@ export const shell=`
     </div>
   </section>
   <section id="game" hidden></section>
-  <div id="loading" hidden><div class="loader"><img width="46" src="/mark.svg" alt=""><strong id="preparing"></strong><span id="loading-message"></span><div><i></i></div><button data-do="cancel-load"></button></div></div>
+  <div id="loading" hidden><div class="loader"><img width="46" src="./mark.svg" alt=""><strong id="preparing"></strong><span id="loading-message"></span><div><i></i></div><button data-do="cancel-load"></button></div></div>
   <dialog id="modal" class="glass" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2></div>
     <div id="dialog-content"></div>
@@ -40,7 +40,7 @@ export function renderChrome(onMap=false){
   $('#hub').setAttribute('aria-label',tr('東京の地下鉄 路線マップ','Tokyo subway network map'))
   $('#markers').setAttribute('aria-label',tr('東京の地下鉄路線図。駅・列車をクリックして選択できます。','Tokyo subway map. Select a station or train.'))
   $('#topbar').innerHTML=`
-    <div class="brand"><img src="/mark.svg" width="37" height="37" alt=""><div><b>TOKYO SUBWAY</b><span>SIMULATOR</span></div>
+    <div class="brand"><img src="./mark.svg" width="37" height="37" alt=""><div><b>TOKYO SUBWAY</b><span>SIMULATOR</span></div>
       <div class="identity-notice">${identityNotice()}</div>
     </div>
     <nav aria-label="${tr('メイン','Main')}">

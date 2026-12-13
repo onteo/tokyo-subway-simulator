@@ -11,7 +11,7 @@ const tile=176
 const key=(i:number,j:number)=>i+','+j
 let cached:Promise<Map<string,Block[]>>|undefined
 async function parse(){
-  const arr:Block[]=JSON.parse(new TextDecoder().decode(await unzip('/data/buildings.bin')))
+  const arr:Block[]=JSON.parse(new TextDecoder().decode(await unzip('./data/buildings.bin')))
   const all=new Map<string,Block[]>()
   for(const b of arr){
     const k=key(Math.floor(b[0]/tile),Math.floor(b[1]/tile))
@@ -112,7 +112,7 @@ export class Skyline{
   async load(){
     if(!this.c.track.zones.some(z=>!z[1]))return
     this.envelope=new Clearance(this.c)
-    const [all,sky]=await Promise.all([cached??=parse(),unzip('/data/sky.bin')])
+    const [all,sky]=await Promise.all([cached??=parse(),unzip('./data/sky.bin')])
     this.all=all;this.distant=JSON.parse(new TextDecoder().decode(sky))
     if(this.c.line.code==='T'){
       const {buildings}=await riverData()

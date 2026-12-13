@@ -18,7 +18,7 @@ const delay=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
 async function init(){
   applyDocumentLanguage()
   const hero=document.createElement('link')
-  hero.rel='preload';hero.as='image';hero.href='/art/photo/G.webp'
+  hero.rel='preload';hero.as='image';hero.href='./art/photo/G.webp'
   document.head.appendChild(hero)
   const net=await loadNetwork()
   app.innerHTML=shell
@@ -75,7 +75,7 @@ async function init(){
     const connected=freshData&&Object.values(feed!.feeds).some(x=>x.state==='ok')
     const hasPositions=feed?.feeds.toeiTrains?.state==='ok'
     online.className=connected?'live':''
-    $('span',online).textContent=connected?hasPositions?'LIVE':tr('運行情報','Status'):tr('オフライン','Offline')
+    $('span',online).textContent=connected?hasPositions?'LIVE':tr('運行情報','Status'):(import.meta.env.VITE_PAGES==='1'?tr('推定','Estimated'):tr('オフライン','Offline'))
     online.setAttribute('aria-label',tr('運行状況','Service status')+' · '+$('span',online).textContent)
     online.title=connected?tr(
       `${displayLine('A').operator}の実位置 ${live}本 ・ 推定 ${feed!.estimates.length}本　最終照会 ${jst(feed!.now)}`,
@@ -106,9 +106,14 @@ async function init(){
     if(loading)return
     loading=true;lastRequest=Date.now();clearTimeout(refreshTimer)
     try{
-      const res=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(11500)})
-      if(!res.ok)throw new Error('No live service')
-      const data:Feed=await res.json()
+      let data:Feed
+      if(import.meta.env.VITE_PAGES==='1'){
+        data=(await import('./estimates.ts')).estimatedFeed()
+      }else{
+        const res=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(11500)})
+        if(!res.ok)throw new Error('No live service')
+        data=await res.json()
+      }
       if(!data.lines||!Array.isArray(data.trains)||!Array.isArray(data.estimates))throw new Error('Unexpected data')
       feed=data
       vehicles=[...feed.trains,...feed.estimates]
@@ -147,7 +152,7 @@ async function init(){
     const short=place(rawDest)
     const through=rawDest!==destination.name
     document.documentElement.style.setProperty('--route',line.color)
-    const img='/art/photo/'+line.code+'.webp'
+    const img='./art/photo/'+line.code+'.webp'
     const title=lineName(line.code)
     const vehicleText=train?`<button data-do="trains" class="journey-source">${icon('Radio',15)}<b>${escape(train.number)}</b> <span>${basis(train)}${train.basis==='live'?'　'+jst(train.updatedAt):''}</span>${icon('ChevronRight',14)}</button>`:''
     $('#card').innerHTML=`<div class="card-heading">
