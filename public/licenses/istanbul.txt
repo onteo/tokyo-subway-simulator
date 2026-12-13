@@ -14,3 +14,7 @@ The alignment, portal positions, platform shapes, gradients, surrounding
 buildings, traffic and vehicle designs are illustrative. No live timetable.
 T1 is scenery at Zeytinburnu. The four fictional Turkish advertisements
 were generated with OpenAI. The menu image is captured in game.
+
+Municipal emblem used for identification of the vehicle:
+https://tr.wikipedia.org/wiki/Dosya:Ibb_amblem.png
+İstanbul Büyükşehir Belediyesi. No affiliation or endorsement implied.

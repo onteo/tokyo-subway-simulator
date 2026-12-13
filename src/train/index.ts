@@ -96,7 +96,7 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
     const model=role(i)==='coach'?remember(middle.clone()):buildCoach(role(i))
     base.push(model)
     anchor.add(model)
-    if(collector&&i%3===1&&i<f.count-1)anchor.add(collector.clone())
+    if(collector&&(f.code==='M1A'||i%3===1&&i<f.count-1))anchor.add(collector.clone())
     cars.push(anchor)
   }
   function setInteriorCar(index:number) {

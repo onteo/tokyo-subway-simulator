@@ -282,7 +282,15 @@ const shading=`
   }
 `
 const labels=`
-  if(vRail.w>10.5 && gl_FrontFacing)discard;
+  if(vRail.w>11.5){
+    // Separate the white lettering of the M1 disk from the unprinted metal.
+    vec2 pixel=vec2(vMapUv.x,1.0-vMapUv.y)*vec2(2048.,3328.);
+    if(pixel.x<1024. && pixel.y<192.){
+      if(length((pixel-vec2(896.,96.))/vec2(122.,90.))>1.)discard;
+    }else{
+      if(diffuseColor.r>.47)discard;
+    }
+  }else if(vRail.w>10.5 && gl_FrontFacing)discard;
   if(lumen>1.15) {
     outgoingLight=diffuseColor.rgb*1.22+totalSpecular*.047;
   } else if(lumen>.35) {
@@ -296,6 +304,8 @@ const labels=`
     outgoingLight=railDarkText?vec3(.011,.009,.008):diffuseColor.rgb*.31+totalDiffuse*.53+totalSpecular*.27;
   } else {
     outgoingLight=diffuseColor.rgb*.78+totalDiffuse*.43+totalSpecular*.17;
+    if(vRail.w>11.5 && (vMapUv.x>.5 || vMapUv.y<.94))
+      outgoingLight=vMapUv.y>.94 && vMapUv.x<.734 ? vec3(.012) : vec3(.005,.032,.149);
   }
 `
 const glazing=`

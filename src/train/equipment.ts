@@ -195,7 +195,7 @@ function endGear(m:CoachMesh,f:TrainSpec,g:CarSpace){
     m.box(trim,steel,[d*.455,y+.036,front+.23],[.14,.188,.12])
     m.tube(trim,0x555e5e,[[d*.423,y+.112,front+.232],[d*.435,y-.133,front+.198],[d*.404,y-.166,front+.187],[d*.344,y-.17,front+.184]],.021,7)
     m.box(enamel,0x848b87,[d*.791,y-.023,front+.209],[.219,.197,.164])
-    if(f.code==='G'||f.code==='M'){
+    if(f.code==='G'||f.code==='M'||f.code==='M1A'){
       m.box(trim,frame,[d*(width-.168),base-.147,front+.397],[.241,.226,.212])
       m.box(enamel,0x737c81,[d*(width-.168),base-.185,front+.304],[.186,.13,.064])
       if(f.code==='M'){
@@ -289,7 +289,15 @@ export function equipment(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   if(f.wire) {
     const low=f.code==='E',y=f.height
     for(const d of sides){
-      const z=d*2.412
+      const z=d*(f.code==='M1A'?7.46:2.412)
+      if(f.code==='M1A'){
+        m.box(trim,0x909497,[0,y+.152,d*1.15],[1.23,.34,2.26])
+        m.box(trim,0x747776,[0,y+.115,z+d*2.28],[1.27,.292,1.18])
+        for(const s of sides){
+          m.box(trim,0x313535,[s*.805,y+.144,z],[.035,.275,1.63])
+          for(let j=-6;j<=6;j++)m.box(alloy,0x999d9d,[s*.831,y+.144,z+j*.12],[.024,.28,.024])
+        }
+      }
       const h=low?.091:.324
       m.box(trim,0x828687,[0,y+h/2-.031,z],[1.561,h,3.261])
       for(const s of sides)m.box(trim,frame,[s*.781,y+h/2-.027,z],[.021,h*.611,2.813])
@@ -307,7 +315,7 @@ export function equipment(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
 }
 /** Single-arm current collector. Supply shoe lines use bogie-mounted gear instead. */
 export function pantograph(m:CoachMesh,f:TrainSpec) {
-  const y=f.height,z=-(f.length/2-2.63),top=f.wire
+  const y=f.height,z=f.code==='M1A'?3.96:-(f.length/2-2.63),top=f.wire
   for(const d of sides) {
     for(const a of sides)m.rod(enamel,0xe3ddd1,[d*.407,y-.032,z+a*.651],[d*.407,y+.145,z+a*.651],.064,7)
     m.box(trim,steel,[d*.407,y+.163,z],[.066,.07,1.669])

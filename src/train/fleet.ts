@@ -31,13 +31,13 @@ const silver=0xc8d0d4
 function car(code:string, series:string, number:string, count:number, length:number, width:number,height:number,floor:number,gauge:number,
              doorCount:number,doorWidth:number,body:number,band:number,accent:number,seat:number,back:number,deck:number,grip:number){
   // The same door stations are used on every car, including the two end cars.
-  const pitch=code==='E'?5.11:code==='S'?4.82:doorCount===4?4.72:length===18?6:5.18
+  const pitch=code==='M1A'?8.22:code==='E'?5.11:code==='S'?4.82:doorCount===4?4.72:length===18?6:5.18
   const doors=Array.from({length:doorCount},(_,i)=>(i-(doorCount-1)/2)*pitch)
   const wire=code==='M'||code==='G'?0:code==='E'?3.60:4.60
   fleet[code]={code,series,number,count,length,width,height,floor,gauge,wire,doors,doorWidth,body,band,accent,seat,back,deck,grip}
 }
 
-car('M1A','ABB','553',4,23.2,2.65,3.58,.96,1.435,4,1.33,0xc9cbca,0xe97825,0x174475,0x2b699a,0x3d92bb,0x696964,0xed992e)
+car('M1A','ABB','541',4,23.2,2.65,3.58,.96,1.435,3,1.42,0xd2d4d7,0xff8709,0x0087d5,0x2b699a,0x3d92bb,0x696964,0xed992e)
 car('G','1000','1025',6,16,2.598,3.465,1.06,1.435,3,1.30,0xffbf17,0xb12828,0xfcf8e9,0xd99334,0xe5a341,0xd9bd97,0xf1ebe1)
 car('M','2000','2026',6,18,2.78,3.48,1.065,1.435,3,1.40,0xe00d27,0xf3f3ed,0x61212a,0x343338,0xd72146,0xb16a74,0x282326)
 car('H','13000','13111',7,20,2.78,3.585,1.14,1.067,4,1.30,silver,0xbccbd4,0x7b9aab,0x4c596e,0x617284,0x38476b,0xf0edeb)

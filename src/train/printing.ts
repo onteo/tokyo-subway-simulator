@@ -103,6 +103,7 @@ function matrix(c:Ctx,w:number,h:number){
 const linePalette:Record<string,string>={M1A:'#d82a36',G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
 const ist=typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'
 const adsPath=ist?'./art/istanbul.png':'./art/car-ads.png'
+let ibb:HTMLImageElement|undefined
 let ads:HTMLImageElement|undefined
 let adsReady:Promise<void>|undefined
 
@@ -112,7 +113,10 @@ export function preloadTrainAds():Promise<void>{
   if(!adsReady){
     const art=new Image()
     art.src=adsPath
-    adsReady=art.decode().then(()=>{
+    const mark=ist?new Image():undefined
+    if(mark)mark.src='./art/ibb.png'
+    adsReady=Promise.all([art.decode(),mark?.decode()]).then(()=>{
+      ibb=mark
       if(!ist&&(art.naturalWidth!==2048||art.naturalHeight!==2048)) throw Error('Expected a 2 × 4 train advertising sheet')
       ads=art
     }).catch(error=>{adsReady=undefined;throw error})
@@ -144,23 +148,36 @@ function decals(spec:TrainSpec,destination:string,service:string,stops:readonly 
   const st=stops.find(s=>s.name===destination)
   const line=linePalette[spec.code], route=displayLine(code), name=route.name
   draw(c,A.destination,'#070b11',(w,h)=>{
+    if(ist){
+      text(c,destination.toLocaleUpperCase('tr'),384,105,137,'#ffb12c',600,692)
+      matrix(c,w,h);return
+    }
     const old=spec.code==='S'
     badge(c,st?.code||code,99,96,78,line,true)
     text(c,destination,464,st?.en?70:99,103,ist?'#ffac37':old?'#ff6331':'#fff9e2',650,540)
     if(st?.en)text(c,ist?st.en.toLocaleUpperCase('tr'):st.en.toUpperCase(),465,155,41,'#e1eaf7',530,515)
     matrix(c,w,h)
   })
-  draw(c,A.service,'#080d14',(w,h)=>{
+  draw(c,A.service,ist?'#fff':'#080d14',(w,h)=>{
+    if(ist){
+      c.beginPath();c.ellipse(128,96,123,91,0,0,Math.PI*2);c.fillStyle='#e71919';c.fill()
+      text(c,'M1',128,102,99,'#fff',800,204);return
+    }
     const id=displayText(service).replace(/\s/g,'').split(/[-／]/).at(-1)?.slice(-6)||'01'
     text(c,id,128,103,107,spec.code==='S'?'#ff572a':'#f1f3ff',540,227); matrix(c,w,h)
   })
-  draw(c,A.number,spec.code==='G'?cHex(spec.body):'#192329',()=>{
-    text(c,spec.number,241,107,139,spec.code==='G'?'#141516':'#eeeedd',700,433)
+  draw(c,A.number,ist?'#fff':spec.code==='G'?cHex(spec.body):'#192329',()=>{
+    text(c,spec.number,241,107,139,ist?'#151a23':spec.code==='G'?'#141516':'#eeeedd',700,433)
   })
   draw(c,A.emblem,'#f2f5f2',()=>{
+    if(ibb){c.drawImage(ibb,89,0,122,176,22,0,148,192);return}
     drawOperator(c,code,96,96,92)
   })
   draw(c,A.operator,'#f8faf7',()=>{
+    if(ibb){
+      c.drawImage(ibb,89,0,122,176,4,17,26,94)
+      text(c,'İSTANBUL BÜYÜKŞEHİR BELEDİYESİ',209,68,57,'#003675',800,338);return
+    }
     drawOperator(c,code,65,64,55)
     text(c,route.operator,248,47,39,'#172732',800,235)
     text(c,route.operatorEn,248,91,21,'#344651',600,235)
