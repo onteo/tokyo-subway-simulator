@@ -15,7 +15,7 @@ export function istanbul(){
  $('#app').innerHTML=shell
  const hub=$('#hub'),dialog=$<HTMLDialogElement>('#modal'),loading=$('#loading')
  hub.id='terminal'
- hub.style.setProperty('--train-photo','url("'+new URL('./art/m1a.jpg?v=541b',location.href).href+'")')
+ hub.style.setProperty('--train-photo','url("'+new URL('./art/m1a.jpg?v=541c',location.href).href+'")')
  $('.dialog-head').insertAdjacentHTML('beforeend','<button data-do="close" aria-label="Close">✕</button>')
  const params=new URLSearchParams(location.search)
  let start=Math.min(17,Math.max(0,parseInt(params.get('stop')||'0')||0))
