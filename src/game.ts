@@ -17,6 +17,7 @@ import {loadTracks,Course} from './course.ts'
 import {Simulation} from './simulation.ts'
 import {RailWorld} from './scene/world.ts'
 import {RailAudio} from './audio.ts'
+import {Announcer} from './announce.ts'
 import {Hud,views} from './hud.ts'
 import {$,prefs,toast,savePrefs} from './ui.ts'
 import {tr} from './i18n.ts'
@@ -27,6 +28,7 @@ import './hud.css'
 export class Game {
   audioContext?:AudioContext
   private audio:RailAudio
+  private voice:Announcer
   private net:Network
   private plan:Journey
   private mode:Mode
@@ -50,7 +52,7 @@ export class Game {
   private light=prefs.light
   constructor(net:Network,plan:Journey,mode:Mode,audio:AudioContext|undefined,host:Host){
     this.net=net;this.plan={...plan};this.mode=mode;this.host=host
-    this.audioContext=audio;this.audio=new RailAudio(audio,plan.line)
+    this.audioContext=audio;this.audio=new RailAudio(audio,plan.line);this.voice=new Announcer(audio,plan.line.code)
     this.game=$('#game')
   }
   async open(){
@@ -62,6 +64,7 @@ export class Game {
     this.sim.driverAssist=prefs.assist
     this.sim.events=name=>{
       this.audio.event(name,this.sim)
+      if(name==='depart')this.voice.next(this.sim.target.stop)
       if(name==='arrival')this.hud.arrival()
     }
     this.hud=new Hud(this.game,this.sim,Date.now())
@@ -112,6 +115,7 @@ export class Game {
   }
   private playAudio(){
     if(this.sim&&this.world)this.audio.update(this.sim,this.world.mode==='platform'||this.world.mode==='road'?'exterior':this.world.mode,this.stage!=='on',prefs.muted?0:prefs.volume,this.rate,this.world.listenerCar,this.world.traffic?.distance)
+    if(this.world)this.voice.level(this.stage!=='on'||prefs.muted?0:prefs.volume,this.world.mode==='cab'||this.world.mode==='passenger'||this.world.mode==='window')
   }
   private install(){
     const signal=this.abort.signal
@@ -291,7 +295,7 @@ export class Game {
   }
   dispose(reuseAudio=false){
     this.stage='off';this.abort.abort();cancelAnimationFrame(this.raf);this.clearRepeat()
-    this.audio.dispose()
+    this.audio.dispose();this.voice.dispose()
     if(!reuseAudio)void this.audioContext?.close().catch(()=>{})
     this.world?.dispose();this.game.replaceChildren()
   }

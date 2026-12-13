@@ -24,7 +24,7 @@ export const shell=`
       </div>
       <div id="map-zoom"></div>
       <div id="scale"></div>
-      <div id="map-footer"><a target="_blank" rel="noreferrer" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noreferrer" href="https://openmaptiles.org/">© OpenMapTiles</a> · <a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> <button data-do="credits"></button></div>
+      <div id="map-footer"><a target="_blank" rel="noreferrer" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noreferrer" href="https://openmaptiles.org/">© OpenMapTiles</a> · <a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div>
       <div id="railbar" class="glass"></div>
       <div id="map-key"></div>
     </div>
@@ -83,7 +83,6 @@ export function renderChrome(onMap=false){
   $('#map-zoom').innerHTML=`
     <div class="glass">${action('locate','LocateFixed',tr('選択位置へ移動','Center on selection'),19)}${action('fit','Scan',tr('全路線を表示','Show all lines'),19)}</div>
     <div class="glass">${action('in','Plus',tr('拡大','Zoom in'),21)}${action('out','Minus',tr('縮小','Zoom out'),21)}</div>`
-  $('#map-footer [data-do=credits]').textContent=tr('データ出典','Credits')
   $('#railbar').setAttribute('aria-label',tr('路線切り替え','Choose a line'))
   $('#map-key').innerHTML=`<span><b class="tri live"></b>${tr('実位置を補間','Live (interpolated)')} <em id="number-live"></em></span><span><b class="tri"></b>${tr('推定列車','Estimated')} <em id="number-model"></em></span>`
   $('.dialog-head [data-do=dismiss]')?.remove()

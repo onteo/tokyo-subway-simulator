@@ -22,7 +22,7 @@
 | RutgerMuller | [Japan Tokyo Hamamatsuchou Train Trip 1](https://freesound.org/people/RutgerMuller/sounds/364883/) | 車輪音、きしみ、走行中の車体の響き、接触器や扉の音 |
 | LamaMakesMusic | [Train 1 Arrival Outside Screech Steam](https://freesound.org/people/LamaMakesMusic/sounds/420655/) | 低速時のブレーキ音に重ねる金属の摩擦音 |
 
-公開されている高音質MP3からアナウンスや発車メロディーを避けて23の区間を選び、帯域・左右バランス・音量を調整し、ループの継ぎ目をクロスフェードしました。配布素材は `public/audio/field.wav`（24 kHz、16 bit、2チャンネル）と `public/audio/regions.json` です。
+このフォークでは、原プロジェクトの編集済み素材を使わず、公開されている高音質MP3からアナウンスや発車メロディーを避けて23の区間を選び、帯域・左右バランス・音量を調整し、ループの継ぎ目をクロスフェードしました。配布素材は `public/audio/field.wav`（24 kHz、16 bit、2チャンネル）と `public/audio/regions.json` です。
 
 ## 実装と検証
 
@@ -35,3 +35,7 @@
 | `node scripts/audio/render.mjs meet` | すれ違いの試聴ファイルを再作成 |
 
 Chromeのオフライン音声出力では、消音中と一時停止中の安定区間がいずれも無音になり、復帰後に音が戻ることを確認しました。丸ノ内線の試聴音声は全区間を試聴し、初期音量74%で統合ラウドネス約−23.2 LUFS、4倍オーバーサンプリングで推定したトゥルーピーク約−4.9 dBTPでした。利用者のスピーカーやヘッドホンでの聞こえ方は未確認です。
+
+## 案内放送と音楽
+
+`public/audio/voice/` の次駅案内とチャイム、`public/audio/music/` の読み込み画面の音楽は、このフォークのためにElevenLabs（有料プラン）で生成した音声です。実在の事業者の放送音源や発車メロディーは使っていません。区間の選び方は `scripts/audio/arrange.py` に記録しています。

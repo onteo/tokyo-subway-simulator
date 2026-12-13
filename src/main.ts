@@ -12,6 +12,7 @@ import {displayCode,displayLine} from './identity.ts'
 import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
 import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
+import {playMusic,stopMusic} from './announce.ts'
 import {showSplash} from './splash.ts'
 import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
 import type {Mode} from './simulation.ts'
@@ -273,7 +274,7 @@ async function init(){
     savePrefs();tools();active?.applySettings()
   }
   function back(){
-    request++;hideLoader(true)
+    request++;hideLoader(true);stopMusic(.3)
     active?.dispose();active=undefined
     $('#game').hidden=true;$('#hub').hidden=false
     map.player=undefined;$('#continue').hidden=true
@@ -305,6 +306,7 @@ async function init(){
     if(session)session.type='playback'
     const audio=active?.audioContext??(!window.AudioContext?undefined:new AudioContext({latencyHint:'interactive'}))
     void audio?.resume().catch(()=>{})
+    playMusic(audio,prefs.muted?0:prefs.volume)
     active?.dispose(true);active=undefined
     try{
       await delay()
@@ -323,7 +325,7 @@ async function init(){
       if(token!==request)return
       await loaderComplete()
       if(token!==request)return
-      hideLoader();tools()
+      hideLoader();tools();stopMusic()
       game.begin()
     }catch(e){
       if(token!==request)return

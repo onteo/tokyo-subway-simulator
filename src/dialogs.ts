@@ -136,8 +136,7 @@ export function serviceDialog(net:Network,feed?:Feed){
   const refresh=tr('再取得','Refresh')
   modal(tr('運行状況','Service status'),`<div class="caption">${icon('Radio',16)}<span>${checked}</span><button data-do="refresh" title="${refresh}" aria-label="${refresh}">${icon('RefreshCw',16)}</button></div>
     ${operatorHeading('G')}${part(lines.filter(k=>!isToei(k)))}${operatorHeading('A')}${part(lines.filter(isToei))}
-    <p class="note">${tr('事業者名と路線名は架空です。運行状況と列車位置は別の情報です。遅れや運休の範囲は公式発表をご確認ください。','Operator and line names are fictional. Service updates and train positions come from separate feeds. Check official notices for delays and suspensions.')}</p>
-    <button class="link-row" data-do="credits">${icon('Info',17)}${tr('配信元・推定方法','Data sources and estimates')}</button>`,'status')
+    <p class="note">${tr('事業者名と路線名は架空です。運行状況と列車位置は別の情報です。遅れや運休の範囲は公式発表をご確認ください。','Operator and line names are fictional. Service updates and train positions come from separate feeds. Check official notices for delays and suspensions.')}</p>`,'status')
 }
 function trainCount(n:number){
   return isTurkish()?n+' tren':isEnglish()?n+(n===1?' train':' trains'):n+' 本'
@@ -216,8 +215,7 @@ export function help(){
       ['一時停止・再開','Pause or resume','P'],['HUD を隠す','Toggle HUD','H'],['音のオン・オフ','Mute or unmute','M'],
       ['全画面','Toggle fullscreen','F'],['メニュー','Menu','Esc']
     ].map(([ja,en,key])=>`<div><span>${tr(ja,en)}</span><kbd>${key}</kbd></div>`).join('')}</div>
-    <p>${tr('運転に慣れるまでは、設定の「ブレーキ補助」を使えます。乗り過ごした場合は停止位置の修正を選択してください。','While you learn to drive, try Brake assist in Settings. If you overshoot the marker, choose Adjust stop.')}</p>
-    <button class="link-row" data-do="credits">${icon('Info',17)}${tr('データについて','About the data')}</button></div>`,'help')
+    <p>${tr('運転に慣れるまでは、設定の「ブレーキ補助」を使えます。乗り過ごした場合は停止位置の修正を選択してください。','While you learn to drive, try Brake assist in Settings. If you overshoot the marker, choose Adjust stop.')}</p></div>`,'help')
 }
 export function credits(){
   if(istanbul)return modal(local('Data sources and licenses'),`<div class="guide"><h3>${local('İstanbul Metro Simulator','İstanbul Metro Simülatörü')}</h3><p>${local('Independent simulation based on Tokyo Subway Simulator. Route geometry and train positions are approximate.','Tokyo Subway Simulator üzerine kurulu bağımsız bir simülasyon. Güzergâh ve tren konumları yaklaşıktır.')}</p><p><a href="./licenses/istanbul.txt" target="_blank">${local('M1A and network sources','M1A ve ağ kaynakları')}</a> · <a href="./data/README.md" target="_blank">${local('Map data and licenses','Harita verisi ve lisanslar')}</a> · <a href="https://github.com/onteo/tokyo-subway-simulator" target="_blank">${local('Source code','Kaynak kodu')}</a></p></div>`)
