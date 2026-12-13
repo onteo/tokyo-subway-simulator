@@ -386,7 +386,29 @@ const glazing=`
     outgoingLight*=mix(.88,.56,ceramic);
     diffuseColor.a=mix(diffuseColor.a,.94,ceramic);
   }
-  if(vRail.w>12.5){
+  if(vRail.w>13.5){
+    // Tube centres sit behind the diffuser. Offset the two soft images
+    // with the eye angle, leaving the retaining frame fixed to the glass.
+    vec2 uv=vec2(vCar.x,vHeight-.653);
+    vec2 p=uv-.033*eye.xy/max(.48,abs(eye.z));
+    float x=abs(p.x);
+    float dx=max(abs(x-.28)-.195,0.);
+    float blur=max(.012,.48*fwidth(p.y));
+    vec2 core=vec2(dx/.031,p.y/blur);
+    vec2 halo=vec2(dx/.114,p.y/.101);
+    float tube=exp(-dot(core,core));
+    float spill=exp(-dot(halo,halo));
+    float border=smoothstep(.0,.052,min(.835-abs(uv.x),.135-abs(uv.y)));
+    float mount=1.-smoothstep(.095,.185,abs(x-.681));
+    float divider=exp(-uv.x*uv.x*460.);
+    float haze=texture2D(railNoise,uv*vec2(.34,.65)).r-.5;
+    vec3 shade=vec3(.13,.169,.154)*(.65+.35*border);
+    vec3 glow=vec3(.66,.94,.81)*(.22*spill+.21*tube+.084);
+    vec3 frost=(shade+glow*lumen)*(1.-.19*divider-.56*mount)*(.61+.39*border);
+    float streak=1.-smoothstep(.0,.023,abs(uv.x-.15+.05*uv.y+.09*eye.x));
+    outgoingLight=frost*(1.+.1*haze)+reflection*.31+vec3(.028*streak+.055*graze)+soil*.03;
+    diffuseColor.a=.84+.11*graze;
+  }else if(vRail.w>12.5){
     // Printed privacy dots on the seat-end acrylic. Their pitch is in metres.
     vec2 p=vec2(abs(vCar.x),vHeight)*vec2(104.0,106.0);
     float aa=clamp(max(fwidth(p.x),fwidth(p.y)),.02,.8);

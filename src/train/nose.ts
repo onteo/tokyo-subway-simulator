@@ -1,6 +1,6 @@
 import type { TrainSpec } from './fleet'
 import {
-  CoachMesh, decal, alloy, chrome, clamp, gel, glassNote, glyph, ink, led, light, mix, paint, pane, rubber, sides,
+  CoachMesh, decal, alloy, chrome, clamp, gel, glassNote, glyph, ink, led, light, mix, opal, unlitOpal, paint, pane, rubber, sides,
   trim, type Finish, type Surface, type V
 } from './geometry'
 import { painted, type CarSpace } from './shell'
@@ -262,8 +262,22 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     strip(paint,band,-h,h,b-.157,b+.096,.012,60)
     strip(trim,0x384046,-h,h,b+.486,b+.819,.013,60)
     strip(alloy,0x99a8ac,-h,h,b+.507,b+.798,.019,60)
-    strip(chrome,0xd4dfdc,-.56,.56,b+.576,b+.732,.03,24)
-    strip(rear?trim:light,rear?0x738688:0x92cac9,-.465,.465,b+.613,b+.694,.033,20)
+    // Recessed reflector, gasket, opal cover and bolted retaining rails.
+    strip(rubber,0x15191b,-.86,.86,b+.499,b+.808,.021,36)
+    strip(alloy,0x84968e,-.835,.835,b+.518,b+.787,.024,36)
+    strip(rear?unlitOpal:opal,0xc8d8ce,-.836,.836,b+.518,b+.787,.048,42)
+    for(const y of [.508,.798]){
+      strip(trim,0xced0c9,-.862,.862,b+y-.01,b+y+.01,.053,42)
+      for(const x of [-.798,-.446,-.11,.11,.446,.798])
+        m.rod(trim,0x514f47,S(.054)(x,b+y),S(.058)(x,b+y),.006,7)
+    }
+    for(const d of sides){
+      const x=d*.863
+      strip(rubber,0x171919,x-.039,x+.039,b+.483,b+.823,.05,4)
+      strip(alloy,0xc1c3c1,x-.031,x+.031,b+.49,b+.816,.061,4)
+      for(const y of [.546,.758])
+        m.rod(chrome,0x50514d,S(.062)(x,b+y),S(.072)(x,b+y),.011,8)
+    }
     for(const d of sides){
       const x=h*d
       m.patch(paint,band,(u,v)=>[x+d*.002,b+mix(-.157,.096,v),mix(face(x,b)-.013,g.front,u)],1,1)
@@ -405,9 +419,8 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   for(const d of sides) {
     const x=d*h
     if(c==='M1A'){
-      roundLamp(d*.681,b+.65,.108,!rear,.064)
+      roundLamp(d*.681,b+.65,.108,!rear,.085)
       roundLamp(d*1.012,b+.65,.068,rear,.072)
-      strip(trim,0x333a3a,d*.863,d*.88,b+.494,b+.81,.032,2)
     }else if(c==='G'){
       m.round(rubber,0x24252a,S(.026),.083*d,g.eave+.138,.202,.208,.084)
       if(!rear)roundLamp(.084*d,g.eave+.138,.071,true,.085)
