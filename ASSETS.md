@@ -7,9 +7,11 @@ The MIT license in the repository root covers the original source code and accom
 The game includes original artwork and AI-assisted visuals. The fictional advertisers, railway identities and symbols are part of the simulation. There is no affiliation with or endorsement by a railway operator.
 
 - Game artwork and rendered train covers in `public/art/`
-- The game icon in `public/mark.svg` and the graphic designs of fictional logos and marks, including the designs drawn by the renderer
+- The graphic designs of fictional logos and marks, including the designs drawn by the renderer
 - Screenshots in `docs/images/`
 - The project's edits and arrangement of the sound bank in `public/audio/field.wav` and `public/audio/regions.json`
+
+The app icon in `public/mark.svg` and the iOS icon and launch images rendered from it were drawn for this fork. They replace the original project's icon and are not part of the reservation below.
 
 These items accompany the project so you can run it, inspect it and develop contributions. The MIT license on the code does not grant permission to reuse or redistribute these items as standalone assets or in a separate product. Please seek permission or supply replacements for those uses. This reservation applies only to rights held by the project authors. In particular it places no restrictions on the original CC0 recordings, public domain material or other third-party rights. The audio engine in `public/audio/rail.js` is MIT licensed.
 
