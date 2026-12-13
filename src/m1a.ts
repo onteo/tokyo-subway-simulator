@@ -58,8 +58,8 @@ function track(dir:Dir):Track{
  const rail:Track={path:(dir===1?path:path.slice().reverse()).map(([x,z,d])=>[x,z,dist(d)]),stops:[],zones:[],profile:[]}
  for(const [j,i] of order.entries()){
   const d=dist(stops[i].d),h=stations[i][3]
-  const side=[0,1,3,7,12,13,17].includes(i)?1:-1
-  rail.stops.push({i,d,src:stops[i].d,ground:.6,railZ:h,side,span:96,width:side===1?8:5.8,layout:side===1?'island':'side',platform:dir>0?'1':'2',level:level(i)})
+  const side=[0,1,3,7,12,13,17].includes(i)?-1:1
+  rail.stops.push({i,d,src:stops[i].d,ground:.6,railZ:h,side,span:96,width:side===-1?8:5.8,layout:side===-1?'island':'side',platform:dir>0?'2':'1',level:level(i)})
   rail.profile.push([d,h,68])
   const last=rail.zones.at(-1)
   if(!last || last[1]!==Number(h<0)){

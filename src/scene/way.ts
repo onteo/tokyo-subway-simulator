@@ -9,7 +9,7 @@ import {spans,onTruss} from './bridges.ts'
 const offset=(x:number)=>()=>x
 export function gapAt(c:Course,d:number){
   const s=c.nearest(d)
-  if(s.side<0)return 3.86
+  if(s.side*c.opposingSide<0)return 3.86
   const width=clamp(s.width||8,7.4,11.4)
   return 3.86+(width-.92)*(1-smoothstep(s.half,s.half+85,Math.abs(d-s.d)))
 }
@@ -76,6 +76,7 @@ function rails(b:Batch,a:number,z:number,second:boolean){
     }
   })
   if(t.wire){
+    if(c.line.code==='M1A'&&m.i===14&&Math.abs((a+z)/2-m.d)<=m.half)return
     const h=t.wire
     b.sweep('steel',a,z,[[-.019,h-.013,.64],[-.012,h+.02],[.012,h+.02],[.019,h-.013,.64]],0x958679,1,2,x0)
     b.sweep('steel',a,z,[[-.035,h+.045],[-.035,h+.13],[.035,h+.13],[.035,h+.045]],0x75756e,1,2,x0)

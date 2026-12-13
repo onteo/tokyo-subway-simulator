@@ -44,6 +44,10 @@ export class Traffic {
         this.trains.push({at:s,v:s===c.length?0:12,target,dwell:s===c.length?8:0,calls:[],id:'local'+s,elapsed:0})
       }
     }
+    if(line.code==='M1A'&&c.nearest(start).i===14){
+      const target=c.nearest(start).index
+      this.trains.unshift({at:start+122,v:12,target,dwell:0,calls:[],id:'sirinevler',elapsed:0})
+    }
     this.other=this.buildTrain()
     scene.add(this.beam,this.beam.target)
   }
@@ -95,7 +99,7 @@ export class Traffic {
       for(const car of cars)car.visible=false
       return
     }
-    const ortho=(p:number)=>c.place(p,gapAt(c,p))
+    const ortho=(p:number)=>c.place(p,c.opposingSide*gapAt(c,p))
     let seen=false
     for(let i=0;i<cars.length;i++){
       const car=cars[i],center=run.at-c.halfTrain+this.other.length*(i+.5)

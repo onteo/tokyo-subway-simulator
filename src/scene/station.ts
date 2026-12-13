@@ -65,7 +65,7 @@ export class Station {
   constructor(c:Course,kit:Surfaces,st:Platform,net:Network,scene:T.Scene,renderer?:T.WebGLRenderer){
     this.st=st;this.c=c;this.t=c.line.train
     this.a=st.d-st.half;this.z=st.d+st.half
-    this.side=st.side
+    this.side=st.side*c.opposingSide
     this.seed=st.i*23+c.line.code.charCodeAt(0)*31
     this.palette=landmarks[st.stop.code]??themes[c.line.code]
     this.stacked=st.layout==='stacked'
@@ -78,8 +78,8 @@ export class Station {
     this.edge=st.edge
     this.floor=this.t.floor-.026
     this.y=proportions(c).roof+(this.luxury?.46:.18)+(this.shibuya?1.25:0)
-    this.wall=st.side===1?-2.48:-this.edge-clamp(st.width||5.3,4.1,7.7)
-    this.farWall=this.stacked?(st.side>0?this.gap-this.edge:2.45):this.gap-this.wall
+    this.wall=this.side===1?-2.48:-this.edge-clamp(st.width||5.3,4.1,7.7)
+    this.farWall=this.stacked?(this.side>0?this.gap-this.edge:2.45):this.gap-this.wall
     this.batch=new Batch(c,kit,'Station / '+st.stop.name)
     this.slideA=new Batch(c,kit,'Screen doors A');this.slideB=new Batch(c,kit,'Screen doors B')
     this.steps=new Batch(c,kit,'Gap fillers')
@@ -440,7 +440,55 @@ export class Station {
     b.box('base',d+.29,front,f+.795,.065,.239,.28,0x485465)
     b.box('light',d+.29,front-s*.045,f+.811,.012,.065,.171,0x90d486)
   }
+  private istanbulPlatform(){
+    const {batch:b,st,gap,edge:e,a,z,y}=this
+    if(!this.labels.diagram.length)return false
+    const x=gap/2
+    for(const off of [-39,-23,-7,9,25,39,47.2]){
+      const d=st.d+off
+      b.box('steel',d,x,1.19,.088,.866,2.38,0xbbbec1)
+      for(const sign of [-1,1]){
+        b.box('steel',d+sign*1.16,x,.708,.092,1.86,.067,0xbabcc2)
+        b.box('cement',d+sign*1.16,x,-.197,.24,.22,.25,0x867f75)
+        b.face(this.labels.diagram[sign<0?0:1],d,x+sign*.048,1.19,2.27,.809,sign*HALF)
+      }
+    }
+    if(st.i!==14)return false
+    // Two independent canopies leave the wires and centre masts in daylight.
+    for(const s of [-1,1]){
+      const edge=s<0?-e:gap+e
+      const mid=edge+s*2.88
+      b.box('base',st.d,mid,y+.145,6.1,.32,z-a,0x303236)
+      b.box('paint',st.d,edge-s*.18,y+.18,.09,.394,z-a,0xf6ca0d)
+      for(const h of [y-.054,y+.41])b.box('steel',st.d,edge-s*.18,h,.142,.089,z-a,0x3c4148)
+      for(let i=0;i<25;i++)b.box('steel',st.d,edge+s*(.13+i*.24),y-.031,.039,.073,z-a,0x34383a)
+      for(let d=a+1;d<z;d+=2){
+        b.box('strip',d,edge+s*.35,y-.084,.28,.06,1.95,0xffecbb)
+        if((d-a)%6===1)b.box('lamp',d,mid,y-.076,.61,.056,.62,0xffefc5)
+      }
+    }
+    b.sweep('stone',a,z,[[x-.74,-.285],[x,-.246],[x+.74,-.285]],0x898882,1.17)
+    for(const axis of [0,gap]){
+      for(const h of [4.6,5.66])b.pipe('steel',a,z,axis,h,.014,0x504e49)
+      for(let d=a+2;d<z;d+=4)b.pole('steel',d,axis,5.13,.007,1.06,0x4a4641)
+    }
+    for(let d=st.d-38;d<z;d+=16){
+      b.pole('steel',d,x,2.86,.105,6.29,0x6b625b)
+      b.pole('cement',d,x,.04,.173,.6,0x7b7976)
+      for(const h of [4.06,4.8,5.62])b.pole('steel',d,x,h,.148,.085,0xb2afa2)
+      for(const s of [-1,1]){
+        const end=x+s*(x+.26)
+        for(const [u,v] of [[4.06,4.78],[4.8,5.66],[5.62,5.66]]){
+          b.rod('steel',b.coord(d,x,u),b.coord(d,end,v),.022,0x868179)
+        }
+        b.rod('steel',b.coord(d,end,4.78),b.coord(d,x+s*x,4.62),.017,0x504e49)
+        for(let k=0;k<6;k++)b.pole('rubber',d,x+s*.29,4.86+k*.039,.06,.023,0x373838)
+      }
+    }
+    return true
+  }
   private canopy(){
+    if(this.c.line.code==='M1A'&&this.istanbulPlatform())return
     const {batch:b,side:s,st,a,z,gap,wall,farWall,y,edge:e}=this
     const ceiling=this.palette[3]
     const widths=farWall-wall
@@ -553,20 +601,25 @@ export class Station {
         b.box('glass',d+dir*.24,center,floor+1.51,.81,.54,.024,0x474a47)
         b.box('light',d+dir*.24,center,floor+2.34,.5,.23,.041,0x45bd8b)
         if(side<0&&!this.stacked)b.box('cement',d,gap-center,(y+floor)/2,endWidth,y-floor,.22,0x878580)
+      }else if(c.line.code==='M1A'){
+        for(const u of [center,gap-center]){
+          for(let n=-2;n<=2;n++)b.pole('steel',d,u+n*(endWidth-.15)/4,floor+.58,.039,1.16,0x727779)
+          for(const h of [.34,.73,1.14])b.box('steel',d,u,floor+h,endWidth,.045,.053,0x949896)
+        }
       }else{
         b.box('steel',d,center,floor+.65,endWidth,1.22,.1,0x76777b)
       }
       for(const x of [side*(edge+.36),gap-side*(edge+.36)]){
-        b.pole('base',d+dir*.5,x,floor+1.32,.054,2.62,0x777875)
-        for(let j=0;j<5;j++)b.pole('paint',d+dir*.5,x,floor+.5+j*.34,.061,.16,0xffb535)
+        b.pole('base',d+dir*(c.line.code==="M1A"?3.3:.5),x,floor+1.32,.054,2.62,0x777875)
+        for(let j=0;j<5;j++)b.pole('paint',d+dir*(c.line.code==="M1A"?3.3:.5),x,floor+.5+j*.34,.061,.16,0xffb535)
       }
     }
-    const at=st.d+c.halfTrain+2.7
+    const at=st.d+c.halfTrain+(c.line.code==="M1A"?5.6:2.7)
     b.box('steel',at,x,1.91,.044,1.75,.045,0x625f56)
     b.box('base',at,x,2.602,.44,.443,.08,0x262729)
     b.face(this.labels.stop,at-.044,x,2.602,.407,.407,0)
     for(const o of [-1,1]){
-      const d=at-2.7+o*.15
+      const d=st.d+c.halfTrain+o*.15
       b.box('light',d,0,.01,.96,.008,.087,0xffbd36)
     }
   }

@@ -20,7 +20,7 @@ import {Rivers} from './rivers.ts'
 
 const worldUp=new T.Vector3(0,1,0)
 const len=60
-const viewSettings={passenger:65,cab:68,window:61,exterior:53,front:67}
+const viewSettings={passenger:65,cab:68,window:61,exterior:53,front:67,platform:73,road:65}
 const skyBlue=new T.Color(0x91b2ca),night=new T.Color(0x17283c),dusk=new T.Color(0xb38f88)
 const dark=new T.Color(0x060910),inside=new T.Color(0x101a23)
 const sunlit=new T.Color(0xfff4e5),sunset=new T.Color(0xffc8a0),moonlit=new T.Color(0x94b6ef)
@@ -303,7 +303,24 @@ export class RailWorld {
     const face=sim.stopped?sim.current.side:mix(sim.current.side,sim.target.side,smoothstep(.24,.76,sim.progress))
     const turn=this.rot.x
     const tilt=this.rot.y
-    if(mode==='exterior'){
+    const near=c.nearest(d)
+    if(mode==='road'&&!c.tunnel(d)){
+      const pos=d+21
+      const cam=c.place(pos,-15.23),aim=c.place(pos+12,-21.7)
+      this.eyeDistance=pos
+      camera.position.set(cam.x,c.surfaceLevel(pos)+2.9,cam.z)
+      camera.up.copy(worldUp);camera.lookAt(aim.x,c.surfaceLevel(pos)+.85,aim.z)
+      camera.rotateY(turn);camera.rotateX(tilt)
+    }else if(mode==='platform'&&Math.abs(near.d-d)<near.half+62){
+      const pos=near.d+near.half-.32
+      const side=near.side
+      const cam=c.place(pos,side*(near.edge+1.18),t.floor+1.55)
+      const aim=c.place(pos-3.28,side<0?0:-gapAt(c,pos),1.37)
+      this.eyeDistance=pos
+      camera.position.set(cam.x,cam.y,cam.z)
+      camera.up.copy(worldUp);camera.lookAt(aim.x,aim.y,aim.z)
+      camera.rotateY(turn);camera.rotateX(tilt)
+    }else if(mode==='exterior'||mode==='platform'||mode==='road'){
       const {x:delta,d:pd,height}=exterior(c,front,face,turn,tilt,small)
       this.eyeDistance=pd
       const p=c.place(pd,delta,height)
@@ -377,7 +394,7 @@ export class RailWorld {
       const at=c.nearest(dist)
       const inStation=Math.abs(at.d-dist)<at.half
       const side=n%2===0?-1:1
-      const x=inStation?(n%2===0?at.side*2.16:-at.side*1.18):side*(isTube(c,dist)?1.94:side>0?gapAt(c,dist)+1.93:1.94)
+      const x=inStation?(n%2===0?at.side*2.16:-at.side*1.18):side*(isTube(c,dist)?1.94:side===c.opposingSide?gapAt(c,dist)+1.93:1.94)
       const pos=c.place(dist,x,inStation?3.98:2.55)
       light.color.set(inStation?n%2?0xecf5ff:0xffedcb:0xbbd5ff)
       light.position.set(pos.x,pos.y,pos.z)

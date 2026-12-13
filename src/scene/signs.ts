@@ -164,5 +164,35 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
       p.fillStyle='#788088';p.beginPath();p.arc(px,py,4,0,Math.PI*2);p.fill()
     }
   },.73)
-  return {name,pole,platform,exit,map,led,stop,car,operator,refreshLanguage,dispose:()=>kit.remove(keys)}
+  const diagram=line.code==='M1A'&&st.layout==='side'?[-1,1].map(sign=>make('network'+sign,2048,736,(p,w,h)=>{
+    const red='#bd1641',ink='#172433'
+    p.fillStyle='#f5f4e6';p.fillRect(0,0,w,h)
+    p.fillStyle=red;p.fillRect(0,0,w,15)
+    p.fillStyle='#edc021';p.fillRect(0,h-58,w,58)
+    p.textAlign='center';p.fillStyle=ink;p.font='bold 36px Arial'
+    p.fillText('LÜTFEN SARI ÇİZGİYİ GEÇMEYİNİZ',w/2,h-16)
+    p.font='bold 60px Arial';p.fillText(st.stop.name.toLocaleUpperCase('tr'),w/2,84)
+    p.fillStyle=red;p.fillRect(36,28,158,73);p.fillStyle='white';p.fillText('M1A',115,87)
+    const direction=-sign*c.dir
+    const X=(i:number)=>direction>0?80+i*104:w-80-i*104
+    const path=(pts:number[][])=>{
+      p.strokeStyle=red;p.lineWidth=12;p.beginPath()
+      for(const [x,y] of pts)p.lineTo(x,y)
+      p.stroke()
+    }
+    const dot=(x:number,y:number,name:string,hot:boolean,lower=false)=>{
+      p.beginPath();p.arc(x,y,hot?19:12,0,Math.PI*2);p.fillStyle=hot?red:'white';p.fill()
+      p.strokeStyle=hot?ink:red;p.lineWidth=5;p.stroke()
+      p.save();p.translate(x,y+(lower?24:-21));p.rotate(-1.03)
+      p.font=(hot?'bold ':'')+'29px Arial';p.fillStyle=hot?red:ink
+      p.textAlign=lower?'right':'left';p.fillText(name,0,8,lower?177:260);p.restore()
+    }
+    path([[X(0),372],[X(17),372]])
+    path([[X(7),372],[X(8),483],[X(13),483]])
+    line.stops.forEach((s,i)=>dot(X(i),372,i===16?'DTM-İFM':s.name,i===st.i))
+    ;['Esenler','Menderes','Üçyüzlü','Bağcılar','Kirazlı'].forEach((name,j)=>dot(X(9+j),483,name,false,true))
+    p.fillStyle=red;p.textAlign='center';p.font='bold 33px Arial';p.fillText('M1B',X(14),494)
+    p.fillStyle=ink;p.font='bold 28px Arial';p.textAlign='right';p.fillText(direction>0?'Atatürk Havalimanı  →':'Yenikapı  →',w-34,74)
+  },.89)):[]
+  return {diagram,name,pole,platform,exit,map,led,stop,car,operator,refreshLanguage,dispose:()=>kit.remove(keys)}
 }

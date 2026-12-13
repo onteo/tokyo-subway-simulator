@@ -11,7 +11,7 @@ export interface Host {
   sound:()=>void
   vehicles:()=>{vehicles:Vehicle[];now:number}
 }
-export type CameraType='cab'|'passenger'|'window'|'exterior'|'front'
+export type CameraType='cab'|'passenger'|'window'|'exterior'|'front'|'platform'|'road'
 
 import {loadTracks,Course} from './course.ts'
 import {Simulation} from './simulation.ts'
@@ -66,6 +66,10 @@ export class Game {
     }
     this.hud=new Hud(this.game,this.sim,Date.now())
     this.world=new RailWorld($<HTMLCanvasElement>('#view'),this.sim,this.net,this.mode==='ride'?'passenger':'cab',this.host.vehicles())
+    if(this.plan.line.code==='M1A'&&this.mode==='ride'){
+      const selected=new URLSearchParams(location.search).get('view')
+      if(selected==='platform'||selected==='road')this.world.switchTo(selected)
+    }
     this.hud.view(this.world.mode)
     this.world.onDrag=()=>{if(this.stage==='pause')this.world.render()}
     this.install()
@@ -107,7 +111,7 @@ export class Game {
     if(s.phase==='end')this.pause(true)
   }
   private playAudio(){
-    if(this.sim&&this.world)this.audio.update(this.sim,this.world.mode,this.stage!=='on',prefs.muted?0:prefs.volume,this.rate,this.world.listenerCar,this.world.traffic?.distance)
+    if(this.sim&&this.world)this.audio.update(this.sim,this.world.mode==='platform'||this.world.mode==='road'?'exterior':this.world.mode,this.stage!=='on',prefs.muted?0:prefs.volume,this.rate,this.world.listenerCar,this.world.traffic?.distance)
   }
   private install(){
     const signal=this.abort.signal
@@ -227,6 +231,8 @@ export class Game {
     }
     if(mapping[code])return this.action(mapping[code])
     if(code==='KeyV')return this.view(views[(views.findIndex(v=>v[0]===this.world.mode)+1)%views.length][0])
+    if(code==='Digit7'&&this.plan.line.code==='M1A')return this.view('road')
+    if(code==='Digit6'&&this.plan.line.code==='M1A')return this.view('platform')
     if(/^Digit[1-5]$/.test(code))return this.view(views[Number(code.slice(-1))-1][0])
     if(code==='KeyR')this.world.reset()
   }

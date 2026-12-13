@@ -45,10 +45,12 @@ export class Batch{
     if(!p){p=this.course.frame(d);this.frames.set(d,p)}
     return p
   }
-  coord(d:number,x:number,y:number){return coord(this.frame(d),x,y)}
+  coord(d:number,x:number,y:number){return coord(this.frame(d),x*this.course.opposingSide,y)}
   /** d = distance along track, x = right, y = railhead height. */
   place(shape:T.BufferGeometry,material:string,d:number,x:number,y:number,w:number,h:number,length:number,color:Shade=white,ry=0,rx=0,rz=0){
     const p=this.frame(d)
+    const side=this.course.opposingSide
+    x*=side;ry*=side;rz*=side
     tmp.position.set(p.x-p.dz*x,p.y+y,p.z+p.dx*x)
     tmp.scale.set(w,h,length)
     tmp.rotation.set(rx,p.yaw+ry,rz,'YXZ')
@@ -100,7 +102,7 @@ export class Batch{
       const d=a+(b-a)*i/parts,p=this.frame(d),offset=shift?shift(d):0
       for(let j=0;j<span;j++){
         const [xx,y,k]=points[j]
-        const x=xx+offset
+        const x=(xx+offset)*this.course.opposingSide
         const index=buf.p.length/3
         const brightness=(k??1)*(lum?lum(d,x,y):1)
         buf.p.push(p.x-p.dz*x,p.y+y,p.z+p.dx*x)
@@ -127,6 +129,9 @@ export class Batch{
       geom.setAttribute('position',new T.Float32BufferAttribute(b.p,3))
       geom.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2))
       geom.setAttribute('color',new T.Float32BufferAttribute(b.c,3))
+      if(this.course.opposingSide<0)for(let j=0;j<b.i.length;j+=3){
+        const first=b.i[j];b.i[j]=b.i[j+2];b.i[j+2]=first
+      }
       geom.setIndex(b.i)
       geom.computeVertexNormals();geom.computeBoundingSphere()
       const mesh=new T.Mesh(geom,this.kit.material(key,true))

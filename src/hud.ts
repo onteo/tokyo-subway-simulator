@@ -9,6 +9,8 @@ export const views:[CameraType,string,string,Icon][]=[
   ['cab','運転台','Cab','Gauge'],['passenger','客室','Interior','Armchair'],['window','窓際','Window','Eye'],
   ['exterior','車外','Exterior','TrainFront'],['front','前面','Front','Route']
 ]
+if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul')
+  views.push(['platform','Platform','Platform','MapPin'],['road','Road','Road','Camera'])
 function verticalProfile(sim:Simulation){
   const c=sim.course
   const begin=sim.calls[0].d

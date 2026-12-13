@@ -50,7 +50,10 @@ export class Course {
   private speed:Float32Array
   private advisory:Float32Array
   private tunnels:Uint8Array
+  // Sign of the lateral offset to the opposing track, in driver coordinates.
+  readonly opposingSide:Dir
   constructor(line:Line,dir:Dir,tracks:Tracks) {
+    this.opposingSide=line.code==='M1A'?-1:1
     this.line=line;this.dir=dir
     const data=this.track=tracks[line.code][dir>0?0:1]
     this.length=data.stops.at(-1)!.d

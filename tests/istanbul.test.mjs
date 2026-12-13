@@ -22,3 +22,14 @@ for(const dir of [1,-1])test('M1A service direction '+dir,()=>{
  assert.equal(sim.results.length,17)
  assert.equal(sim.current.i,17-start)
 })
+
+for(const dir of [1,-1])test('Right-hand running and boarding at Şirinevler '+dir,()=>{
+ const c=new Course(line,dir,tracks)
+ assert.equal(c.opposingSide,-1)
+ const sim=new Simulation(c,{line,dir,start:14},'ride')
+ assert.equal(sim.current.platform,dir===1?'2':'1')
+ assert.equal(sim.target.stop.name,dir===1?'Yenibosna':'Bahçelievler')
+ assert.equal(sim.left,0)
+ assert.equal(sim.right,1)
+ for(const s of c.stations)assert.equal(s.side,s.layout==='island'?-1:1)
+})

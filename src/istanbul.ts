@@ -21,7 +21,7 @@ export function istanbul(){
  let start=Math.min(17,Math.max(0,parseInt(params.get('stop')||'0')||0))
  let dir:1|-1=start===17||start>0&&params.get('dir')==='-1'?-1:1
  let game:Game|undefined,request=0
- const controls=()=>modal('Controls','<p><b>1–5</b> &nbsp; Cab, interior, window, exterior and front views</p><p><b>W A S D</b> &nbsp; Walk in the carriage</p><p><b>C</b> &nbsp; Switch between ride and drive</p><p><b>Space</b> &nbsp; Open or close doors</p><p><b>↑ / N / ↓</b> &nbsp; Power, coast and brake</p><p><b>G / L</b> &nbsp; Map and line profile</p><p><b>P / M / H</b> &nbsp; Pause, mute and hide controls</p>')
+ const controls=()=>modal('Controls','<p><b>1–7</b> &nbsp; Cab, interior, window, exterior, front, platform and roadside views</p><p><b>W A S D</b> &nbsp; Walk in the carriage</p><p><b>C</b> &nbsp; Switch between ride and drive</p><p><b>Space</b> &nbsp; Open or close doors</p><p><b>↑ / N / ↓</b> &nbsp; Power, coast and brake</p><p><b>G / L</b> &nbsp; Map and line profile</p><p><b>P / M / H</b> &nbsp; Pause, mute and hide controls</p>')
  function settings(){
   preferences()
   const time=dialog.querySelector('[data-val="real"]')
