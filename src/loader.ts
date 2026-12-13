@@ -3,19 +3,20 @@ import {destIndex,type Journey} from './lines.ts'
 import {$,all,badge,escape,icon} from './ui.ts'
 import {tr,local,lineName,modelName,stationName} from './i18n.ts'
 import {displayCode,displayText} from './identity.ts'
+import {isoScene} from './isotrain.ts'
 import './loader.css'
 
-/** Three loading screens for a ride, shown in turn at random:
- *  the station departure board, the train itself, and the line diagram. */
-const kinds=['board','photo','route'] as const
+/** Four loading screens for a ride, shown in turn at random: the line's own train
+ *  running in to your station, the departure board, the train photo, and the line diagram. */
+const kinds=['rail','board','photo','route'] as const
 type Kind=typeof kinds[number]
 let last=-1,done=0
 
 export function showLoader(plan:Journey,photo:string){
   const forced=new URLSearchParams(location.search).get('loader') as Kind|null
-  let pick=forced&&kinds.includes(forced)?kinds.indexOf(forced):Math.floor(Math.random()*kinds.length)
-  // Never the same screen twice running.
-  if(!forced&&pick===last)pick=(pick+1+Math.floor(Math.random()*2))%kinds.length
+  // The first ride of a visit opens with the train; after that, any screen but the last one shown.
+  let pick=forced&&kinds.includes(forced)?kinds.indexOf(forced):last<0?0:Math.floor(Math.random()*kinds.length)
+  if(!forced&&pick===last)pick=(pick+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length
   last=pick;done=0
   const kind=kinds[pick],{line,start,dir}=plan
   const origin=line.stops[start],dest=line.stops[destIndex(plan)]??line.stops.at(dir>0?-1:0)!
@@ -27,7 +28,15 @@ export function showLoader(plan:Journey,photo:string){
   const cancel=`<button class="ld-cancel" data-do="cancel-load">${tr('キャンセル','Cancel')}</button>`
   const upper=(s:string)=>escape(s.toLocaleUpperCase(document.documentElement.lang))
   let body=''
-  if(kind==='board'){
+  if(kind==='rail'){
+    // The train runs in from two stops back and pulls up where the ride begins.
+    const calls=[start-2*dir,start-dir,start].map((i,n)=>{
+      const s=line.stops[i]
+      return {label:s?escape(stationName(s)):'',note:n===2?upper(tr('ここから出発','Your train starts here','Trenin buradan kalkıyor')):s?escape(displayCode(s.code)):'',colour:n===2?'#fff':line.color}
+    })
+    body=`<div class="ld-top">${mark}<div><b>${name}</b><span>${model} · ${toward}</span></div></div>
+      ${isoScene(line.train,calls)}${foot}${cancel}`
+  }else if(kind==='board'){
     const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')
     const stages=[tr('線路と駅','Tracks and stations','Hat ve istasyonlar'),tr('照明とマテリアル','Lighting and materials'),tr('車両とホーム','Train and platform','Tren ve peron')]
     body=`<div class="ld-top"><img src="./mark.svg" alt=""><span>${istanbul?'İSTANBUL METRO':local('TOKYO SUBWAY')}</span><time>${clock}</time></div>

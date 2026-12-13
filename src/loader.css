@@ -90,3 +90,13 @@
   .ld-track{margin:30px 0 26px 4px;--here:50%}.ld-stop.next{top:100%}.ld-stop.after{display:none}
   .ld-route .ld-cancel{position:absolute;right:calc(24px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top))}
 }
+
+/* The line's train running in to the station */
+.ld-rail{max-width:470px;margin:0 auto}
+.ld-rail .ld-top{margin-top:26px}.ld-rail .ld-top .badge{--size:42px;flex:none}
+.ld-rail .ld-top div b{display:block;font-size:19px;font-weight:680;letter-spacing:-.01em}
+.ld-rail .ld-top div span{display:block;font-size:13px;font-weight:480;color:#a8b2be;margin-top:2px}
+.ld-rail .iso{flex:1;min-height:0;width:calc(100% + 40px);margin:6px -20px;overflow:visible}
+.iso-car{transform:translate(calc((var(--done,0)*320 - 190)*.866px),calc((var(--done,0)*320 - 190)*.5px))}
+.iso-name{font:650 15px Inter,system-ui,sans-serif;fill:#f3f6fa}
+.iso-note{font:560 9.5px Inter,system-ui,sans-serif;fill:#a8b2be;letter-spacing:.06em}

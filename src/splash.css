@@ -63,18 +63,3 @@
   @keyframes sp-drop{from{transform:translate(-50%,-220%)}}
 }
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
-
-/* Candidate tram screens */
-#splash[data-kind=tram] svg,#splash[data-kind=tramday] svg,#splash[data-kind=car] svg{position:absolute;inset:0;width:100%;height:100%}
-#splash[data-kind=tramday]{background:#ece7da;color:#1a2233}
-#splash[data-kind=tramday] .sp-centre p{color:#5b6475}
-#splash .sp-centre.low{top:auto;bottom:17%;transform:translateX(-50%)}
-#splash[data-kind=car] .sp-centre.low{bottom:24%}
-.sp-car{animation:sp-run 3.5s both}
-@keyframes sp-run{
-  0%{transform:translate(-320px,-185px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}
-  24%,33%{transform:translate(-164.5px,-95px);animation-timing-function:cubic-bezier(.45,0,.3,1)}
-  58%,67%{transform:translate(-26px,-15px);animation-timing-function:cubic-bezier(.45,0,.25,1)}
-  100%{transform:translate(112.6px,65px)}
-}
-#splash[data-kind=tramday] .sp-centre h1,#splash[data-kind=tramday] .sp-centre p{background:none}
