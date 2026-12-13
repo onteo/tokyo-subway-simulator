@@ -10,7 +10,7 @@ import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,b
 import {displayCode,displayLine,displayText} from './identity.ts'
 import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
-import {tr,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
+import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
 import type {Mode} from './simulation.ts'
 import type {Game} from './game.ts'
 
@@ -25,7 +25,7 @@ async function init(){
   document.head.appendChild(hero)
   const net=ist?await ist.istanbulNetwork():await loadNetwork()
   const codes=ist?Object.keys(net):lines
-  const availability=(line:Line)=>ist?'<span class="status normal"><i></i>Playable</span>':jstatus(feed?.lines[line.code])
+  const availability=(line:Line)=>ist?'<span class="status normal"><i></i>'+local('Playable')+'</span>':jstatus(feed?.lines[line.code])
   app.innerHTML=shell
   renderChrome()
   let journey=ist?ist.istanbulStart(new URLSearchParams(location.search)):home(net.G)
@@ -80,7 +80,7 @@ async function init(){
     const connected=freshData&&Object.values(feed!.feeds).some(x=>x.state==='ok')
     const hasPositions=feed?.feeds.toeiTrains?.state==='ok'
     online.className=connected?'live':''
-    $('span',online).textContent=ist?'Simulated':connected?hasPositions?'LIVE':tr('運行情報','Status'):(import.meta.env.VITE_PAGES==='1'?tr('推定','Estimated'):tr('オフライン','Offline'))
+    $('span',online).textContent=ist?local('Simulated'):connected?hasPositions?'LIVE':tr('運行情報','Status'):(import.meta.env.VITE_PAGES==='1'?tr('推定','Estimated'):tr('オフライン','Offline'))
     online.setAttribute('aria-label',tr('運行状況','Service status')+' · '+$('span',online).textContent)
     online.title=connected?tr(
       `${displayLine('A').operator}の実位置 ${live}本 ・ 推定 ${feed!.estimates.length}本　最終照会 ${jst(feed!.now)}`,
@@ -187,7 +187,7 @@ async function init(){
           </button>
           ${action('reverse','ArrowUpDown',tr('反対方面に切り替え','Reverse direction'),17)}
         </div>
-        ${train&&through?'<span class="boundary">'+tr('シミュレーションは '+destination.name+' まで','Playable as far as '+stationName(destination))+'</span>':''}
+        ${train&&through?'<span class="boundary">'+tr('シミュレーションは '+destination.name+' まで','Playable as far as '+stationName(destination),stationName(destination)+' durağına kadar oynanabilir')+'</span>':''}
         <div class="actions">
           <button class="btn light" data-do="ride">${icon('Armchair',19)}${tr('乗車する','Ride')}</button>
           <button class="btn amber" data-do="drive">${icon('Gauge',20,2.1)}${tr('運転する','Drive')}</button>
@@ -218,7 +218,7 @@ async function init(){
   }
   function chooseStation(line:Line,start:number,fly:'none'|'center'|'reveal'='reveal'){
     if(line.mapOnly){
-      close();map.inspect(line,start);toast(line.code+' · '+line.stops[start].name+' · Map only')
+      close();map.inspect(line,start);toast(line.code+' · '+line.stops[start].name+' · '+local('Map only'))
       return
     }
     const dir=start===line.stops.length-1?-1:start===0?1:journey.line===line?journey.dir:1
@@ -366,7 +366,7 @@ async function init(){
     const button=el.closest<HTMLButtonElement>('button')
     if(!button||button.disabled)return
     const a=button.dataset
-    if(a.lang==='en'||a.lang==='ja')changeLanguage(a.lang)
+    if(a.lang==='en'||a.lang==='ja'||a.lang==='tr')changeLanguage(a.lang)
     else if(a.do)execute(a.do)
     else if(a.line&&net[a.line].mapOnly){
       const line=net[a.line]

@@ -2,10 +2,11 @@ import {istanbul} from './region.ts'
 import type {Feed,Line,Stop} from './lines.ts'
 import {pageMeta} from './page-meta.ts'
 import {displayLine,displayText} from './identity.ts'
+import {turkish} from './turkish.ts'
 
-export type Language='ja'|'en'
+export type Language='ja'|'en'|'tr'
 const prefKey='ts:language:v1'
-const supported=(s:unknown):s is Language=>s==='en'||s==='ja'
+const supported=(s:unknown):s is Language=>s==='en'||s==='ja'||s==='tr'
 
 /** Share links override the saved preference for one visit. */
 export function resolveLanguage(query:string, saved:string|null, preferred:readonly string[]):Language {
@@ -20,18 +21,25 @@ export function resolveLanguage(query:string, saved:string|null, preferred:reado
 }
 function initialLanguage():Language{
   if(typeof window==='undefined')return 'ja'
-  if(istanbul&&!new URLSearchParams(location.search).has('lang'))return 'en'
   let saved=null
   try{saved=localStorage.getItem(prefKey)}catch{}
-  return resolveLanguage(location.search,saved,navigator.languages?.length?navigator.languages:[navigator.language])
+  const chosen=resolveLanguage(location.search,saved,navigator.languages?.length?navigator.languages:[navigator.language])
+  // İstanbul is offered in Turkish and English.
+  return istanbul&&chosen==='ja'?'en':chosen
 }
 let language=initialLanguage()
-export const isEnglish=()=>language==='en'
-export const tr=(ja:string,en:string)=>isEnglish()?en:ja
+export const currentLanguage=()=>language
+/** True for the Latin-script interface: English and Turkish. */
+export const isEnglish=()=>language!=='ja'
+export const isTurkish=()=>language==='tr'
+/** Turkish comes from the third argument, or from the dictionary keyed by the English text. */
+export const tr=(ja:string,en:string,tk?:string)=>language==='ja'?ja:language==='tr'?tk??turkish(en):en
+/** For text that has no Japanese: English, or its Turkish equivalent. */
+export const local=(en:string,tk?:string)=>language==='tr'?tk??turkish(en):en
 export function applyDocumentLanguage(){
   document.documentElement.lang=language
   const meta=pageMeta[language]
-  document.title=istanbul?'İstanbul Metro Simulator':meta.title
+  document.title=istanbul?local('İstanbul Metro Simulator','İstanbul Metro Simülatörü'):meta.title
   document.querySelector('meta[name="description"]')?.setAttribute('content',meta.description)
   document.querySelector('meta[property="og:title"]')?.setAttribute('content',meta.title)
   document.querySelector('meta[property="og:description"]')?.setAttribute('content',meta.social)
@@ -59,7 +67,7 @@ export const operatorName=(code:string)=>{
   const s=displayLine(code)
   return tr(s.operator,s.operatorEn)
 }
-export const modelName=(line:Line)=>line.mapOnly?'Map only':tr(line.model,line.train.series+' Series')
+export const modelName=(line:Line)=>line.mapOnly?local('Map only'):tr(line.model,line.train.series+' Series')
 export const stationName=(s:Pick<Stop,'name'|'en'>)=>tr(s.name,s.en||s.name)
 
 // A through train can have a destination outside the playable track.
@@ -90,12 +98,12 @@ const services=new Map(Object.entries({
 export function serviceType(jp:string){
   const label=displayText(jp)
   if(!isEnglish()||!label)return label
-  return services.get(label)??'Service type unavailable'
+  return local(services.get(label)??'Service type unavailable')
 }
 
 type Status=Feed['lines'][string]
-export function statusMessage(s?:Status){
-  if(!isEnglish())return displayText(s?.text||'情報未取得')
+export const statusMessage=(s?:Status)=>isEnglish()?local(summary(s)):displayText(s?.text||'情報未取得')
+function summary(s?:Status){
   if(!s)return 'No service information'
   if(s.stale)return 'Last report out of date'
   if(s.closed)return 'Service has ended for the day'

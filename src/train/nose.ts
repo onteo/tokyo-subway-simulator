@@ -399,8 +399,9 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   if(c==='M1A'){
     const p=S(.059)
     m.rod(chrome,darkMetal,S(.012)(-.059,b+.876),p(-.059,b+.876),.033,9)
-    m.rod(trim,0x171b1e,p(-.059,b+.876),p(-.507,b+1.397),.018,8)
-    m.rod(rubber,0x101617,p(-.27,b+1.146),p(-.754,b+1.678),.015,8)
+    // Parked along the lower edge of the windscreen, clear of the driver's view.
+    m.rod(trim,0x171b1e,p(-.059,b+.876),p(-.37,b+.982),.018,8)
+    m.rod(rubber,0x101617,p(-.07,b+.972),p(-.64,b+.998),.015,8)
   }else wipe(-.671,sill(-.671)-.057,.291,.759)
   if(['H','I','A','S'].includes(c))wipe(.574,sill(.574)-.051,-.179,.611)
   // Polished lens cups and individual emitters, modeled separately per series.

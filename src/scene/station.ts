@@ -467,6 +467,11 @@ export class Station {
         if((d-a)%6===1)b.box('lamp',d,mid,y-.076,.61,.056,.62,0xffefc5)
       }
     }
+    // Station boards and departure screens under both canopies.
+    let j=0
+    for(let d=st.d+1.97-Math.floor((st.half+.6)/12.4)*12.4;d<z-3.1;d+=12.4,j++){
+      for(const s of [-1,1])this.suspend(d,(s<0?-e:gap+e)+s*1.6,j,y-.02)
+    }
     b.sweep('stone',a,z,[[x-.74,-.285],[x,-.246],[x+.74,-.285]],0x898882,1.17)
     for(const axis of [0,gap]){
       for(const h of [4.6,5.66])b.pipe('steel',a,z,axis,h,.014,0x504e49)
@@ -486,6 +491,26 @@ export class Station {
       }
     }
     return true
+  }
+  /** Hang a station board, and every third bay a departure screen, from the ceiling. */
+  private suspend(d:number,x:number,j:number,top:number){
+    const b=this.batch,metro=this.c.line.code==='M1A'
+    const h=Math.min(3.96,this.floor+2.57)
+    // İstanbul alternates the navy and the white station boards.
+    const key=j%3===2?this.labels.exit:metro&&j%3===1?this.labels.name:this.labels.platform
+    const width=j%3===2?2.08:metro&&j%3===1?2.46:2.54
+    b.box('rubber',d,x,h,width,.578,.14,metro&&j%3===1?0xb9bcbd:0x343a3f)
+    b.face(key,d-.074,x,h,width-.097,.494,0)
+    b.face(key,d+.074,x,h,width-.097,.494,PI)
+    for(const off of [-.76,.76]){
+      b.box('steel',d,x+off,(top+h)/2,.035,top-h,.035,0x7f888b)
+    }
+    if(j%3===0){
+      b.box('rubber',d+2.15,x,h,2.45,.657,metro?.26:.17,0x131719)
+      b.face(this.labels.led,d+2.15-(metro?.137:.092),x,h,2.37,.593,0)
+      b.face(this.labels.led,d+2.15+(metro?.137:.092),x,h,2.37,.593,PI)
+      for(const off of [-.72,.72])b.box('steel',d+2.15,x+off,(top+h)/2,.038,top-h,.038,0x8c9194)
+    }
   }
   private canopy(){
     if(this.c.line.code==='M1A'&&this.istanbulPlatform())return
@@ -557,21 +582,7 @@ export class Station {
     // centres. A cumulative phase error previously intersected end pillars.
     for(let d=st.d+1.97-Math.floor((st.half+.6)/12.4)*12.4;d<z-3.1;d+=12.4,j++){
       const x=s*(e+1.49)
-      const h=Math.min(3.96,this.floor+2.57)
-      const key=j%3===2?this.labels.exit:this.labels.platform
-      const width=j%3===2?2.08:2.54
-      b.box('rubber',d,x,h,width,.578,.14,0x343a3f)
-      b.face(key,d-.074,x,h,width-.097,.494,0)
-      b.face(key,d+.074,x,h,width-.097,.494,PI)
-      for(const off of [-.76,.76]){
-        b.box('steel',d,x+off,(y+h)/2,.035,y-h,.035,0x7f888b)
-      }
-      if(j%3===0){
-        b.box('rubber',d+2.15,x,h,2.45,.657,.17,0x131719)
-        b.face(this.labels.led,d+2.058,x,h,2.37,.593,0)
-        b.face(this.labels.led,d+2.242,x,h,2.37,.593,PI)
-        for(const off of [-.72,.72])b.box('steel',d+2.15,x+off,(y+h)/2,.038,y-h,.038,0x8c9194)
-      }
+      this.suspend(d,x,j,y)
       if(this.historic){
         b.pole('lamp',d+1.8,x+s*.69,3.91,.169,.52,0xff5621)
         for(const t of [-1,1])b.pole('base',d+1.8,x+s*.69,3.91+t*.28,.14,.067,0x302623)

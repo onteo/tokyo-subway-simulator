@@ -7,7 +7,7 @@ import {TrainFront,TrainFrontTunnel, TramFront, Map as MapIcon, Activity, Volume
  ListFilter, Route, MousePointer2, PanelLeftClose, PanelLeftOpen, Sun, Moon, Sunset, CircleCheck, ExternalLink} from 'lucide'
 import {type Line,type Feed,type Vehicle} from './lines.ts'
 import {displayCode,displayText,operatorSvg} from './identity.ts'
-import {tr,operatorName,stationName,isEnglish} from './i18n.ts'
+import {tr,local,operatorName,stationName,isEnglish} from './i18n.ts'
 
 const icons={TrainFront,TrainFrontTunnel,TramFront,MapIcon,Activity,Volume2,VolumeOff,Fullscreen,Minimize,
  Settings2, Settings,CircleHelp,Compass,Layers,LocateFixed,Scan,Maximize,Plus,Minus,ChevronDown,ChevronUp,ArrowUpDown,
@@ -52,5 +52,5 @@ export function toast(message:string,duration=3100){
 }
 export function showError(e:unknown){
   console.error(e)
-  toast(isEnglish()?'Unable to load the 3D scene. Check your connection and WebGL 2 support.':e instanceof Error?e.message:'読み込み中にエラーが発生しました',6500)
+  toast(isEnglish()?local('Unable to load the 3D scene. Check your connection and WebGL 2 support.'):e instanceof Error?e.message:'読み込み中にエラーが発生しました',6500)
 }

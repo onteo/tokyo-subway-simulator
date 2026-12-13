@@ -20,6 +20,25 @@ const arrow=(c:Ctx,x:number,y:number,dir:number,size:number,col:string)=>{
   const p= new Path2D('M-1 -.16H.39L0 -.56L.29 -.83L1.04 0L.29 .83L0 .56L.39 .16H-1Z')
   c.scale(size,size);c.fill(p);c.restore()
 }
+// İstanbul platform boards use a condensed face with the Turkish capitals.
+const condensed='"Barlow Condensed",'+latin
+const upper=(name:string)=>name.toLocaleUpperCase('tr')
+const metroRed='#d7222e',metroNavy='#1b2a5e'
+function roundel(p:Ctx,x:number,y:number,r:number,label:string){
+  p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.fillStyle=metroRed;p.fill()
+  p.fillStyle='#fff';p.font='800 '+r*(label.length>2?.74:.98)+'px '+latin
+  p.textAlign='center';p.textBaseline='middle';p.fillText(label,x,y+r*.05)
+}
+function metroBadge(p:Ctx,x:number,y:number,size:number,fill='#a81c30',ink='#fff'){
+  p.beginPath();p.roundRect(x-size/2,y-size/2,size,size,size*.2);p.fillStyle=fill;p.fill()
+  p.strokeStyle=ink;p.lineWidth=size*.115;p.lineJoin='miter';p.lineCap='butt'
+  const u=size*.27
+  p.beginPath();p.moveTo(x-u,y+u*.95);p.lineTo(x-u,y-u*.85);p.lineTo(x,y+u*.2);p.lineTo(x+u,y-u*.85);p.lineTo(x+u,y+u*.95);p.stroke()
+}
+function fit(p:Ctx,label:string,x:number,y:number,size:number,width:number,color:string,weight=600,face=condensed,align:CanvasTextAlign='center'){
+  p.fillStyle=color;p.font=weight+' '+size+'px '+face;p.textAlign=align;p.textBaseline='middle'
+  p.fillText(label,x,y,width)
+}
 export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>string)[]){
   const keys:string[]=[]
   const code=st.stop.code,line=c.line
@@ -40,7 +59,21 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
   }
   const lowerNumbers=['T','F','Y','N','Z','Mb'].includes(line.code)
   const number=st.platform??((c.dir===1)===lowerNumbers?'1':'2')
+  const metro=line.code==='M1A'
+  // M1B shares the platforms from Yenikapı to Otogar.
+  const services=st.i<=7?['M1A','M1B']:['M1A']
   const name=make('name',1536,320,(p,w,h)=>{
+    if(metro){
+      // White enamel board with the red band, as on the M1 platforms.
+      p.fillStyle='#f5f5f1';p.fillRect(0,0,w,h)
+      p.fillStyle=metroRed;p.fillRect(0,0,w,48)
+      services.forEach((code,k)=>roundel(p,112+k*148,186,63,code))
+      const left=112+services.length*148-50
+      metroBadge(p,w-118,186,112)
+      fit(p,upper(st.stop.name),(left+w-205)/2,194,188,w-205-left-30,metroNavy)
+      p.fillStyle='#0000001c';p.fillRect(0,h-7,w,7)
+      return
+    }
     const s=st.stop,side=-st.side
     p.fillStyle=ivory;p.fillRect(0,0,w,h)
     p.fillStyle=dark;p.fillRect(0,203,w,118)
@@ -64,6 +97,15 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     sideLabel(next,side,true);sideLabel(prev,-side,false)
   })
   const pole=make('column',256,1024,(p,w,h)=>{
+    if(metro){
+      p.fillStyle='#f5f5f1';p.fillRect(0,0,w,h)
+      p.fillStyle=metroRed;p.fillRect(0,0,w,44)
+      roundel(p,w/2,160,84,'M1A')
+      p.save();p.translate(w/2+6,640);p.rotate(-Math.PI/2)
+      fit(p,upper(st.stop.name),0,0,150,690,metroNavy)
+      p.restore()
+      return
+    }
     p.fillStyle=dark;p.fillRect(0,0,w,h)
     p.fillStyle=line.color;p.fillRect(0,0,w,34)
     disc(p,line,w/2,151,89,code)
@@ -73,6 +115,14 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     p.fillStyle=line.color;p.fillRect(0,989,w,35)
   },.71)
   const platform=make('platform',1280,256,(p,w,h)=>{
+    if(metro){
+      // Navy station board hung above the platform.
+      p.fillStyle='#17224f';p.fillRect(0,0,w,h)
+      p.strokeStyle='#33417c';p.lineWidth=8;p.strokeRect(4,4,w-8,h-8)
+      metroBadge(p,128,h/2,118,'#f5f5f1','#17224f')
+      fit(p,st.stop.name,(w+150)/2,h/2+6,138,w-330,'#fff',560,latin)
+      return
+    }
     p.fillStyle=dark;p.fillRect(0,0,w,h)
     p.fillStyle=line.color;p.fillRect(0,211,w,45);p.fillRect(0,0,174,h)
     text(p,number,87,120,184,'#121c26',150,'center',780,true)
@@ -121,6 +171,24 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     })
   },.79)
   const led=make('led',1024,256,(p,w,h)=>{
+    if(metro){
+      // Blue departure screen: service, destination and minutes to the next two trains.
+      const shade=p.createLinearGradient(0,0,0,h)
+      shade.addColorStop(0,'#1a4fd0');shade.addColorStop(1,'#123aa6')
+      p.fillStyle=shade;p.fillRect(0,0,w,h)
+      const end=upper(last.name),first=2+st.i*7%4
+      const rows=services.length>1?[['M1A',c.dir>0?end:'YENİKAPI'],['M1B',c.dir>0?'KİRAZLI':'YENİKAPI']]:[['M1A',end],['M1A',end]]
+      rows.forEach(([code,to],k)=>{
+        const y=70+k*118
+        p.beginPath();p.roundRect(26,y-37,132,74,12);p.fillStyle='#f4f7ff';p.fill()
+        fit(p,code,92,y+3,50,120,'#123aa6',800,latin)
+        fit(p,to,188,y+4,78,560,'#fff',600,condensed,'left')
+        fit(p,String(first+k*(4+st.i%3)),w-112,y+4,86,110,'#fff',600,condensed,'right')
+        fit(p,'dk',w-96,y+12,46,70,'#cfdcff',600,condensed,'left')
+      })
+      p.fillStyle='#ffffff40';p.fillRect(26,h/2-1,w-52,2)
+      return
+    }
     p.fillStyle='#060b0b';p.fillRect(0,0,w,h)
     text(p,'先発',22,62,56,'#de8131',143,'left')
     text(p,'各駅停車',205,62,57,'#50e298',271,'left')

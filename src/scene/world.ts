@@ -113,6 +113,7 @@ export class RailWorld {
       this.city.load(),this.rivers.load(),preloadTrainAds(),
       document.fonts.load('700 45px "Noto Sans JP Variable"',sim.course.line.stops.map(s=>s.name).join('')+'出口停先発各駅停車方面号車優先席'),
       document.fonts.load('700 45px "Inter Variable"','1234567890 TOKYO SUBWAY'),
+      document.fonts.load('600 64px "Barlow Condensed"','İŞĞÜÖÇ M1A '+sim.course.line.stops.map(s=>s.name.toLocaleUpperCase('tr')).join('')),
       document.fonts.load('600 30px "Barlow Condensed"','0123456789 ABC Ginza')
     ])
     if(this.closed)return

@@ -272,7 +272,7 @@ export class RailMap {
     if(!hit){this.hideTip();return}
     const {line,index,train}=hit
     const name=lineName(line.code),sep=tr('　',' · ')
-    const msg=train?[name,train.number,tr(train.destination+'行','to '+place(train.destination)),train.basis==='live'?tr('実データ','Live'):tr('推定','Estimated')].join(sep):
+    const msg=train?[name,train.number,tr(train.destination+'行','to '+place(train.destination),place(train.destination)+' yönü'),train.basis==='live'?tr('実データ','Live'):tr('推定','Estimated')].join(sep):
       [displayCode(line.stops[index].code),stationName(line.stops[index]),name].join(sep)
     if(msg!==this.lastHover){
       this.tooltip.textContent=msg;this.tooltip.hidden=false;this.lastHover=msg

@@ -61,30 +61,30 @@ dialog::backdrop{background:#050b1399;backdrop-filter:blur(5px)}
 @media(max-width:360px){.operator-heading small{display:none}}
 @media(max-width:500px){.list-row{gap:8px}.value small,.sub,.aside small,.src{font-size:10px}.value strong{font-size:13px}#dialog-content{padding:0 15px 13px}.aside{gap:6px}.value .late{display:block;margin-left:0}.transfers{gap:1px}.mini.badge{--size:16px;font-size:9px}.dialog-head h2{font-size:16px}.dialog-head{padding:9px 13px 9px 16px}.list-row>.ico{width:12px}}
 
-#modal:lang(en) .dialog-head{gap:10px}
-#modal:lang(en) .dialog-head h2{min-width:0;text-wrap:balance;overflow-wrap:anywhere}
-#modal:lang(en) .value strong{line-height:1.35;overflow-wrap:anywhere}
-#modal:lang(en) .value small,#modal:lang(en) .aside small{line-height:1.4}
-#modal:lang(en) .guide p{line-height:1.65;letter-spacing:0}
-#modal:lang(en) .keys div{gap:10px}
-#modal:lang(en) .keys kbd{white-space:nowrap}
-#modal:lang(en) .pills button{min-width:0;min-height:32px;height:auto;padding:5px 3px;align-self:stretch;white-space:normal;line-height:1.25;text-wrap:balance}
-#modal:lang(en) .pills [data-val=real]{flex-grow:1.7}
+#modal:not(:lang(ja)) .dialog-head{gap:10px}
+#modal:not(:lang(ja)) .dialog-head h2{min-width:0;text-wrap:balance;overflow-wrap:anywhere}
+#modal:not(:lang(ja)) .value strong{line-height:1.35;overflow-wrap:anywhere}
+#modal:not(:lang(ja)) .value small,#modal:not(:lang(ja)) .aside small{line-height:1.4}
+#modal:not(:lang(ja)) .guide p{line-height:1.65;letter-spacing:0}
+#modal:not(:lang(ja)) .keys div{gap:10px}
+#modal:not(:lang(ja)) .keys kbd{white-space:nowrap}
+#modal:not(:lang(ja)) .pills button{min-width:0;min-height:32px;height:auto;padding:5px 3px;align-self:stretch;white-space:normal;line-height:1.25;text-wrap:balance}
+#modal:not(:lang(ja)) .pills [data-val=real]{flex-grow:1.7}
 
 @media(max-width:500px){
-  #modal:lang(en) .service,#modal:lang(en) .train-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;padding-block:12px}
-  #modal:lang(en) :is(.service,.train-row)>.badge{grid-row:1/3}
-  #modal:lang(en) :is(.service,.train-row)>.ico{grid-area:1/3/3/4}
-  #modal:lang(en) .aside{grid-area:2/2;flex-direction:row;align-items:center;text-align:left;flex-wrap:wrap;gap:5px 10px}
-  #modal:lang(en) .aside .status,#modal:lang(en) .aside small,#modal:lang(en) .value small{font-size:11px}
-  #modal:lang(en) .value strong em{display:block;margin:2px 0 0}
-  #modal:lang(en) .value .late{display:inline;margin-left:5px;white-space:nowrap}
+  #modal:not(:lang(ja)) .service,#modal:not(:lang(ja)) .train-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;padding-block:12px}
+  #modal:not(:lang(ja)) :is(.service,.train-row)>.badge{grid-row:1/3}
+  #modal:not(:lang(ja)) :is(.service,.train-row)>.ico{grid-area:1/3/3/4}
+  #modal:not(:lang(ja)) .aside{grid-area:2/2;flex-direction:row;align-items:center;text-align:left;flex-wrap:wrap;gap:5px 10px}
+  #modal:not(:lang(ja)) .aside .status,#modal:not(:lang(ja)) .aside small,#modal:not(:lang(ja)) .value small{font-size:11px}
+  #modal:not(:lang(ja)) .value strong em{display:block;margin:2px 0 0}
+  #modal:not(:lang(ja)) .value .late{display:inline;margin-left:5px;white-space:nowrap}
   .select-line{grid-template-columns:minmax(0,1fr);gap:7px;padding-bottom:0}
   .select-line span{text-align:left;font-size:12px}
   .select-line+.note{margin-top:6px;line-height:1.55}
 }
 @media(max-width:380px){
-  #modal:lang(en) .select-line select{font-size:12px;padding-left:7px}
-  #modal:lang(en) .sub{max-width:60px;text-align:right}
-  #modal:lang(en) .pills button{font-size:12px}
+  #modal:not(:lang(ja)) .select-line select{font-size:12px;padding-left:7px}
+  #modal:not(:lang(ja)) .sub{max-width:60px;text-align:right}
+  #modal:not(:lang(ja)) .pills button{font-size:12px}
 }

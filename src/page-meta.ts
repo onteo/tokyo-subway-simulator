@@ -11,5 +11,11 @@ export const pageMeta={
     description:'Ride or drive all 13 Tokyo subway lines in a WebGL 2 browser. Explore fictional railway brands and real stations.',
     social:'Pick a train on the map and ride as a passenger or take the controls. This independent simulator uses fictional operators and line names.',
     locale:'en_US'
+  },
+  tr:{
+    title:'Tokyo Metro Simülatörü',
+    description:'Tokyo’nun 13 metro hattında yolcu ya da makinist ol. WebGL 2 destekli tarayıcıda çalışır; işletme adları kurgusal, istasyonlar gerçektir.',
+    social:'Haritadan bir tren seç, yolcu olarak bin ya da kontrolü al. Bu bağımsız simülatör kurgusal işletme ve hat adları kullanır.',
+    locale:'tr_TR'
   }
 } as const
