@@ -1,7 +1,7 @@
 import type { Stop } from './lines.ts'
 
 // Lines with recorded next-station announcements in public/audio/voice/<line>/<stop code>.mp3.
-const voiced = new Set(['M1A'])
+const voiced = new Set(['M1A', ...'GMHTCYZNFAISE', 'Mb'])
 const tracks = ['night.mp3', 'calm.mp3']
 
 async function clip(ctx:AudioContext, path:string, signal?:AbortSignal) {
