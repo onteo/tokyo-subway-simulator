@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import AVFoundation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -9,6 +10,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // A ride can run for minutes without a touch.
         application.isIdleTimerDisabled = true
+        // Train sound plays with the ringer silenced, alongside any music already playing.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
         return true
     }
 

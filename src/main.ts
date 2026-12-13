@@ -299,6 +299,9 @@ async function init(){
     $('#loading').hidden=false
     $('#preparing').textContent=lineName(plan.line.code)+tr('　',' · ')+modelName(plan.line)
     $('#loading-message').textContent=tr('車両を準備中','Preparing train')
+    // Train sound is the point of a ride: play it even when the phone's ringer is silenced.
+    const session=(navigator as Navigator&{audioSession?:{type:string}}).audioSession
+    if(session)session.type='playback'
     const audio=active?.audioContext??(!window.AudioContext?undefined:new AudioContext({latencyHint:'interactive'}))
     void audio?.resume().catch(()=>{})
     active?.dispose(true);active=undefined

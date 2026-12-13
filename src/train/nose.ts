@@ -379,21 +379,20 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   if(c==='E')signCard(placard.emblem,.737,b+.414,.14,.14)
   if(c==='S')signCard(placard.emblem,.937,b+.418,.18,.18)
   }
-  // Paired linkage and swept-rubber windscreen blades.
+  // Paired linkage and blade, parked along the lower edge of the glass so the
+  // driver's view stays clear.
   const wipe=(x:number,y:number,dx:number,len:number)=>{
-    const p=S(.044)
-    const x0=x+.042,y0=y+.054,mx=x+dx*.81,my=y+len*.52
+    const p=S(.044),s=Math.sign(dx)
+    const at=(t:number,lift:number):[number,number]=>{const u=x+s*len*t;return [u,sill(u)+lift]}
+    const [ex,ey]=at(.52,.05)
     m.rod(trim,darkMetal,S(.016)(x,y),p(x,y),.031,9)
-    m.tube(trim,0x191f23,[p(x,y),p(x0,y0),p(mx,my)],.012,6)
-    m.tube(trim,0x454c4e,[p(x+.052,y),p(x0+.044,y0),p(mx+.016,my)],.0068,6)
-    m.tube(rubber,0x12171a,[p(mx-.069,my-len*.375),p(mx,my),p(mx+.13,my+len*.455)],.013,6)
-    m.rod(trim,0x6d7171,p(mx-.033,my-.093),p(mx+.018,my+.073),.008,6)
+    m.tube(trim,0x191f23,[p(x,y),p(x+s*.05,y+.055),p(ex,ey)],.012,6)
+    m.tube(rubber,0x12171a,[p(...at(.1,.036)),p(ex,ey-.012),p(...at(.94,.04))],.013,6)
     if(m.detailed){
       const q=S(.054)
       m.rod(chrome,brightMetal,p(x,y),q(x,y),.017,8)
-      m.rod(trim,0x20252a,S(.047)(mx,my),S(.065)(mx,my),.014,8)
-      m.tube(trim,0x48494c,[q(mx-.062,my-len*.375),q(mx-.024,my-.084),q(mx,my),q(mx+.13,my+len*.455)],.0055,5)
-      m.rod(trim,0x172023,q(mx-.039,my-.164),q(mx+.079,my+.197),.007,6)
+      m.rod(trim,0x20252a,S(.047)(ex,ey),S(.065)(ex,ey),.014,8)
+      m.tube(trim,0x48494c,[q(...at(.1,.036)),q(ex,ey-.012),q(...at(.94,.04))],.0055,5)
     }
   }
   if(c==='M1A'){

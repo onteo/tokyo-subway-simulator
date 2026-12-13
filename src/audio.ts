@@ -34,7 +34,9 @@ export function acousticFrame(sim:Simulation, camera:Listener, paused:boolean, v
 }
 
 const workletModules = new WeakMap<BaseAudioContext, Promise<void>>()
-const moduleUrl = './audio/rail.js'
+// Resolved against the page, not this chunk: the compatibility path imports it
+// as a module where AudioWorklet is unavailable, as in an app web view.
+const moduleUrl = typeof document === 'undefined' ? './audio/rail.js' : new URL('./audio/rail.js', document.baseURI).href
 
 /** One mixer per ride. Context ownership remains with the game. */
 export class RailAudio {
@@ -54,7 +56,7 @@ export class RailAudio {
   get ready() { return !!this.connected }
   init():Promise<void> {
     return this.pending ??= this.start().catch(error => {
-      if (!this.abort.signal.aborted) console.warn('列車の音声を初期化できませんでした', error)
+      if (!this.abort.signal.aborted) console.warn('列車の音声を初期化できませんでした', error instanceof Error ? error.name+': '+error.message : error)
     })
   }
   private async start() {
@@ -63,13 +65,15 @@ export class RailAudio {
     const signal = this.abort.signal
     const load = async (file:string) => {
       const response = await fetch('./audio/' + file, { signal })
-      if (!response.ok) throw Error(file + ' HTTP ' + response.status)
+      // An app web view reports status 0 for a bundled media file it has read in full.
+      if (!response.ok && response.status !== 0) throw Error(file + ' HTTP ' + response.status)
       return response
     }
     const [index, pcm] = await Promise.all([
       load('regions.json').then(r=>r.json()), load('field.wav').then(r=>r.arrayBuffer()),
     ])
     if (signal.aborted) return
+    if (!pcm.byteLength) throw Error('field.wav is empty')
     const { code, length } = this.line.train
     const config = { code, length, index, pcm }
     if (ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
@@ -90,7 +94,7 @@ export class RailAudio {
         this.post = msg => node.port.postMessage(msg)
       } catch (error) {
         if (signal.aborted) return
-        console.warn('AudioWorklet を使用できないため互換モードに切り替えます', error)
+        console.warn('AudioWorklet を使用できないため互換モードに切り替えます', error instanceof Error ? error.name+': '+error.message : error)
       }
     }
     if (!this.connected) {

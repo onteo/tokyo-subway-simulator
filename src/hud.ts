@@ -98,6 +98,7 @@ export class Hud {
           <div class="identity-notice hud-identity"><span id="hud-operator"></span></div>
           </div>
           <div class="right-tools">
+            <button class="glass tools-toggle" data-act="tools" aria-expanded="false" title="${tr('設定','Settings')}" aria-label="${tr('設定','Settings')}">${icon('Settings',21)}</button>
             <div class="glass game-buttons">
               <time id="watch"></time>
               <button id="time-rate" class="ib" data-act="speed" title="${tr('時間倍率（T）','Simulation speed (T)')}">1×</button>

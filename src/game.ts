@@ -182,6 +182,11 @@ export class Game {
     if(this.stage!=='on')return
     switch(k){
       case 'hide':this.hud.toggle();break
+      case 'tools':{
+        const open=$('.right-tools',this.game).classList.toggle('open')
+        $('.tools-toggle',this.game).setAttribute('aria-expanded',String(open))
+        break
+      }
       case 'prev-car':case 'next-car':case 'seat':{
         const car=this.world.car+(k==='prev-car'?-1:k==='next-car'?1:0)
         this.world.passengerChoice(car,k==='seat'?!this.world.sitting:this.world.sitting)

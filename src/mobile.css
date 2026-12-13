@@ -18,3 +18,16 @@ html{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #game .key-action,#game .grid-n button{min-height:40px}
   #game .views button{min-height:40px}
 }
+/* On touch screens the trip tools open from one settings button, level with the trip card. */
+.tools-toggle{display:none}
+@media(pointer:coarse){
+  #game .tools-toggle{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#e0e7ef;pointer-events:auto}
+  #game .tools-toggle[aria-expanded=true]{background:#e5edf833;color:#ffbd59}
+  #game .game-buttons{display:none}
+  #game .right-tools.open .game-buttons{display:flex;flex-wrap:nowrap;gap:4px;padding:5px;pointer-events:auto}
+  #game .right-tools.open .game-buttons .ib{display:inline-grid;width:42px;height:42px;min-width:0}
+  #game .right-tools.open .game-buttons :is(#watch,.game-settings){display:none}
+  #game #hint kbd{display:none}
+}
+/* Upright, the tools drop down in a column so the trip card keeps its width. */
+@media(pointer:coarse) and (orientation:portrait){#game .right-tools.open .game-buttons{flex-direction:column}}
