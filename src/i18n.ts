@@ -1,3 +1,4 @@
+import {istanbul} from './region.ts'
 import type {Feed,Line,Stop} from './lines.ts'
 import {pageMeta} from './page-meta.ts'
 import {displayLine,displayText} from './identity.ts'
@@ -19,6 +20,7 @@ export function resolveLanguage(query:string, saved:string|null, preferred:reado
 }
 function initialLanguage():Language{
   if(typeof window==='undefined')return 'ja'
+  if(istanbul&&!new URLSearchParams(location.search).has('lang'))return 'en'
   let saved=null
   try{saved=localStorage.getItem(prefKey)}catch{}
   return resolveLanguage(location.search,saved,navigator.languages?.length?navigator.languages:[navigator.language])
@@ -29,7 +31,7 @@ export const tr=(ja:string,en:string)=>isEnglish()?en:ja
 export function applyDocumentLanguage(){
   document.documentElement.lang=language
   const meta=pageMeta[language]
-  document.title=meta.title
+  document.title=istanbul?'İstanbul Metro Simulator':meta.title
   document.querySelector('meta[name="description"]')?.setAttribute('content',meta.description)
   document.querySelector('meta[property="og:title"]')?.setAttribute('content',meta.title)
   document.querySelector('meta[property="og:description"]')?.setAttribute('content',meta.social)
@@ -57,7 +59,7 @@ export const operatorName=(code:string)=>{
   const s=displayLine(code)
   return tr(s.operator,s.operatorEn)
 }
-export const modelName=(line:Line)=>tr(line.model,line.train.series+' Series')
+export const modelName=(line:Line)=>line.mapOnly?'Map only':tr(line.model,line.train.series+' Series')
 export const stationName=(s:Pick<Stop,'name'|'en'>)=>tr(s.name,s.en||s.name)
 
 // A through train can have a destination outside the playable track.

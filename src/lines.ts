@@ -2,12 +2,14 @@ import { getTrainSpec, type TrainSpec } from './train/fleet.ts'
 import { lineName, registerStops } from './i18n.ts'
 
 export type Dir = 1 | -1
-export type Stop = { name:string; en:string; code:string; d:number; x:number; y:number; id?:string }
+export type Stop = { name:string; en:string; code:string; d:number; x:number; y:number; id?:string; note?:string }
 export type Point = [x:number, y:number, d:number]
 export type Line = {
-  code:string; name:string; en:string; color:string; ink:string; operator:string
+  mapOnly?:boolean; code:string; name:string; en:string; color:string; ink:string; operator:string
   max:number; accel:number; brake:number; train:TrainSpec; model:string; home:number
   stops:Stop[]; path:Point[]; length:number
+  /** Branches drawn on the network map only. */
+  spurs?:Point[][]
 }
 export type Network = Record<string,Line>
 export type Journey = { line:Line; start:number; dir:Dir; train?:Vehicle }

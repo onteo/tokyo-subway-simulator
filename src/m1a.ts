@@ -24,7 +24,7 @@ export const stations:[string,number,number,number,string][]=[
  ['Atatürk Havalimanı',40.97944,28.82111,-12,'']
 ]
 export const level=(i:number)=>stations[i][3]<0?'Underground':stations[i][3]>0?'Viaduct':'Surface'
-const stops=stations.map(([name,lat,lon],i)=>({name,en:name,code:'M1A'+String(i+1).padStart(2,'0'),x:(lon-28.9)*84000,y:(41.01-lat)*111150,d:0}))
+const stops=stations.map(([name,lat,lon,,links],i)=>({name,en:name,code:'M1A'+String(i+1).padStart(2,'0'),x:(lon-28.9)*84000,y:(41.01-lat)*111150,d:0,note:level(i)+(links?' · '+links:'')}))
 const path:Point[]=[]
 let chain=0
 // Cubic Hermite interpolation with a straight platform at each end of a bend.

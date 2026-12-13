@@ -18,3 +18,16 @@ were generated with OpenAI. The menu image is captured in game.
 Municipal emblem used for identification of the vehicle:
 https://tr.wikipedia.org/wiki/Dosya:Ibb_amblem.png
 İstanbul Büyükşehir Belediyesi. No affiliation or endorsement implied.
+
+Network map: routes, stations and line colours
+© OpenStreetMap contributors, ODbL 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Track geometry, station order and positions of M1B to M11 are adapted from
+the OpenStreetMap subway route relations, downloaded with the Overpass API
+(https://overpass-api.de) by scripts/istanbul-network.mjs. Paths were
+joined and simplified. Colours were lightened for the dark map. M1B is
+drawn on the M1A alignment as far as Otogar. The Seyrantepe shuttle is
+shown as a branch of M2. Only M1A can be ridden or driven.
+Map tiles from OpenFreeMap (https://openfreemap.org), © OpenMapTiles.
+Line information https://www.metro.istanbul/Hatlarimiz/TumHatlarimiz

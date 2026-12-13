@@ -1,14 +1,20 @@
+import {istanbul} from './region.ts'
 import {City,type Viewport} from './city.ts'
 import {displayCode,drawMark} from './identity.ts'
 import {tr,place,lineName,stationName,isEnglish} from './i18n.ts'
-import {branches,clamp,mainCode,mix,pointAt,position,smoothstep,type Journey,type Line,type Network,type Stop,type Vehicle,type Dir} from './lines.ts'
+import {clamp,mainCode,mix,pointAt,position,smoothstep,type Journey,type Line,type Network,type Stop,type Vehicle,type Dir} from './lines.ts'
 
 export type Pick={line:Line;index:number;train?:Vehicle}
 type Hit=Pick&{x:number;y:number;r:number}
 type Box=[x:number,y:number,w:number,h:number]
 type Candidate={line:Line;stop:Stop;index:number;priority:number}
-const hubs=new Set('東京 新宿 渋谷 池袋 銀座 上野 浅草 北千住 大手町 日本橋 新橋 六本木 飯田橋 九段下 表参道 押上 目黒 中野 和光市 荻窪 西船橋 門前仲町 代々木上原 西高島平 光が丘 本八幡 西馬込 新木場 中目黒 赤羽岩淵'.split(' '))
-const landmarks:[string,string,number,number][]=[
+const hubs=new Set(istanbul?'Yenikapı|Aksaray|Otogar|Zeytinburnu|Atatürk Havalimanı|Taksim|Levent|Gayrettepe|Mecidiyeköy|Hacıosman|Kirazlı|Mahmutbey|Kadıköy|Üsküdar|Kozyatağı|Dudullu|Sultanbeyli|Halkalı|Olimpiyat|Bakırköy Sahil|İstanbul Havalimanı|Sabiha Gökçen Havalimanı|Kayaşehir Merkez|Parseller'.split('|'):'東京 新宿 渋谷 池袋 銀座 上野 浅草 北千住 大手町 日本橋 新橋 六本木 飯田橋 九段下 表参道 押上 目黒 中野 和光市 荻窪 西船橋 門前仲町 代々木上原 西高島平 光が丘 本八幡 西馬込 新木場 中目黒 赤羽岩淵'.split(' '))
+const landmarks:[string,string,number,number][]=istanbul?[
+  ['Marmara Denizi','Sea of Marmara',2520,4670],['Haliç','Golden Horn',4620,-2560],
+  ['Boğaziçi','Bosphorus',13190,-8340],['Tarihî Yarımada','Historic Peninsula',5900,-560],
+  ['Belgrad Ormanı','Belgrad Forest',5880,-20000],['Adalar','Princes’ Islands',15960,14890],
+  ['Küçükçekmece Gölü','Lake Küçükçekmece',-12180,1110],
+]:[
   ['皇居','Imperial Palace',70,-627],['新宿御苑','Shinjuku Gyoen',-3560,-566],
   ['代々木公園','Yoyogi Park',-4700,895],['上野公園','Ueno Park',2080,-4060],
   ['東京湾','Tokyo Bay',5400,7290],['明治神宮','Meiji Shrine',-4360,380],
@@ -17,7 +23,7 @@ const landmarks:[string,string,number,number][]=[
 const collision=(a:Box,b:Box,space=0)=>a[0]<b[0]+b[2]+space&&a[0]+a[2]+space>b[0]&&a[1]<b[1]+b[3]+space&&a[1]+a[3]+space>b[1]
 const inBox=(b:Box,x:number,y:number)=>x>b[0]&&x<b[0]+b[2]&&y>b[1]&&y<b[1]+b[3]
 const norm=(n:number)=>Math.round(n*10)/10
-const zoomMin=.013,zoomMax=1.28
+const zoomMin=istanbul?.003:.013,zoomMax=1.28
 const labelFont='"Inter Variable","Noto Sans JP Variable","Yu Gothic UI",sans-serif'
 function stationGlyph(c:CanvasRenderingContext2D,x:number,y:number,r:number){
   c.beginPath()
@@ -72,9 +78,10 @@ export class RailMap {
     this.tooltip=host.querySelector('#hover-map')!
     this.label=host.querySelector('#selected-marker')!
     this.city=new City(()=>this.invalidate())
-    for(const code of branches){
+    for(const code of Object.keys(network)){
       const line=network[code],p=new Path2D()
       for(const [x,y] of line.path)p.lineTo(x,y)
+      for(const spur of line.spurs??[])spur.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y))
       this.lines.set(line,p)
       for(const st of line.stops)this.countNames.set(st.name,(this.countNames.get(st.name)||0)+1)
     }
@@ -136,6 +143,15 @@ export class RailMap {
   }
   home(animate=true){
     const {w,h}=this.v
+    if(istanbul){
+      // Frame the playable M1A. The rest of the network stays in view around it.
+      const m1=this.network.M1A.path,xs=m1.map(p=>p[0]),ys=m1.map(p=>p[1])
+      const a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys)
+      const mobile=w<740&&!this.compactLandscape
+      const z=mobile?clamp(w*.84/(b-a),.03,.05):Math.min(2*(w-this.center.x)*.66/(b-a),h*.6/(d-c))
+      this.goto((a+b)/2,(c+d)/2,z,animate)
+      return
+    }
     const z=w<740?clamp(w/8350,.043,.072):clamp(Math.min((w-322)/12950,h/9440),.059,.141)
     this.goto(-170,140,z,animate)
   }
@@ -147,6 +163,14 @@ export class RailMap {
       this.animation={from:{...v},to,time:performance.now()}
     else Object.assign(v,to)
     this.invalidate()
+  }
+  inspect(line:Line,index?:number){
+    this.solo=false
+    if(index===undefined)this.fit(line)
+    else {
+      const stop=line.stops[index]
+      this.goto(stop.x,stop.y,Math.max(.108,this.v.z))
+    }
   }
   locate(){
     const plan=this.selected
@@ -168,6 +192,9 @@ export class RailMap {
     this.bound();this.invalidate()
   }
   private bound(){
+    if(istanbul){
+      this.v.x=clamp(this.v.x,-44000,46000);this.v.y=clamp(this.v.y,-41000,23000);return
+    }
     this.v.x=clamp(this.v.x,-24700,22300);this.v.y=clamp(this.v.y,-21000,18000)
   }
   private input(){
@@ -277,7 +304,7 @@ export class RailMap {
     c.translate(v.cx-v.x*z,v.cy-v.y*z);c.scale(z,z);c.lineCap='round';c.lineJoin='round'
     for(const line of all){
       const p=this.lines.get(line)!
-      const w=(isFocus(line)?5.3:3.55)*thickness/z
+      const w=(isFocus(line)?(istanbul?6.4:5.3):3.55)*thickness/z
       c.globalAlpha=alpha(line)
       c.lineWidth=w+2.65*thickness/z;c.strokeStyle='#080f18';c.stroke(p)
       c.lineWidth=w;c.strokeStyle=line.color
@@ -356,9 +383,9 @@ export class RailMap {
         c.font='500 11px '+labelFont
         const width=c.measureText(caption).width+3
         const bx:Box=[x-width/2,y-7,width,14]
-        if(z<.063||this.texts.some(o=>collision(o,bx,4))||dotBoxes.some(o=>collision(o,bx,3)))continue
+        if(z<(istanbul?.021:.063)||this.texts.some(o=>collision(o,bx,4))||dotBoxes.some(o=>collision(o,bx,3)))continue
         c.textAlign='center';c.textBaseline='middle'
-        c.fillStyle=name.includes('湾')||name.includes('川')?'#6484a5':'#5f887f';c.fillText(caption,x,y)
+        c.fillStyle=/湾|川|Deniz|Haliç|Boğaz|Göl/.test(name)?'#6484a5':'#5f887f';c.fillText(caption,x,y)
         this.texts.push(bx)
       }
     }

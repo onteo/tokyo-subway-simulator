@@ -1,5 +1,5 @@
 import type {CameraType} from './game.ts'
-import {icon,action,badge,escape,basis,$,all,prefs,identityNotice,operatorLabel,type Icon} from './ui.ts'
+import {icon,action,badge,escape,basis,$,all,prefs,operatorLabel,type Icon} from './ui.ts'
 import {displayCode} from './identity.ts'
 import {isEnglish,lineName,modelName,stationName,tr} from './i18n.ts'
 import {type Simulation,type Phase,notchLabel} from './simulation.ts'
@@ -71,7 +71,7 @@ export class Hud {
     game.innerHTML=`
       <canvas id="view"></canvas>
       <div id="heads-up"></div>
-      <button id="capture-credit" type="button" class="capture-credit" data-act="hide"></button>
+
       <button data-act="hide" id="hud-return" hidden>${icon('Eye',18)}</button>
       <div id="pause-layer" hidden></div>
       <div id="route-layer" hidden></div>`
@@ -86,9 +86,6 @@ export class Hud {
     // Closed menus are rendered on demand. Discard labels from the last visit.
     for(const layer of all('#pause-layer[hidden],#route-layer[hidden]',game))layer.replaceChildren()
     $('#view',game).setAttribute('aria-label',tr('地下鉄の3Dシミュレーター','3D subway simulator'))
-    const credit=$('#capture-credit',game)
-    credit.textContent=tr('非公式・個人制作','Unofficial fan project')
-    credit.setAttribute('aria-label',tr('非公式・個人制作。HUD を表示','Unofficial fan project. Show HUD'))
     $('#hud-return',game).setAttribute('aria-label',tr('HUD を表示','Show HUD'))
     $('#heads-up',game).innerHTML=`
         <div class="game-top">
@@ -98,7 +95,7 @@ export class Hud {
             <div class="next-stop"><span id="when">${tr('次は','Next')}</span><b id="next-name"></b><small id="next-id"></small><em id="meters"></em></div>
             <div id="journey-progress"><i></i></div>
           </button>
-          <div class="identity-notice hud-identity"><span id="hud-operator"></span>${identityNotice()}</div>
+          <div class="identity-notice hud-identity"><span id="hud-operator"></span></div>
           </div>
           <div class="right-tools">
             <div class="glass game-buttons">
@@ -295,7 +292,7 @@ export class Hud {
           <em>${state==='now'?sim.stopped?tr('停車中','Stopped'):tr('出発済','Departed'):state==='next'?tr('次の停車駅','Next stop'):height||(Math.abs(s.stop.d-sim.calls[0].stop.d)/1000).toFixed(1)+' km'}</em></div>`
       }).join('')}</div>
       <div class="route-footer"><span>${Math.round(sim.distanceTravelled).toLocaleString(tr('ja-JP','en-US'))} m ${tr('走行','traveled')}</span><button data-act="route-close">${tr('走行に戻る','Back to trip')} ${icon('ArrowRight',16)}</button></div>
-      <div class="identity-notice menu-identity">${identityNotice()}</div>
+
     </article>`
     $('.call.now')?.scrollIntoView({block:'center'})
   }
@@ -316,7 +313,7 @@ export class Hud {
        <button class="btn light" data-act="restart">${icon('RotateCcw',17)}${tr('最初からやり直す','Restart trip')}</button>
        <button class="btn light" data-act="exit">${icon('MapIcon',17)}${tr('路線マップに戻る','Back to network map')}</button>
        <div class="menu-tools">${act('help',tr('操作方法','How to play'),'CircleHelp')}${act('settings',tr('設定','Settings'),'Settings')}${act('sound',tr('音声切替','Toggle sound'),prefs.muted?'VolumeOff':'Volume2')}${act('full',tr('全画面','Toggle fullscreen'),'Fullscreen')}</div>
-       <div class="identity-notice menu-identity">${identityNotice()}</div>
+
     </article>`
   }
 }

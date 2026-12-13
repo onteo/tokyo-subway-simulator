@@ -194,10 +194,6 @@
 .menu-identity{justify-content:center;margin-top:14px;color:#9aabba}
 .fictional .call i{border-radius:3px}
 .fictional .call small{width:38px}
-.capture-credit{display:none}
-.fictional #heads-up[hidden] ~ .capture-credit{display:block;position:absolute;bottom:calc(11px + env(safe-area-inset-bottom));right:14px;padding:3px 6px;letter-spacing:.06em;font-size:clamp(9px,.78vw,13px);font-weight:570;color:#f7fbfff0;border-radius:4px;background:#0b131c70;text-shadow:0 1px 3px #07131a}
-.fictional #hud-return{display:none}
-.capture-credit:before{content:"";position:absolute;inset:-10px -7px}
 @media(max-width:820px),(max-height:570px){
   .trip-context{max-width:48%;gap:4px}
   .hud-identity{font-size:9px;gap:6px;padding:4px 6px}

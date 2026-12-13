@@ -1,3 +1,4 @@
+import {istanbul} from './region.ts'
 import {TrainFront,TrainFrontTunnel, TramFront, Map as MapIcon, Activity, Volume2, VolumeOff, Fullscreen, Minimize,
  Settings2, Settings, CircleHelp, Compass, Layers, LocateFixed, Scan, Maximize, Plus, Minus, ChevronDown, ChevronUp, ArrowUpDown,
  ChevronRight, ChevronLeft, Search, X, List, Check, CheckCheck, ArrowRight, ArrowLeft, Radio, RadioTower, Circle,
@@ -22,12 +23,12 @@ export const action=(name:string,ico:Icon,title:string,size=19,cls='')=>`<button
 export const escape=(s:unknown)=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 export function badge(line:Line, code=line.code, cls=''){
   const label = displayCode(code)
-  const pair = /^([A-Z]{2})(\d{2})$/.exec(label)
+  const pair = /^([A-Z]{2}|M\d{1,2}[AB]?)-?(\d{2})$/.exec(label)
   const content = pair ? `<b>${pair[1]}</b><i>${pair[2]}</i>` : escape(label)
   return `<span class="badge ${cls}" style="--line:${line.color}" aria-label="${escape(label)}">${content}</span>`
 }
-export const operatorLabel=(code:string)=>`${operatorSvg(code)}${operatorName(code)}`
-export const identityNotice=()=>`<small>${tr('非公式・個人制作','Unofficial fan project')}</small>`
+export const operatorLabel=(code:string)=>`${istanbul?'':operatorSvg(code)}${operatorName(code)}`
+
 export const jstatus=(src?:Feed['lines'][string])=>{
   const kind=!src||src.stale?'unknown':src.status
   const label=src?.stale?tr('更新停止','Stale'):kind==='normal'?tr('平常運転','Normal'):kind==='disrupted'?tr('運行情報あり','Alert'):src?.closed?tr('運転終了','Ended'):tr('未取得','No data')

@@ -1,3 +1,4 @@
+import {istanbul} from './region.ts'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/noto-sans-jp'
 import '@fontsource/barlow-condensed/600.css'
@@ -16,18 +17,18 @@ import type {Game} from './game.ts'
 const app=$('#app')
 const delay=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
 async function init(){
-  if(new URLSearchParams(location.search).get('city')==='istanbul'){
-    const {istanbul}=await import('./istanbul.ts')
-    return istanbul()
-  }
+  const ist=istanbul?await import('./istanbul.ts'):null
+  const cover='./art/m1a.jpg?v=541c'
   applyDocumentLanguage()
   const hero=document.createElement('link')
-  hero.rel='preload';hero.as='image';hero.href='./art/photo/G.webp'
+  hero.rel='preload';hero.as='image';hero.href=ist?cover:'./art/photo/G.webp'
   document.head.appendChild(hero)
-  const net=await loadNetwork()
+  const net=ist?await ist.istanbulNetwork():await loadNetwork()
+  const codes=ist?Object.keys(net):lines
+  const availability=(line:Line)=>ist?'<span class="status normal"><i></i>Playable</span>':jstatus(feed?.lines[line.code])
   app.innerHTML=shell
   renderChrome()
-  let journey=home(net.G)
+  let journey=ist?ist.istanbulStart(new URLSearchParams(location.search)):home(net.G)
   let active:Game|undefined
   let feed:Feed|undefined
   let vehicles:Vehicle[]=[]
@@ -69,7 +70,7 @@ async function init(){
     document.fonts.ready.then(()=>map.invalidate())
   }
   function clock(){
-    const now=jst(Date.now())
+    const now=jst(Date.now()-(ist?21600000:0))
     $('#jst').innerHTML=clockText(now)
   }
   function sync(){
@@ -79,7 +80,7 @@ async function init(){
     const connected=freshData&&Object.values(feed!.feeds).some(x=>x.state==='ok')
     const hasPositions=feed?.feeds.toeiTrains?.state==='ok'
     online.className=connected?'live':''
-    $('span',online).textContent=connected?hasPositions?'LIVE':tr('運行情報','Status'):(import.meta.env.VITE_PAGES==='1'?tr('推定','Estimated'):tr('オフライン','Offline'))
+    $('span',online).textContent=ist?'Simulated':connected?hasPositions?'LIVE':tr('運行情報','Status'):(import.meta.env.VITE_PAGES==='1'?tr('推定','Estimated'):tr('オフライン','Offline'))
     online.setAttribute('aria-label',tr('運行状況','Service status')+' · '+$('span',online).textContent)
     online.title=connected?tr(
       `${displayLine('A').operator}の実位置 ${live}本 ・ 推定 ${feed!.estimates.length}本　最終照会 ${jst(feed!.now)}`,
@@ -89,7 +90,7 @@ async function init(){
     $('#number-live').textContent=live+tr(' 本','')
     $('#number-model').textContent=(feed?.estimates.length??0)+tr(' 本','')
     $('#service-alert').hidden=!feed||!Object.values(feed.lines).some(s=>s.status==='disrupted')
-    if($('#line-status'))$('#line-status').innerHTML=jstatus(feed?.lines[journey.line.code])
+    if($('#line-status'))$('#line-status').innerHTML=availability(journey.line)
     if(dlg.open&&dlg.dataset.kind==='status'){
       const y=$('#dialog-content').scrollTop
       status();$('#dialog-content').scrollTop=y
@@ -111,7 +112,8 @@ async function init(){
     loading=true;lastRequest=Date.now();clearTimeout(refreshTimer)
     try{
       let data:Feed
-      if(import.meta.env.VITE_PAGES==='1'){
+      if(ist)data=ist.istanbulFeed()
+      else if(import.meta.env.VITE_PAGES==='1'){
         data=(await import('./estimates.ts')).estimatedFeed()
       }else{
         const res=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(11500)})
@@ -156,13 +158,13 @@ async function init(){
     const short=place(rawDest)
     const through=rawDest!==destination.name
     document.documentElement.style.setProperty('--route',line.color)
-    const img='./art/photo/'+line.code+'.webp'
+    const img=ist?cover:'./art/photo/'+line.code+'.webp'
     const title=lineName(line.code)
     const vehicleText=train?`<button data-do="trains" class="journey-source">${icon('Radio',15)}<b>${escape(train.number)}</b> <span>${basis(train)}${train.basis==='live'?'　'+jst(train.updatedAt):''}</span>${icon('ChevronRight',14)}</button>`:''
     $('#card').innerHTML=`<div class="card-heading">
         <button data-do="lines" id="choose-line">${badge(line,line.code)}
           <span class="line-name"><span class="operator-name">${operatorLabel(line.code)}</span><strong>${title}</strong><small lang="${tr('en','ja')}">${tr(label.en,label.name)}</small></span>${icon('ChevronDown',16)}</button>
-        <button data-do="status" id="line-status">${jstatus(feed?.lines[line.code])}</button>
+        <button data-do="status" id="line-status">${availability(line)}</button>
         ${action('collapse','X',tr('車両パネルを閉じる','Collapse train panel'),17,'hide-card')}
       </div>
       <div class="art">
@@ -193,7 +195,7 @@ async function init(){
       </div>`
     $('#selected-marker button').innerHTML=`<span class="mark-label">${train?icon('TrainFront',16):'<span>'+displayCode(origin.code)+'</span>'}<b>${train?escape(train.number):stationName(origin)}</b></span>`
     $('#selected-marker button').dataset.do=train?'trains':'stations'
-    $('#railbar').innerHTML=`<button class="line-menu" data-do="lines">${icon('List',17)}<span>${tr('路線','Lines')}</span></button><div class="line-buttons">${lines.map(k=>
+    $('#railbar').innerHTML=`<button class="line-menu" data-do="lines">${icon('List',17)}<span>${tr('路線','Lines')}</span></button><div class="line-buttons">${codes.map(k=>
       `<button data-line="${k}" title="${routeName(net[k])}" aria-label="${routeName(net[k])}" aria-pressed="${code===k}" class="${k==='A'?'toei':''}" style="--line:${net[k].color}">${badge(net[k],k)}</button>`).join('')}</div>`
     $('#expand').innerHTML=badge(line)+title+icon('ChevronRight',16)
     const list=$('.line-buttons')
@@ -215,6 +217,10 @@ async function init(){
     renderCard();map.setJourney(plan,fly)
   }
   function chooseStation(line:Line,start:number,fly:'none'|'center'|'reveal'='reveal'){
+    if(line.mapOnly){
+      close();map.inspect(line,start);toast(line.code+' · '+line.stops[start].name+' · Map only')
+      return
+    }
     const dir=start===line.stops.length-1?-1:start===0?1:journey.line===line?journey.dir:1
     select({line,start,dir},fly)
   }
@@ -228,6 +234,7 @@ async function init(){
   }
   function clickStation(p:Pick){
     const name=p.line.stops[p.index].name
+    if(ist&&p.line===net.M1A){chooseStation(p.line,p.index);return}
     const choices=optionsAt(net,name)
     if(choices.length===1||map.solo){chooseStation(p.line,p.index);return}
     modal(tr(name+'駅',place(name)+' Station'),`<h3>${tr('乗車する路線','Choose a line')}</h3>${choices.map(({line,index,st})=>
@@ -280,6 +287,7 @@ async function init(){
     active.fromMap()
   }
   async function play(mode:Mode,plan=journey){
+    if(plan.line.mapOnly)return
     close()
     if(plan===journey&&plan.train&&feed){
       plan={...plan,train:{...plan.train,progress:progressAt(plan.train,(Date.now()-feed.now)/1000)}}
@@ -320,7 +328,7 @@ async function init(){
     switch(k){
       case 'dismiss':close();break
       case 'continue':continueGame();break
-      case 'map-home':map.home();break
+      case 'map-home':map.solo=false;map.home();break
       case 'collapse':$('#card').hidden=true;$('#expand').hidden=false;$('#geography').classList.add('reduced');break
       case 'expand':$('#card').hidden=false;$('#expand').hidden=true;$('#geography').classList.remove('reduced');break
       case 'search':search(net,journey);break
@@ -350,7 +358,7 @@ async function init(){
       case 'cancel-load':back();break
     }
   }
-  function branchesSorted(){const a=[...lines];a.splice(2,0,'Mb');return a}
+  function branchesSorted(){if(ist)return codes;const a=[...lines];a.splice(2,0,'Mb');return a}
   app.addEventListener('click',ev=>{
     const el=ev.target as HTMLElement
     if(el===dlg){const b=dlg.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)close();return}
@@ -360,6 +368,10 @@ async function init(){
     const a=button.dataset
     if(a.lang==='en'||a.lang==='ja')changeLanguage(a.lang)
     else if(a.do)execute(a.do)
+    else if(a.line&&net[a.line].mapOnly){
+      const line=net[a.line]
+      map.inspect(line);stationDialog(net,home(line))
+    }
     else if(a.line)select(home(net[a.line]),'fit')
     else if(a.branch)stationDialog(net,home(net[a.branch]))
     else if(a.stop){

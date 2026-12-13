@@ -28,7 +28,10 @@ for (const [code, name, en, short, photoName, photoEn] of routes) {
 }
 
 fictional.set('M1A',{name:'Yenikapı – Atatürk Havalimanı',en:'M1A Airport Line',short:'M1A',operator:'İstanbul',operatorEn:'İstanbul Metro'})
-const routeKey = (code:string) => code.replace(/-?\d{2}$/, '')
+export function registerMapLine(code:string,name:string){
+  fictional.set(code,{name,en:code+' Line',short:code,operator:'İstanbul',operatorEn:'İstanbul Metro'})
+}
+const routeKey = (code:string) => fictional.has(code)?code:code.replace(/-?\d{2}$/, '')
 export function displayLine(code:string):Label {
   return fictional.get(routeKey(code)) ??
     { name:code, en:code, operator:'', operatorEn:'', short:code }

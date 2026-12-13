@@ -1,3 +1,4 @@
+import {istanbul} from './region.ts'
 /** Local, prefiltered OpenFreeMap vector tiles. See public/data/README.md for licences. */
 export async function unzip(file:string){
   const res=await fetch(file)
@@ -5,11 +6,11 @@ export async function unzip(file:string){
   return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 type Tile={x:number;y:number;size:number;paths:Map<number,Path2D>}
-const scale=6378137*Math.cos(35.68*Math.PI/180)
-const originX=scale*(Math.PI+139.75*Math.PI/180)
-const originY=scale*(Math.PI-Math.asinh(Math.tan(35.68*Math.PI/180)))
+const scale=6378137*Math.cos((istanbul?41.01:35.68)*Math.PI/180)
+const originX=scale*(Math.PI+(istanbul?28.9:139.75)*Math.PI/180)
+const originY=scale*(Math.PI-Math.asinh(Math.tan((istanbul?41.01:35.68)*Math.PI/180)))
 async function loadTiles(z:number){
-  const raw=new Int16Array(await unzip('./data/city'+z+'.bin'))
+  const raw=new Int16Array(await unzip('./data/'+(istanbul?'istanbul':'city')+z+'.bin'))
   const tiles:Tile[]=[]
   let off=0
   const size=2*Math.PI*scale/(1<<z)
