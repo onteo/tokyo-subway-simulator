@@ -1,7 +1,7 @@
 name: Publish Tokyo Subway
 on:
   push:
-    branches: [codex/pages]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
