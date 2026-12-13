@@ -4,6 +4,7 @@ import '@fontsource-variable/noto-sans-jp'
 import '@fontsource/barlow-condensed/600.css'
 import './style.css'
 import './language.css'
+import './mobile.css'
 import {lines,loadNetwork,mainCode,home,jst,optionsAt,terminal,routeName,destName,destIndex,progressAt,type Feed,type Journey,type Vehicle,type Dir,type Line} from './lines.ts'
 import {RailMap,type Pick} from './map.ts'
 import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,basis,rowText,volumeIcon,clockText,operatorLabel,type Preferences} from './ui.ts'
@@ -15,6 +16,7 @@ import type {Mode} from './simulation.ts'
 import type {Game} from './game.ts'
 
 const app=$('#app')
+document.documentElement.classList.toggle('no-fullscreen',!document.fullscreenEnabled)
 const delay=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
 async function init(){
   const ist=istanbul?await import('./istanbul.ts'):null

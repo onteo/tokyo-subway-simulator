@@ -1,0 +1,11 @@
+{
+  "appId": "com.onteo.metrosimulator",
+  "appName": "Metro Simulator",
+  "webDir": "dist/client",
+  "backgroundColor": "#0c1017",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#0c1017"
+  }
+}
