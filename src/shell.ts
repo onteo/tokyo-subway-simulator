@@ -43,6 +43,7 @@ export function renderChrome(onMap=false){
     <div class="brand"><img src="./mark.svg" width="37" height="37" alt=""><div><b>TOKYO SUBWAY</b><span>SIMULATOR</span></div>
       <div class="identity-notice">${identityNotice()}</div>
     </div>
+    <a style="color:#fff;text-decoration:none;font-size:13px;font-weight:700;background:#b12839;padding:8px 12px;border-radius:8px" href="?city=istanbul&lang=en">İstanbul</a>
     <nav aria-label="${tr('メイン','Main')}">
       <button id="continue" data-do="continue" aria-label="${tr('走行に戻る','Return to train')}" ${onMap?'':'hidden'}>${icon('Play',15)}<b>${tr('走行に戻る','Resume')}</b><strong>${tr('戻る','Back')}</strong></button>
       <button data-do="map-home" class="current">${icon('MapIcon',17)}<span>${tr('路線マップ','Network map')}</span></button>

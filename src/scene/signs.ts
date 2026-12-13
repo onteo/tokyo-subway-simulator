@@ -5,6 +5,10 @@ import {displayLine,drawMark,drawOperator} from '../identity.ts'
 import {isEnglish} from '../i18n.ts'
 type Ctx=CanvasRenderingContext2D
 const text=(c:Ctx,t:string,x:number,y:number,size:number,col:string,w:number,align:CanvasTextAlign='center',weight=700,en=false)=>{
+  if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'){
+    const words:Record<string,string>={'出口':'ÇIKIŞ','のりかえ':'Aktarma','改札口':'Turnikeler','先発':'İlk tren','各駅停車':'M1A','号車　優先席':'Vagon • Öncelikli','停':'DUR'}
+    t=words[t]??t.replace(' 方面',' yönü').replace('・',' · ')
+  }
   c.fillStyle=col;c.font=weight+' '+size+'px '+(en?latin:font)
   c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y,w)
 }

@@ -219,7 +219,7 @@ export class Hud {
     this.put('ideal',String(Math.round(sim.reference)))
     this.put('braking',tr('制動距離','Braking')+' '+Math.round(sim.brakingDistance)+' m')
     this.put('time-rate',rate+'×')
-    this.put('watch',jst(this.clock+sim.elapsed*1000))
+    this.put('watch',jst(this.clock+sim.elapsed*1000-(sim.course.line.code==='M1A'?21600000:0)))
     const state=$('#state-pill')
     const label=sim.phase==='driving'?
       (sim.autoBraking?tr('自動制動','Auto braking'):auto?tr('自動運転','Automatic'):tr('手動運転','Manual')):tr(...labels[sim.phase])

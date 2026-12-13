@@ -15,6 +15,7 @@ const margin=500
 
 let promise:Promise<Tracks>|null=null
 export function loadTracks(){
+  if(typeof location!=='undefined' && new URLSearchParams(location.search).get('city')==='istanbul')return import('./m1a.ts').then(m=>m.tracks)
   if(!promise) promise=fetch('./data/courses.json').then(r=>r.json()).catch(e=>{promise=null;throw e})
   return promise!
 }

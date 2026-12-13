@@ -23,12 +23,13 @@ export function carSpace(f:TrainSpec,cab:boolean):CarSpace{
   const doorHeight=f.code==='E'?1.85:f.code==='G'?1.84:1.87
   return {front,back,cabBack,eave,ceiling,doorHeight,half:f.width/2}
 }
-export const painted=(f:TrainSpec)=>'GMA'.includes(f.code)?paint:alloy
+export const painted=(f:TrainSpec)=>(f.code==='M1A'||'GMA'.includes(f.code))?paint:alloy
 const gasket=0x182027
 const cream=0xe6e5df
 function bandProfile(f:TrainSpec):[number,number,number][]{
   const a=f.band,b=f.accent
   switch(f.code){
+    case 'M1A':return [[-.08,.16,b],[.16,.30,a],[.39,.49,a],[.51,.549,b]]
     case 'G': return [[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
     case 'M': return []
     case 'H': return [[.56,.65,0xf0f5f6],[.65,.70,b],[.70,.746,a]]
@@ -59,7 +60,7 @@ function roofBands(m:CoachMesh,f:TrainSpec,x:number,z0:number,z1:number,eave:num
   const {code,band,accent}=f
   const S=sideAt(x+Math.sign(x)*.003)
   const b=(lo:number,hi:number,color:number)=>m.sheet(paint,color,S,z0,eave-lo,z1,eave-hi)
-  if(code==='M'){
+  if(code==='M1A'){b(.174,.018,accent);b(.19,.174,band)}else if(code==='M'){
     b(.199,.027,0xe9e7e1)
     for(const sign of sides){
       for(let j=0;j<150;j++) {

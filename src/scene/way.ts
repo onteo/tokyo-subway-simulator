@@ -1,3 +1,4 @@
+import {streets} from './highway.ts'
 import * as T from 'three'
 import {Batch,PI,random,tint,type ProfilePoint} from './geometry.ts'
 import {canvasMap,latin,type Surfaces} from './materials.ts'
@@ -287,6 +288,7 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
     if(end-start<.02)continue
     const st=c.nearest(mid),inPlatform=Math.abs(st.d-mid)<st.half
     const underground=c.tunnel(mid)
+    if(c.line.code==='M1A'&&!underground)streets(b,start,end)
     const tube=isTube(c,mid)
     rails(b,start,end,false)
     if((!underground||!tube||inPlatform)&&!(inPlatform&&st.layout==='stacked'))rails(b,start,end,true)

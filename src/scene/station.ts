@@ -8,6 +8,7 @@ import {signs} from './signs.ts'
 
 const themes:Record<string,[number,number,number,number]>={
  // tile, trim, lower dado, ceiling
+ M1A:[0xf2efe5,0xce2539,0x224a69,0x8d9191],
  G:[0xfcefd9,0xffb127,0x5d5954,0xa59f94],M:[0xf3f1ec,0xe32c30,0x7e8285,0xa2aaa9],
  Mb:[0xfff4db,0xce282e,0x8c7e74,0x9e9690],H:[0xe5ebec,0xafbac5,0x61707c,0x738494],
  T:[0xd0e0de,0x1a9dd2,0x486578,0xb8c3c3],C:[0xe7ebd0,0x229d82,0x526b5a,0x99a39d],
@@ -232,6 +233,7 @@ export class Station {
     }
   }
   private platformDoors(){
+    if(this.c.line.code==='M1A')return
     const {t,st,gap,edge,side,batch:b,floor:f}=this
     const full=this.c.line.code==='N'&&st.i!==0
     const width=Math.max(1.96,t.doorWidth+.44)

@@ -1,0 +1,16 @@
+İstanbul • M1A
+Independent, unofficial adaptation by onteo of Tokyo Subway Simulator.
+Source and original credits: https://github.com/oneplus7profan-jpg/tokyo-subway-simulator
+Fork: https://github.com/onteo/tokyo-subway-simulator
+See also the original licenses and attribution in this directory.
+
+Route order, interchange and station types: Metro İstanbul
+https://www.metro.istanbul/Hatlarimiz/HatDetay?hat=M1A
+Station position reference: station articles linked from
+https://en.wikipedia.org/wiki/M1_(Istanbul_Metro)
+https://tr.wikipedia.org/wiki/M1_(İstanbul_Metrosu)
+
+The alignment, portal positions, platform shapes, gradients, surrounding
+buildings, traffic and vehicle designs are illustrative. No live timetable.
+T1 is scenery at Zeytinburnu. The four fictional Turkish advertisements
+were generated with OpenAI. The menu image is captured in game.

@@ -15,6 +15,7 @@ interface FaceStyle {
 }
 const oval:FaceStyle={width:.926,curve:.207,rake:.058,seams:[-.114,.446]}
 const styles:Record<string,FaceStyle>={
+  M1A:{width:.975,curve:.119,rake:.062,seams:[-.74,-.68]},
   G:{width:.997,curve:.256,rake:.013,seams:[-.067,.514]},
   M:{width:.966,curve:.202,rake:.09,seams:[-.085,.509]},
   H:{width:.988,curve:.20,rake:.055,seams:[-.059,.474]},
@@ -242,6 +243,12 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     strip(paint,0xfff2d5,-w,w,b+.519,b+.555,.011,42)
     strip(paint,band,-w,w,b+.467,b+.519,.011,42)
   }
+  if(c==='M1A'){
+    strip(paint,accent,-w,w,b-.22,b-.08,.022,40)
+    strip(paint,band,-w,w,b-.075,b+.13,.022,40)
+    strip(alloy,0x707b86,-w,w,b+.318,b+.635,.024,40)
+    strip(led,rear?0x471616:0xdaf7ff,-.51,.51,b+.392,b+.55,.037,18)
+  }
   if(c==='T'||c==='M'||c==='N'||c==='G'||c==='S'){
     const anti=c==='N'?b-.12:b-.115
     for(let j=0;j<(c==='N'?2:3);j++){
@@ -358,7 +365,12 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   }
   for(const d of sides) {
     const x=d*h
-    if(c==='G'){
+    if(c==='M1A'){
+      m.round(chrome,0x77858e,S(.038),d*.859,b+.47,.593,.29,.048)
+      m.round(rubber,0x242d35,S(.041),d*.859,b+.47,.545,.248,.042)
+      roundLamp(d*.707,b+.47,.095,true,.065)
+      m.round(led,0xff392e,S(.063),d*1.017,b+.47,.127,.131,.06)
+    }else if(c==='G'){
       m.round(rubber,0x24252a,S(.026),.083*d,g.eave+.138,.202,.208,.084)
       if(!rear)roundLamp(.084*d,g.eave+.138,.071,true,.085)
       roundLamp(.789*x,b+.175,.051,rear,.073)

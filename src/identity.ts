@@ -27,6 +27,7 @@ for (const [code, name, en, short, photoName, photoEn] of routes) {
     operatorEn:city ? 'Musashi City Transit' : 'Toshin Rapid Railway', short })
 }
 
+fictional.set('M1A',{name:'Yenikapı – Atatürk Havalimanı',en:'M1A Airport Line',short:'M1A',operator:'İstanbul',operatorEn:'İstanbul Metro'})
 const routeKey = (code:string) => code.replace(/-?\d{2}$/, '')
 export function displayLine(code:string):Label {
   return fictional.get(routeKey(code)) ??
@@ -121,6 +122,7 @@ export function operatorSvg(code:string) {
   return `<svg class="operator-symbol" aria-hidden="true" width="18" height="18" viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="20" fill="${color}" stroke="#ffffff80" stroke-width="3"/>${paths.map(path=>`<path d="${path}" fill="white"/>`).join('')}</svg>`
 }
 export function drawOperator(c:CanvasRenderingContext2D, code:string, x:number, y:number, halfSize:number) {
+  if(code.startsWith('M1A')){drawMark(c,code,x,y,halfSize,'#d62539');return}
   const {color,paths} = symbol(code)
   c.save()
   c.translate(x-halfSize, y-halfSize)

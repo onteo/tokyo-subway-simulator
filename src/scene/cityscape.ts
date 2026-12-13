@@ -112,6 +112,25 @@ export class Skyline{
   async load(){
     if(!this.c.track.zones.some(z=>!z[1]))return
     this.envelope=new Clearance(this.c)
+    if(this.c.line.code==='M1A'){
+      const rng=random(3401)
+      for(let d=0;d<this.c.length;d+=27){
+        if(this.c.tunnel(d)&&this.c.tunnel(d+350)&&this.c.tunnel(d-350))continue
+        const i=this.c.nearest(d).i
+        for(const side of [-1,1])for(const row of [48,79,111,148,194,242,315,419,534,720]){
+          if(rng()<(i>=16?.56:.16))continue
+          const p=this.c.place(d+6*rng(),side*(row+rng()*6))
+          const h=i>=16?6+10*rng():9+Math.floor(7*rng())*3+(rng()<.05?38:0)
+          const block:Block=[Math.round(p.x),Math.round(p.z),15+rng()*10,13+rng()*10,Math.round(-p.yaw*1000),h]
+          const id=key(Math.floor(block[0]/tile),Math.floor(block[1]/tile))
+          if(row<300){
+            if(!this.all.has(id))this.all.set(id,[])
+            this.all.get(id)!.push(block)
+          }else this.distant.push([...block,0])
+        }
+      }
+      return
+    }
     const [all,sky]=await Promise.all([cached??=parse(),unzip('./data/sky.bin')])
     this.all=all;this.distant=JSON.parse(new TextDecoder().decode(sky))
     if(this.c.line.code==='T'){

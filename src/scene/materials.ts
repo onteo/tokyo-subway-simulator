@@ -18,7 +18,7 @@ const dim={cement:1.82,liner:2.1,bed:2.5,stone:1.7,granite:1.8,tile:1.27,porcela
 export type LightMode='day'|'dusk'|'night'
 export function lightingMode(choice:Preferences['light']):LightMode{
   if(choice!=='real')return choice
-  const date=new Date(Date.now()+32400000)
+  const date=new Date(Date.now()+(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'?10800000:32400000))
   const hour=date.getUTCHours()+date.getUTCMinutes()/60
   const k=Math.cos((date.getUTCMonth()-.12)*Math.PI/6)
   const dawn=5.4+1.15*k,dusk=17.6-1.11*k
@@ -139,7 +139,7 @@ export class Surfaces{
       this[key]=map;step()
     }
     const print=async()=>{
-      const img=this.keep(await loader.loadAsync('./art/posters.png'))
+      const img=this.keep(await loader.loadAsync(new URLSearchParams(location.search).get('city')==='istanbul'?'./art/istanbul.png':'./art/posters.png'))
       img.colorSpace=T.SRGBColorSpace;img.anisotropy=8
       for(let n=0;n<4;n++){
         const t=this.keep(img.clone())

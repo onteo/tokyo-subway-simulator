@@ -13,6 +13,7 @@ import {Station} from './station.ts'
 import {exterior} from './exterior.ts'
 import {Film} from './post.ts'
 import {ResolutionPolicy} from './adaptive.ts'
+import {Highway} from './highway.ts'
 import {Skyline} from './cityscape.ts'
 import {Traffic} from './traffic.ts'
 import {Rivers} from './rivers.ts'
@@ -37,6 +38,7 @@ export class RailWorld {
   private stations=new Map<number,Station>()
   private track=new Map<number,Batch>()
   private core=-999
+  private highway?:Highway
   private city:Skyline
   private rivers:Rivers
   traffic?:Traffic
@@ -88,6 +90,7 @@ export class RailWorld {
       if(i&&sim.course.track.zones[i-1][1]!==under)this.portals.push({at,out:under?-1:1})
     }
     this.city=new Skyline(this.scene,this.kit,this.course)
+    if(this.course.line.code==='M1A')this.highway=new Highway(this.scene,this.course)
     this.rivers=new Rivers(this.course,this.kit,this.scene)
     this.scene.fog=this.fog
     this.direct.castShadow=true
@@ -143,7 +146,7 @@ export class RailWorld {
   }
   private buildTrain(){
     const sim=this.sim
-    this.train=makeTrain(this.course.line.code,sim.destination,sim.plan.train?.number??'21S',this.course.line.stops,
+    this.train=makeTrain(this.course.line.code,sim.destination,sim.plan.train?.number??(this.course.line.code==='M1A'?'M1A':'21S'),this.course.line.stops,
       {calls:sim.calls.map(st=>st.stop),type:sim.plan.train?.type})
     this.train.setInteriorCar(this.listenerCar)
     this.scene.add(...this.train.cars)
@@ -271,6 +274,7 @@ export class RailWorld {
       }
       if(!s.pending)s.update(s.st.index===this.sim.current.index?this.sim.doors:0)
     }
+    this.highway?.update(d,this.sim.elapsed)
     this.city.update(d,this.day)
     this.rivers.update(d,this.sim.elapsed,this.day)
   }
@@ -440,7 +444,7 @@ export class RailWorld {
     for(const b of this.track.values())b.dispose()
     for(const b of this.stations.values())b.dispose()
     this.track.clear();this.stations.clear()
-    this.city.dispose();this.rivers.dispose();this.traffic?.dispose();this.train?.dispose();this.env?.dispose();this.pmrem?.dispose()
+    this.highway?.dispose();this.city.dispose();this.rivers.dispose();this.traffic?.dispose();this.train?.dispose();this.env?.dispose();this.pmrem?.dispose()
     this.direct.shadow.dispose();this.lamp.shadow.dispose()
     this.localEnv?.dispose();this.shadowPlane.dispose()
     this.kit.dispose();this.film.dispose();this.renderer.dispose()

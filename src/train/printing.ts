@@ -56,6 +56,15 @@ function draw(c:Ctx,region:Region,bg:string,paint:(w:number,h:number)=>void){
   c.restore()
 }
 function text(c:Ctx,s:string,x:number,y:number,size:number,ink='#fff',weight=700,width?:number) {
+  if(ist){
+    const local:Record<string,string>={
+      'POINT & CALL':'KONTROL','Check doors and route':'Kapıları ve yolu kontrol et','CAR NUMBER':'ARAÇ NO',
+      'CHECK DOORS':'KAPILARI KONTROL ET','CHECK GAUGES & ROUTE':'GÖSTERGELERİ KONTROL ET',
+      'FWD     OFF     REV':'İLERİ     BOŞ     GERİ','STOP    ACK    START':'DUR    ONAY    BAŞLAT',
+      'STOP        RUN':'DUR        ÇALIŞ','Lights':'Işıklar','Headlights':'Farlar','Markers':'İşaret','PA':'Anons','Destination':'Varış','Info':'Bilgi',
+      'ご注意':'DİKKAT','ドアにご注意':'Kapılara dikkat','優先席':'Öncelikli','非常通報器':'ACİL ÇAĞRI','車 内 の ご 案 内':'YOLCU BİLGİSİ','ご乗車ありがとうございます':'İyi yolculuklar','乗 務 員 室':'KABİN','かけこみ乗車は':'Kapılara','おやめください':'yaslanmayınız','ただいま':'Durak','つぎは':'Sıradaki','各駅停車':'M1A'}
+    s=local[s]??s.replace(' 行き',' yönü').replace('左側のドア','Sol kapı').replace('右側のドア','Sağ kapı').replace('駅のご案内','DURAKLAR')
+  }
   c.fillStyle=ink
   c.font=weight+' '+size+'px "Bahnschrift", "Inter Variable", "Noto Sans JP Variable", "Noto Sans JP", "Meiryo", sans-serif'
   c.fillText(s,x,y,width)
@@ -91,8 +100,9 @@ function matrix(c:Ctx,w:number,h:number){
   for(let i=0;i<h;i+=5)c.fillRect(0,i,w,1.2)
   for(let i=0;i<w;i+=5)c.fillRect(i,0,1.1,h)
 }
-const linePalette:Record<string,string>={G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
-const adsPath='./art/car-ads.png'
+const linePalette:Record<string,string>={M1A:'#d82a36',G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
+const ist=typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'
+const adsPath=ist?'./art/istanbul.png':'./art/car-ads.png'
 let ads:HTMLImageElement|undefined
 let adsReady:Promise<void>|undefined
 
@@ -103,7 +113,7 @@ export function preloadTrainAds():Promise<void>{
     const art=new Image()
     art.src=adsPath
     adsReady=art.decode().then(()=>{
-      if(art.naturalWidth!==2048||art.naturalHeight!==2048) throw Error('Expected a 2 × 4 train advertising sheet')
+      if(!ist&&(art.naturalWidth!==2048||art.naturalHeight!==2048)) throw Error('Expected a 2 × 4 train advertising sheet')
       ads=art
     }).catch(error=>{adsReady=undefined;throw error})
   }
@@ -111,7 +121,17 @@ export function preloadTrainAds():Promise<void>{
 }
 function carriageAds(ctx:Ctx,texture:CanvasTexture){
   const paint=(art:HTMLImageElement)=>{
-    ctx.drawImage(art,0,512,2048,2048)
+    if(!ist)ctx.drawImage(art,0,512,2048,2048)
+    else for(let i=0;i<8;i++){
+      const k=(i+(i>=4?1:0))%4,x=i%2*1024,y=512+Math.floor(i/2)*512,size=art.width/2
+      const colors=['#38160c','#066294','#126338','#541253']
+      block(ctx,x,y,1024,512,colors[k])
+      ctx.drawImage(art,k%2*size,Math.floor(k/2)*size,size,size,x+(i%2?512:0),y,512,512)
+      const cx=x+(i%2?256:768)
+      text(ctx,['KAVURMA','KIYI','LİMONA','SES'][k],cx,y+133,57,'#fff4cd',800,452)
+      text(ctx,['Bir fincan huzur','İki yaka, tek şehir','Taptaze bir mola','Ritmi yakala'][k],cx,y+245,44,'#fff',650,451)
+      text(ctx,['TÜRK KAHVESİ','BOĞAZ TURU','LİMONLU SODA','KABLOSUZ SES'][k],cx,y+379,27,'#fff4cd',600,430)
+    }
     texture.needsUpdate=true
   }
   if(ads){ paint(ads); return }
@@ -126,8 +146,8 @@ function decals(spec:TrainSpec,destination:string,service:string,stops:readonly 
   draw(c,A.destination,'#070b11',(w,h)=>{
     const old=spec.code==='S'
     badge(c,st?.code||code,99,96,78,line,true)
-    text(c,destination,464,st?.en?70:99,103,old?'#ff6331':'#fff9e2',650,540)
-    if(st?.en)text(c,st.en.toUpperCase(),465,155,41,'#e1eaf7',530,515)
+    text(c,destination,464,st?.en?70:99,103,ist?'#ffac37':old?'#ff6331':'#fff9e2',650,540)
+    if(st?.en)text(c,ist?st.en.toLocaleUpperCase('tr'):st.en.toUpperCase(),465,155,41,'#e1eaf7',530,515)
     matrix(c,w,h)
   })
   draw(c,A.service,'#080d14',(w,h)=>{
@@ -172,6 +192,7 @@ function decals(spec:TrainSpec,destination:string,service:string,stops:readonly 
         const s=list[i]
         const x=25+(w-50)*i/Math.max(1,list.length-1)
         badge(c,s.code,x,y,14,line)
+        if(ist){c.save();c.translate(x-5,y-15);c.rotate(-1.15);text(c,s.name,35,0,13,'#182436',650,74);c.restore();continue}
         const dy=Math.min(15,70/s.name.length)
         ;[...s.name].forEach((char,k)=>text(c,char,x,y-78+k*dy,dy,'#1d2a3c',600))
       }
@@ -192,7 +213,7 @@ function decals(spec:TrainSpec,destination:string,service:string,stops:readonly 
     text(c,'Call Button',112,276,27,'#1e2735')
   })
   draw(c,A.caution,'#fde517',()=>{
-    for(const [i,s] of [...'⚠引き込まれ注意'].entries())text(c,s,32,26+i*34,29,'#1b1e26')
+    for(const [i,s] of [...(ist?'DİKKAT':'⚠引き込まれ注意')].entries())text(c,s,32,26+i*34,29,'#1b1e26')
   })
   draw(c,A.label,'#fcfbf3',()=>{
     block(c,0,0,480,55,'#283e5c')

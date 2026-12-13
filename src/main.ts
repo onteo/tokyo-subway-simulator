@@ -16,6 +16,10 @@ import type {Game} from './game.ts'
 const app=$('#app')
 const delay=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
 async function init(){
+  if(new URLSearchParams(location.search).get('city')==='istanbul'){
+    const {istanbul}=await import('./istanbul.ts')
+    return istanbul()
+  }
   applyDocumentLanguage()
   const hero=document.createElement('link')
   hero.rel='preload';hero.as='image';hero.href='./art/photo/G.webp'
