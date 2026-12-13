@@ -269,3 +269,6 @@
   #game:not(:lang(ja)) .views-and-action{left:calc(50% - 7px)}
   #game:not(:lang(ja)) .views button{min-width:27px;padding-inline:4px}
 }
+
+/* Icons for the compact phone console; text buttons elsewhere. */
+.grid-n .ico,#mode-swap .to{display:none}

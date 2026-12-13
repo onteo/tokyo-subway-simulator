@@ -133,7 +133,7 @@ export class Hud {
                 <button data-act="neutral" title="${tr('惰行（N）','Coast (N)')}" aria-label="${tr('惰行','Coast')}">N</button>
                 <button data-act="power" title="${tr('力行側（↑ / W）','Reduce braking or increase power (↑ / W)')}" aria-label="${tr('力行','Power')}">${icon('ChevronsUp',19)}<span>${tr('力行','Power')}</span></button>
               </div>
-              <div class="grid-n"><button data-act="emergency" title="${tr('非常ブレーキ（B）','Emergency brake (B)')}">${tr('非常','Emergency')}</button><button data-act="assist" id="assist">${tr('ブレーキ補助','Brake assist')}</button></div>
+              <div class="grid-n"><button data-act="emergency" title="${tr('非常ブレーキ（B）','Emergency brake (B)')}" aria-label="${tr('非常ブレーキ','Emergency brake')}">${icon('OctagonAlert',22)}<span>${tr('非常','Emergency')}</span></button><button data-act="assist" id="assist" aria-label="${tr('ブレーキ補助','Brake assist')}">${icon('ShieldCheck',22)}<span>${tr('ブレーキ補助','Brake assist')}</span></button></div>
             </div>
             <button id="ride-info" data-act="line" title="${tr('停車駅と走行位置（L）','Stops and current position (L)')}"></button>
             <button id="follow" data-act="follow" title="${tr('実位置の参照を切り替え','Toggle live position updates')}" hidden></button>
@@ -161,7 +161,8 @@ export class Hud {
   mode(){
     const sim=this.sim,ride=sim.mode==='ride'
     this.root.dataset.mode=sim.mode
-    $('#mode-swap').innerHTML=`${icon(ride?'Armchair':'Gauge',17)}<span>${ride?tr('乗車中','Riding'):tr('手動運転','Driving')}</span><b>${ride?tr('運転する','Drive'):tr('乗車に戻る','Ride')}</b>${icon('ArrowRight',14)}`
+    $('#mode-swap').setAttribute('aria-label',ride?tr('運転する','Drive'):tr('乗車に戻る','Ride'))
+    $('#mode-swap').innerHTML=`<i class="to">${icon(ride?'Gauge':'Armchair',22)}</i>${icon(ride?'Armchair':'Gauge',17)}<span>${ride?tr('乗車中','Riding'):tr('手動運転','Driving')}</span><b>${ride?tr('運転する','Drive'):tr('乗車に戻る','Ride')}</b>${icon('ArrowRight',14)}`
     $('#driver').hidden=ride
     $('#ride-info').hidden=!ride
     $('#follow').hidden=!ride||sim.plan.train?.basis!=='live'
@@ -254,7 +255,7 @@ export class Hud {
       const el=$('#ride-info')
       if(el.dataset.cue!==info){
         el.dataset.cue=info
-        el.innerHTML=icon('Route',15)+info+icon('ChevronRight',14)
+        el.innerHTML=icon('Route',15)+'<span>'+info+'</span>'+icon('ChevronRight',14)
       }
     }else{
       const correction=sim.phase==='missed'||(sim.phase==='driving'&&sim.speed<.025&&Math.abs(d)<20)
@@ -267,7 +268,8 @@ export class Hud {
         const label=correction?tr('停止位置を修正','Adjust stop'):sim.phase==='open'?tr('ドアを閉める','Close doors'):sim.phase==='driving'?tr('ドア閉鎖中','Doors locked'):
           sim.phase==='closing'?tr('閉扉中','Closing doors'):sim.phase==='opening'?tr('開扉中','Opening doors'):tr('ドアを開ける','Open doors')
         button.title=button.disabled?label:label+tr('（Space）',' (Space)')
-        button.innerHTML=icon(correction?'RotateCcw':sim.phase==='open'?'DoorClosed':'DoorOpen',16)+label
+        button.setAttribute('aria-label',label)
+        button.innerHTML=icon(correction?'RotateCcw':sim.phase==='open'?'DoorClosed':'DoorOpen',16)+'<span>'+label+'</span>'
         all<HTMLButtonElement>('.keys-drive button,[data-act=emergency]').forEach(b=>b.disabled=!available)
         $('#assist').setAttribute('aria-pressed',String(sim.driverAssist))
       }
