@@ -57,7 +57,7 @@ export class RailMap {
   private moving=false
   private paused=false
   private first=true
-  private animation?:{from:Viewport;to:{x:number;y:number;z:number};time:number}
+  private animation?:{from:Viewport;to:{x:number;y:number;z:number};time:number;span?:number}
   private mark={x:0,y:0}
   private clock=0
   player?:{line:Line;d:number;dir:Dir}
@@ -142,6 +142,17 @@ export class RailMap {
     const p=pointAt(line.path,d)
     this.player={line,d,dir}
     this.goto(p.x,p.y,Math.max(.178,this.v.z),false)
+  }
+  /** First view: start a little further out and ease in to the home framing. */
+  arrive(){
+    if(!this.v.w||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    this.home(false)
+    const v=this.v,to={x:v.x,y:v.y,z:v.z},dx=v.cx-this.center.x,dy=v.cy-this.center.y
+    // Keep the same map point under the framing centre while the scale changes.
+    const z=to.z*.6,x=to.x-dx/to.z+dx/z,y=to.y-dy/to.z+dy/z
+    Object.assign(v,{x,y,z})
+    this.animation={from:{...v},to,time:performance.now(),span:1900}
+    this.invalidate()
   }
   home(animate=true){
     const {w,h}=this.v
@@ -474,7 +485,7 @@ export class RailMap {
     requestAnimationFrame(this.tick)
     if(this.paused||!this.v.w||document.hidden)return
     if(this.animation){
-      const a=this.animation,t=smoothstep(0,430,time-a.time)
+      const a=this.animation,t=smoothstep(0,a.span??430,time-a.time)
       this.v.x=mix(a.from.x,a.to.x,t);this.v.y=mix(a.from.y,a.to.y,t);this.v.z=mix(a.from.z,a.to.z,t)
       this.invalidate()
       if(t>=1)this.animation=undefined

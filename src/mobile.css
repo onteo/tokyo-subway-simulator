@@ -87,3 +87,18 @@ html{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 }
 /* The operator name is on the map and in the menus; the ride itself stays clear of it. */
 @media(pointer:coarse){#game #heads-up .hud-identity{display:none}}
+
+/* Phone map screen: the status area takes the top bar's colour, the map credit
+   sits centred at the very bottom and the cards drop down to meet it. */
+body:has(#hub:not([hidden])){background:#0e131b}
+@media(max-width:739px){
+  #hub{--lift:calc(max(4px,env(safe-area-inset-bottom) - 12px) + 13px)}
+  #hub #map-footer{left:0;right:0;text-align:center;bottom:max(3px,env(safe-area-inset-bottom) - 13px)}
+  #hub #card{bottom:var(--lift)}
+  #hub #railbar{bottom:calc(234px + var(--lift))}
+  #hub #geography:has(.journey-source) #railbar{bottom:calc(267px + var(--lift))}
+  #hub #geography:has(.boundary) #railbar{bottom:calc(286px + var(--lift))}
+  #hub #map-zoom{bottom:calc(294px + var(--lift))}
+  #hub #geography:has(.journey-source) #map-zoom{bottom:calc(340px + var(--lift))}
+  #hub #geography.reduced #railbar{bottom:calc(var(--lift) + 4px)}#hub #geography.reduced #map-zoom{bottom:calc(var(--lift) + 68px)}
+}

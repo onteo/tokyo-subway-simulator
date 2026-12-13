@@ -435,6 +435,8 @@ async function init(){
   })
   clock();setInterval(clock,500)
   renderCard();tools();void poll()
-  void splash?.finish()
+  // The map eases in as the opening screen lifts.
+  if(splash)void splash.finish().then(()=>map.arrive())
+  else map.arrive()
 }
 init().catch(e=>{console.error(e);document.querySelector('#splash')?.remove();app.textContent=tr('起動できませんでした。サーバーの接続と地図ファイルを確認してください。','Unable to load the map. Check your connection and reload the page.')})
