@@ -210,7 +210,8 @@ export class Game {
         prefs.assist=!prefs.assist;s.driverAssist=prefs.assist;savePrefs()
         toast(prefs.assist?tr('ブレーキ補助をオンにしました','Brake assist on'):tr('ブレーキ補助をオフにしました','Brake assist off'),1800);break
       case 'power':s.setNotch(s.notch+1);break
-      case 'brake':s.setNotch(s.notch-1);break
+      // The brake key stops at full service braking; the emergency brake has its own control.
+      case 'brake':s.setNotch(Math.max(-8,s.notch-1));break
       case 'neutral':s.setNotch(0);break
       case 'emergency':s.setNotch(-9);break
       case 'door':

@@ -76,6 +76,13 @@ export class Simulation {
   get score(){return this.results.length?Math.round(this.results.reduce((a,b)=>a+b.score,0)/this.results.length):0}
   get destination(){return this.final.stop.name}
   get progress(){return clamp((this.position-this.current.d)/(this.target.d-this.current.d||1),0,1)}
+  /** The step actually in force: the driver's own, or the equivalent of what the
+   *  automatic run or brake assist is applying. Displays read this, not the handle. */
+  get applied(){
+    if(this.phase!=='driving'||!(this.mode==='ride'||this.autoBraking))return this.notch
+    const pull=this.accel*3.6,line=this.course.line
+    return pull>.12?clamp(Math.round(pull/line.accel*5),1,5):pull<-.12?-clamp(Math.round(-pull/line.brake*8),1,8):0
+  }
   get brakingDistance(){return this.speed*this.speed/(2*this.course.line.brake/3.6)+this.speed*.45}
   get reference(){return Math.min(this.course.suggested(this.position),Math.sqrt(1.32*Math.max(0,this.remaining))*3.6)}
   get left(){return this.current.side===-1?this.doors:0}

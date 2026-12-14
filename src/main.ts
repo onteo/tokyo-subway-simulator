@@ -13,6 +13,11 @@ import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,d
 import {shell,renderChrome} from './shell.ts'
 import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
 import {playMusic,stopMusic} from './announce.ts'
+
+// A double tap on a control must not start a text selection (the iOS magnifier).
+for(const type of ['selectstart','dblclick'] as const)document.addEventListener(type,event=>{
+  if(!(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement))event.preventDefault()
+})
 import {showSplash} from './splash.ts'
 import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
 import type {Mode} from './simulation.ts'

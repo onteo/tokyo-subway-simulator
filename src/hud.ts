@@ -213,9 +213,7 @@ export class Hud {
     this.put('kmh',String(Math.round(v)))
     this.put('limit',String(limit))
     // When the train drives itself, or brake assist steps in, show the step it is really applying.
-    const line=sim.course.line,pull=sim.accel*3.6
-    const self=sim.phase==='driving'&&(auto||sim.autoBraking)
-    const notch=!self?sim.notch:pull>.12?clamp(Math.round(pull/line.accel*5),1,5):pull<-.12?-clamp(Math.round(-pull/line.brake*8),1,8):0
+    const notch=sim.applied
     this.put('notch',notch===-9&&isEnglish()?'EB':notchLabel(notch))
     this.put('brake-kind',notch===0?tr('惰行','Coast'):notch>0?tr('力行','Power'):tr('制動','Brake'))
     this.arc.style.strokeDasharray=(Math.min(1,v/Math.max(80,limit))*100)+' 100'
@@ -235,7 +233,12 @@ export class Hud {
     const brake=sim.phase==='driving'&&v>ideal+2&&!sim.driverAssist
     // Time to brake for the stop: the braking distance plus a couple of seconds' travel reaches the marker.
     const slow=sim.phase==='driving'&&sim.overLimit
-    const stop=sim.phase==='driving'&&d>20&&sim.notch>=0&&sim.brakingDistance+sim.speed*2.5>=d
+    // Aim for a comfortable half-service stop, so the prompt comes with room to spare.
+    const full=sim.course.line.brake/3.6,need=sim.speed*sim.speed/(2*Math.max(d,1)),now=full*Math.max(0,-sim.notch)/8
+    const stop=sim.phase==='driving'&&d>20&&sim.notch>=0&&sim.speed*sim.speed/(2*full*.55)+sim.speed*2.5>=d
+    // Once braking, say whether the present step will stop short, long or about right.
+    const braking=sim.phase==='driving'&&d>12&&sim.notch<0&&sim.notch>-9&&sim.speed>1
+    const more=braking&&now<need*.92,less=braking&&now>need*1.6&&d>40
     const cue=sim.phase==='missed'?tr('停止位置を修正してください','Adjust your stopping position'):
       auto?'':sim.phase==='open'?tr('ドアを閉めて発車準備','Close the doors to depart'):
       sim.phase==='closing'?tr('ドアが閉まります','Doors closing'):sim.phase==='closed'?tr('力行で発車','Apply power to depart'):
@@ -243,8 +246,11 @@ export class Hud {
       sim.phase==='driving'&&sim.speed<.035&&d<20?tr('停止位置まで '+d.toFixed(1)+' m',Math.abs(d).toFixed(1)+(d<0?' m past the stop marker':' m to the stop marker'),Math.abs(d).toFixed(1)+(d<0?' m durma işaretini geçti':' m durma işaretine')):
       slow&&!auto?tr('速度超過　制限 '+limit+' km/h','Slow down · limit '+limit+' km/h','Hızı düşür · sınır '+limit+' km/sa'):
       stop&&!auto?tr('ブレーキ　駅まで '+Math.round(d)+' m','Brake now · '+Math.round(d)+' m to the stop','Fren yap · durağa '+Math.round(d)+' m'):
+      more&&!auto?tr('ブレーキを強く　駅まで '+Math.round(d)+' m','Brake harder · '+Math.round(d)+' m to the stop','Freni artır · durağa '+Math.round(d)+' m'):
+      less&&!auto?tr('ブレーキを緩める　駅まで '+Math.round(d)+' m','Ease the brake · '+Math.round(d)+' m to the stop','Freni azalt · durağa '+Math.round(d)+' m'):
+      braking&&!auto?tr('このまま停止　駅まで '+Math.round(d)+' m','Braking is right · '+Math.round(d)+' m to the stop','Fren iyi · durağa '+Math.round(d)+' m'):
       brake?tr('ブレーキ　目安 '+ideal+' km/h','Brake to '+ideal+' km/h',ideal+' km/sa hıza fren yap'):''
-    const kbd=sim.phase==='open'||sim.phase==='stopped'?local('Space','Boşluk'):sim.phase==='closed'?'↑':brake||slow||stop?'↓':''
+    const kbd=sim.phase==='open'||sim.phase==='stopped'?local('Space','Boşluk'):sim.phase==='closed'?'↑':less?'↑':brake||slow||stop||more?'↓':''
     const hint=$('#hint')
     hint.hidden=!cue
     if(cue&&hint.dataset.cue!==cue){
