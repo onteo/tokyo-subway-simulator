@@ -212,30 +212,39 @@ export class Hud {
     this.rail.style.width=(nearTerminus?100:sim.progress*100)+'%'
     this.put('kmh',String(Math.round(v)))
     this.put('limit',String(limit))
-    this.put('notch',sim.notch===-9&&isEnglish()?'EB':notchLabel(sim.notch))
-    this.put('brake-kind',sim.notch===0?tr('惰行','Coast'):sim.notch>0?tr('力行','Power'):tr('制動','Brake'))
+    // When the train drives itself, or brake assist steps in, show the step it is really applying.
+    const line=sim.course.line,pull=sim.accel*3.6
+    const self=sim.phase==='driving'&&(auto||sim.autoBraking)
+    const notch=!self?sim.notch:pull>.12?clamp(Math.round(pull/line.accel*5),1,5):pull<-.12?-clamp(Math.round(-pull/line.brake*8),1,8):0
+    this.put('notch',notch===-9&&isEnglish()?'EB':notchLabel(notch))
+    this.put('brake-kind',notch===0?tr('惰行','Coast'):notch>0?tr('力行','Power'):tr('制動','Brake'))
     this.arc.style.strokeDasharray=(Math.min(1,v/Math.max(80,limit))*100)+' 100'
     this.root.classList.toggle('overspeed',sim.overLimit&&sim.phase==='driving')
-    this.root.dataset.ctrl=sim.notch<0?'brake':sim.notch>0?'power':'coast'
+    this.root.dataset.ctrl=notch<0?'brake':notch>0?'power':'coast'
     this.put('ideal',String(Math.round(sim.reference)))
     this.put('braking',tr('制動距離','Braking')+' '+Math.round(sim.brakingDistance)+' m')
     this.put('time-rate',rate+'×')
     this.put('watch',jst(this.clock+sim.elapsed*1000-(sim.course.line.code==='M1A'?21600000:0)))
     const state=$('#state-pill')
     const label=sim.phase==='driving'?
-      (sim.autoBraking?tr('自動制動','Auto braking'):auto?tr('自動運転','Automatic'):tr('手動運転','Manual')):tr(...labels[sim.phase])
+      (sim.autoBraking?tr('自動制動','Auto braking'):auto?(notch<0?tr('自動 · 制動中','Automatic · braking','Otomatik · fren yapıyor'):notch>0?tr('自動 · 力行中','Automatic · powering','Otomatik · hızlanıyor'):tr('自動運転','Automatic')):tr('手動運転','Manual')):tr(...labels[sim.phase])
     const side=sim.phase==='open'||sim.phase==='opening'?(sim.current.side>0?tr('右側 ',' · right'):tr('左側 ',' · left')):''
     $('span',state).textContent=isEnglish()?label+side:side+label
     state.classList.toggle('alarm',sim.phase==='missed'||sim.overLimit&&sim.phase==='driving')
     const ideal=Math.round(sim.reference)
     const brake=sim.phase==='driving'&&v>ideal+2&&!sim.driverAssist
+    // Time to brake for the stop: the braking distance plus a couple of seconds' travel reaches the marker.
+    const slow=sim.phase==='driving'&&sim.overLimit
+    const stop=sim.phase==='driving'&&d>20&&sim.notch>=0&&sim.brakingDistance+sim.speed*2.5>=d
     const cue=sim.phase==='missed'?tr('停止位置を修正してください','Adjust your stopping position'):
       auto?'':sim.phase==='open'?tr('ドアを閉めて発車準備','Close the doors to depart'):
       sim.phase==='closing'?tr('ドアが閉まります','Doors closing'):sim.phase==='closed'?tr('力行で発車','Apply power to depart'):
       sim.phase==='stopped'?tr('ドアを開けましょう','Open the doors'):
       sim.phase==='driving'&&sim.speed<.035&&d<20?tr('停止位置まで '+d.toFixed(1)+' m',Math.abs(d).toFixed(1)+(d<0?' m past the stop marker':' m to the stop marker'),Math.abs(d).toFixed(1)+(d<0?' m durma işaretini geçti':' m durma işaretine')):
+      slow&&!auto?tr('速度超過　制限 '+limit+' km/h','Slow down · limit '+limit+' km/h','Hızı düşür · sınır '+limit+' km/sa'):
+      stop&&!auto?tr('ブレーキ　駅まで '+Math.round(d)+' m','Brake now · '+Math.round(d)+' m to the stop','Fren yap · durağa '+Math.round(d)+' m'):
       brake?tr('ブレーキ　目安 '+ideal+' km/h','Brake to '+ideal+' km/h',ideal+' km/sa hıza fren yap'):''
-    const kbd=sim.phase==='open'||sim.phase==='stopped'?local('Space','Boşluk'):sim.phase==='closed'?'↑':brake?'↓':''
+    const kbd=sim.phase==='open'||sim.phase==='stopped'?local('Space','Boşluk'):sim.phase==='closed'?'↑':brake||slow||stop?'↓':''
     const hint=$('#hint')
     hint.hidden=!cue
     if(cue&&hint.dataset.cue!==cue){

@@ -273,3 +273,8 @@
 
 /* Icons for the compact phone console; text buttons elsewhere. */
 .grid-n .ico,#mode-swap .to{display:none}
+
+/* The control being applied lights up, whoever applies it: the driver, the automatic run or brake assist. */
+[data-ctrl=brake] .console .keys-drive [data-act=brake]{background:#d2732e!important;border-color:#f0935a!important;color:#fff!important}
+[data-ctrl=power] .console .keys-drive [data-act=power]{background:#138766!important;border-color:#35b98f!important;color:#fff!important}
+[data-ctrl=brake] .console .keys-drive [data-act=brake] .ico,[data-ctrl=power] .console .keys-drive [data-act=power] .ico{color:#fff!important;stroke:#fff}

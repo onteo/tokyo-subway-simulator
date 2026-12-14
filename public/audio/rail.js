@@ -258,8 +258,8 @@ export class RailMixer {
     const scatter = this.random() * .027
     switch (name) {
       case 'close':
+        // One warning as the doors start to close, as on opening.
         this.play('chime', .6, tone, pan * .5, at)
-        if ((this.goal?.rate ?? 1) < 4) this.play('chime', .52, tone, pan * .5, at+1.32)
         this.play('switch', .28, .91+scatter, pan, at+1.425)
         this.play('slide', .26, .91+scatter, pan, at+1.47, 1.88)
         this.play('shut', .63, .97+scatter, pan, at+3.325)
