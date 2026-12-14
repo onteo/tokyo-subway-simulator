@@ -19,6 +19,7 @@ export class Announcer {
   private readonly out?:GainNode
   private chime?:Promise<AudioBuffer>
   private timer = 0
+  private named = ''
   private playing:AudioBufferSourceNode[] = []
 
   constructor(private ctx:AudioContext | undefined, private line:string) {
@@ -40,11 +41,15 @@ export class Announcer {
     if (this.out && this.ctx) this.out.gain.setTargetAtTime(volume * (inside ? .85 : .18), this.ctx.currentTime, .08)
   }
   /** After departure: the next station, with interchanges and the English part. */
-  next(stop:Stop) { this.say(stop.code, true, 3.5) }
+  next(stop:Stop) { this.named = ''; this.say(stop.code, true, 3.5) }
   /** On the approach, after a chime: the station's name. */
   approach(stop:Stop) { this.say(stop.code + '-n', true, 0) }
   /** As the doors open: the station's name again. */
-  arrived(stop:Stop) { this.say(stop.code + '-n', false, .2) }
+  arrived(stop:Stop) {
+    // Once a stop: reopening the doors at the same platform says nothing more.
+    if (this.named === stop.code) return
+    this.named = stop.code; this.say(stop.code + '-n', false, .2)
+  }
   private say(file:string, bell:boolean, after:number) {
     const { ctx, entry } = this
     if (!ctx || !entry || !this.chime) return

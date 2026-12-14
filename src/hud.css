@@ -70,6 +70,7 @@
 .key-action{width:100%;justify-content:center;gap:6px;color:#1c160a;background:var(--amber);font-weight:670;font-size:13px;min-height:37px}
 .key-action:disabled{background:#434f5d;color:#d6e3ee;opacity:.78}
 .key-action:hover:not(:disabled){background:#ffc14c}
+.key-action.idle:not(:disabled),.key-action.idle:hover:not(:disabled){background:#ffffff0f;color:#d6e3ee;border-color:#ffffff1b}
 .keys-drive,.grid-n{gap:6px;margin-top:8px}
 .keys-drive button{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;height:56px;background:#263241;touch-action:none}
 .keys-drive button:hover:not(:disabled),.grid-n button:hover:not(:disabled){background:#3b4a5f}

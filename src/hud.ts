@@ -265,6 +265,8 @@ export class Hud {
         this.prev=key
         const button=$<HTMLButtonElement>('#door')
         button.disabled=!correction&&!['open','closed','stopped'].includes(sim.phase)
+        // With the doors shut again the next move is to drive off: reopening stays possible but is not the prompt.
+        button.classList.toggle('idle',!correction&&sim.phase==='closed')
         const label=correction?tr('停止位置を修正','Adjust stop'):sim.phase==='open'?tr('ドアを閉める','Close doors'):sim.phase==='driving'?tr('ドア閉鎖中','Doors locked'):
           sim.phase==='closing'?tr('閉扉中','Closing doors'):sim.phase==='opening'?tr('開扉中','Opening doors'):tr('ドアを開ける','Open doors')
         button.title=button.disabled?label:label+tr('（Space）',' (Space)')
