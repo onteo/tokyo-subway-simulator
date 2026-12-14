@@ -28,7 +28,7 @@ export function showSplash(){
   }catch{}
   const kind=pick(),host=document.createElement('div')
   const cities='Tokyo · İstanbul'
-  const name='<b>METRO</b> <b>SIMULATOR</b>'
+  const name='<b>METRO</b><b>SHIFT</b>'
   host.id='splash';host.dataset.kind=kind
   if(kind==='lines'){
     // Six lines draw in from the edges and meet where the mark appears.
@@ -43,7 +43,7 @@ export function showSplash(){
       <div class="sp-centre"><img src="./mark.png" alt=""><h1>${name}</h1><p>${cities.toLocaleUpperCase('tr')}</p></div>`
   }else if(kind==='platform'){
     host.innerHTML=`<div class="sp-photo" style="background-image:url('${istanbul?'./art/m1a.jpg?v=541d':'./art/photo/G.webp'}')"></div>
-      <div class="sp-copy"><img src="./mark.png" alt=""><h1><b>Metro</b> <b>Simulator</b></h1>
+      <div class="sp-copy"><img src="./mark.png" alt=""><h1><b>Metro</b><b>Shift</b></h1>
         <p>${tr('実在の地下鉄路線に乗る、運転する。','Ride or drive real metro lines.','Gerçek metro hatlarında yolcu ya da makinist ol.')}<br>${cities}</p></div>
       <div class="sp-bar"><i></i></div>`
   }else{

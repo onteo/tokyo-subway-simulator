@@ -1,6 +1,6 @@
 {
   "appId": "com.onteo.metrosimulator",
-  "appName": "Metro Simulator",
+  "appName": "MetroShift",
   "webDir": "dist/client",
   "backgroundColor": "#0c1017",
   "ios": {

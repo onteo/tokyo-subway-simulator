@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MetroShift</string>
+    <string name="title_activity_main">MetroShift</string>
+    <string name="package_name">com.onteo.metrosimulator</string>
+    <string name="custom_url_scheme">com.onteo.metrosimulator</string>
+</resources>
