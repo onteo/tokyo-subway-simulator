@@ -49,7 +49,7 @@ export function renderChrome(onMap=false){
   $('#markers').setAttribute('aria-label',tr('東京の地下鉄路線図。駅・列車をクリックして選択できます。','Tokyo subway map. Select a station or train.'))
   $('#topbar').innerHTML=`
     <button type="button" class="brand${istanbul?' wide':''}" data-do="cities" aria-haspopup="menu" aria-expanded="false" aria-label="${tr('都市を選ぶ','Choose a city','Şehir seç')}">
-      <img src="./mark.svg" width="37" height="37" alt=""><div><b>${istanbul?'İSTANBUL METRO':local('TOKYO SUBWAY')}</b><span>${local('SIMULATOR')}</span></div>${icon('ChevronDown',18)}
+      <img src="./mark.png" width="37" height="37" alt=""><div><b>${istanbul?'İSTANBUL METRO':local('TOKYO SUBWAY')}</b><span>${local('SIMULATOR')}</span></div>${icon('ChevronDown',18)}
     </button>
     <div id="cities" class="glass" role="menu" hidden>${cities.map(([here,href,name,detail])=>
       `<a role="menuitem" href="${href}" ${here?'aria-current="true"':''}><b>${name}</b><small>${detail}</small>${here?icon('Check',17):''}</a>`).join('')}</div>

@@ -10,7 +10,7 @@ The game includes original artwork and AI-assisted visuals. The fictional advert
 - The graphic designs of fictional logos and marks, including the designs drawn by the renderer
 - Screenshots in `docs/images/`
 
-The app icon in `public/mark.svg` and the iOS icon and launch images rendered from it were drawn for this fork. They replace the original project's icon and are not part of the reservation below.
+The blue tunnel icon in `public/mark.png`, its iOS launch and app assets and `docs/metro-icon-512.png` were generated for this fork from a supplied visual reference.
 
 The sound bank in `public/audio/field.wav` and `public/audio/regions.json` is this fork's own selection and processing of the CC0 recordings listed below (`scripts/audio/arrange.py`); it replaces the original project's arrangement. The fictional İstanbul operator emblem in `public/art/operator.png` was also drawn for this fork. The station announcements and chime in `public/audio/voice/` and the loading-screen music in `public/audio/music/` were generated for this fork with ElevenLabs under a paid plan.
 

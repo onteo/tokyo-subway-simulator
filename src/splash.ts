@@ -40,15 +40,15 @@ export function showSplash(){
     host.innerHTML=`<svg viewBox="0 0 393 852" preserveAspectRatio="xMidYMid slice" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       ${routes.map(([d,c,o],i)=>`<path pathLength="1" d="${d}" stroke="${c}" opacity="${o}" style="animation-delay:${i*70}ms"/>`).join('')}
       <g fill="#0c1017" stroke-width="5">${stops.map(([x,y,c],i)=>`<circle cx="${x}" cy="${y}" r="9" stroke="${c}" style="animation-delay:${520+i*70}ms"/>`).join('')}</g></svg>
-      <div class="sp-centre"><img src="./mark.svg" alt=""><h1>${name}</h1><p>${cities.toLocaleUpperCase('tr')}</p></div>`
+      <div class="sp-centre"><img src="./mark.png" alt=""><h1>${name}</h1><p>${cities.toLocaleUpperCase('tr')}</p></div>`
   }else if(kind==='platform'){
     host.innerHTML=`<div class="sp-photo" style="background-image:url('${istanbul?'./art/m1a.jpg?v=541d':'./art/photo/G.webp'}')"></div>
-      <div class="sp-copy"><img src="./mark.svg" alt=""><h1><b>Metro</b> <b>Simulator</b></h1>
+      <div class="sp-copy"><img src="./mark.png" alt=""><h1><b>Metro</b> <b>Simulator</b></h1>
         <p>${tr('実在の地下鉄路線に乗る、運転する。','Ride or drive real metro lines.','Gerçek metro hatlarında yolcu ya da makinist ol.')}<br>${cities}</p></div>
       <div class="sp-bar"><i></i></div>`
   }else{
     host.innerHTML=`<div class="sp-hang"><i></i><i></i>
-        <div class="sp-sign"><div class="sp-band"></div><div class="sp-name"><img src="./mark.svg" alt=""><h1>${name}</h1></div>
+        <div class="sp-sign"><div class="sp-band"></div><div class="sp-name"><img src="./mark.png" alt=""><h1>${name}</h1></div>
           <div class="sp-dots">${hues.map((c,i)=>`<i style="background:${c};animation-delay:${750+i*35}ms"></i>`).join('')}</div></div>
         <div class="sp-led"><div>TOKYO <span>${tr('13 路線','13 LINES','13 HAT')}</span></div><div>İSTANBUL <span>M1A</span></div></div>
       </div><p class="sp-note">${tr('まもなく発車','Now boarding','Biniş başladı')}</p>`

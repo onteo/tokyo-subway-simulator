@@ -39,7 +39,7 @@ export function showLoader(plan:Journey,photo:string){
   }else if(kind==='board'){
     const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')
     const stages=[tr('線路と駅','Tracks and stations','Hat ve istasyonlar'),tr('照明とマテリアル','Lighting and materials'),tr('車両とホーム','Train and platform','Tren ve peron')]
-    body=`<div class="ld-top"><img src="./mark.svg" alt=""><span>${istanbul?'İSTANBUL METRO':local('TOKYO SUBWAY')}</span><time>${clock}</time></div>
+    body=`<div class="ld-top"><img src="./mark.png" alt=""><span>${istanbul?'İSTANBUL METRO':local('TOKYO SUBWAY')}</span><time>${clock}</time></div>
       <div class="ld-sign">
         <div class="ld-head"><span>${upper(tr('発車案内','Departures','Kalkışlar'))} · ${upper(stationName(origin))}</span><span>${escape(displayCode(origin.code))}</span></div>
         <div class="ld-dest">${mark}<b>${upper(stationName(dest))}</b></div>
@@ -66,7 +66,7 @@ export function showLoader(plan:Journey,photo:string){
       <div class="ld-track ${before?'':'first'}"><i class="ld-fill"></i>${before}
         ${stop(start,'here',' · '+upper(tr('ここから出発','Your train starts here','Trenin buradan kalkıyor')))}
         ${stop(start+dir,'next')}${stop(start+2*dir,'after')}
-        <div class="ld-train"><img src="./mark.svg" alt=""></div>
+        <div class="ld-train"><img src="./mark.png" alt=""></div>
       </div>${foot}${cancel}`
   }
   const host=$('#loading')
