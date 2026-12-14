@@ -24,7 +24,7 @@ const delay=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
 async function init(){
   const splash=showSplash()
   const ist=istanbul?await import('./istanbul.ts'):null
-  const cover='./art/m1a.jpg?v=541c'
+  const cover='./art/m1a.jpg?v=541d'
   applyDocumentLanguage()
   const hero=document.createElement('link')
   hero.rel='preload';hero.as='image';hero.href=ist?cover:'./art/photo/G.webp'

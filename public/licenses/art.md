@@ -3,7 +3,8 @@
 ゲームの広告主、商品、事業者名、路線名、記号は架空です。ゲームの制作者は鉄道事業者を代表していません。
 
 - `public/art/photo/*.webp` は本作の3D車両と駅をブラウザで描画した路線別の紹介画像です。
-- `public/art/posters.png` と `public/art/car-ads.png` は駅と車内の広告用の画像です。生成した画像に、架空の商品やサービスの日本語コピーを組み合わせています。
+- `public/art/m1a.jpg` はイスタンブールの車両をイメージして生成したゲーム用の画像です。
+- `public/art/posters.webp` と `public/art/car-ads.webp` は駅と車内の広告用の画像です。生成した画像に、架空の商品やサービスの日本語コピーを組み合わせています。
 - `public/art/facades.png`、`boulevard.png`、`riverside-trees.png` は建物・街路・河畔のために生成した画像です。
 - `public/mark.svg` はこのフォークで新しく描いたアイコンで、元のプロジェクトのアイコンを置き換えています。車両と案内表示に使う事業者マークや路線シンボルも本作用の独自デザインです。
 

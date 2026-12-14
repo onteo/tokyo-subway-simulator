@@ -139,7 +139,7 @@ export class Surfaces{
       this[key]=map;step()
     }
     const print=async()=>{
-      const img=this.keep(await loader.loadAsync(new URLSearchParams(location.search).get('city')==='istanbul'?'./art/istanbul.png':'./art/posters.png'))
+      const img=this.keep(await loader.loadAsync(new URLSearchParams(location.search).get('city')==='istanbul'?'./art/istanbul.png':'./art/posters.webp?v=2'))
       img.colorSpace=T.SRGBColorSpace;img.anisotropy=8
       for(let n=0;n<4;n++){
         const t=this.keep(img.clone())

@@ -102,7 +102,7 @@ function matrix(c:Ctx,w:number,h:number){
 }
 const linePalette:Record<string,string>={M1A:'#d82a36',G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
 const ist=typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'
-const adsPath=ist?'./art/istanbul.png':'./art/car-ads.png'
+const adsPath=ist?'./art/istanbul.png':'./art/car-ads.webp?v=2'
 let cityMark:HTMLImageElement|undefined
 let ads:HTMLImageElement|undefined
 let adsReady:Promise<void>|undefined

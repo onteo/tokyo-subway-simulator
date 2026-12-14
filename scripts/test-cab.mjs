@@ -31,7 +31,7 @@ try {
   await page.route('**/*',route=>{
     const path=new URL(route.request().url()).pathname
     if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Cab test</title>'})
-    if(path==='/art/car-ads.png'||path==='/data/rail.json')return route.fulfill({path:'public'+path})
+    if(path==='/art/car-ads.webp'||path==='/data/rail.json')return route.fulfill({path:'public'+path})
     return route.abort()
   })
   await page.goto('http://127.0.0.1/')

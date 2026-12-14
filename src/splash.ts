@@ -42,7 +42,7 @@ export function showSplash(){
       <g fill="#0c1017" stroke-width="5">${stops.map(([x,y,c],i)=>`<circle cx="${x}" cy="${y}" r="9" stroke="${c}" style="animation-delay:${520+i*70}ms"/>`).join('')}</g></svg>
       <div class="sp-centre"><img src="./mark.svg" alt=""><h1>${name}</h1><p>${cities.toLocaleUpperCase('tr')}</p></div>`
   }else if(kind==='platform'){
-    host.innerHTML=`<div class="sp-photo" style="background-image:url('${istanbul?'./art/m1a.jpg':'./art/photo/G.webp'}')"></div>
+    host.innerHTML=`<div class="sp-photo" style="background-image:url('${istanbul?'./art/m1a.jpg?v=541d':'./art/photo/G.webp'}')"></div>
       <div class="sp-copy"><img src="./mark.svg" alt=""><h1><b>Metro</b> <b>Simulator</b></h1>
         <p>${tr('実在の地下鉄路線に乗る、運転する。','Ride or drive real metro lines.','Gerçek metro hatlarında yolcu ya da makinist ol.')}<br>${cities}</p></div>
       <div class="sp-bar"><i></i></div>`
