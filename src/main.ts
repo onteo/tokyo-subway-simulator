@@ -9,10 +9,11 @@ import {lines,loadNetwork,mainCode,home,jst,optionsAt,terminal,routeName,destNam
 import {RailMap,type Pick} from './map.ts'
 import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,basis,rowText,volumeIcon,clockText,operatorLabel,type Preferences} from './ui.ts'
 import {displayCode,displayLine} from './identity.ts'
-import {search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
+import {premiumDialog,search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
 import {shell,renderChrome} from './shell.ts'
 import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
 import {playMusic,stopMusic} from './announce.ts'
+import {lineLocked,fairJourney,refreshPremium,onPremiumChange,buyPremium,restorePremium,premiumPrice,isPremium,gated,type Outcome} from './premium.ts'
 
 // A double tap on a control must not start a text selection (the iOS magnifier).
 for(const type of ['selectstart','dblclick'] as const)document.addEventListener(type,event=>{
@@ -207,7 +208,7 @@ async function init(){
     $('#selected-marker button').innerHTML=`<span class="mark-label">${train?icon('TrainFront',16):'<span>'+displayCode(origin.code)+'</span>'}<b>${train?escape(train.number):stationName(origin)}</b></span>`
     $('#selected-marker button').dataset.do=train?'trains':'stations'
     $('#railbar').innerHTML=`<button class="line-menu" data-do="lines">${icon('List',17)}<span>${tr('路線','Lines')}</span></button><div class="line-buttons">${codes.map(k=>
-      `<button data-line="${k}" title="${routeName(net[k])}" aria-label="${routeName(net[k])}" aria-pressed="${code===k}" class="${k==='A'?'toei':''}" style="--line:${net[k].color}">${badge(net[k],k)}</button>`).join('')}</div>`
+      `<button data-line="${k}" title="${routeName(net[k])}" aria-label="${routeName(net[k])}" aria-pressed="${code===k}" class="${k==='A'?'toei':''}${lineLocked(k)?' locked':''}" style="--line:${net[k].color}">${badge(net[k],k)}${lineLocked(k)?icon('Lock',11,2.4):''}</button>`).join('')}</div>`
     $('#expand').innerHTML=badge(line)+title+icon('ChevronRight',16)
     const list=$('.line-buttons')
     if(list.scrollWidth>list.clientWidth){
@@ -278,6 +279,20 @@ async function init(){
     all('[data-pref="'+k+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===v)))
     savePrefs();tools();active?.applySettings()
   }
+  let price:string|undefined
+  function premium(reason:'line'|'menu'){
+    const native=!!(window as Window&{Capacitor?:{isNativePlatform?:()=>boolean}}).Capacitor?.isNativePlatform?.()
+    premiumDialog(reason,gated&&isPremium(),price,native)
+    // The store answers with the local price a moment later; show it when it lands.
+    if(native&&!price)void premiumPrice().then(text=>{if(text&&$<HTMLDialogElement>('#modal').dataset.kind==='premium'){price=text;premiumDialog(reason,gated&&isPremium(),price,true)}})
+  }
+  async function purchase(run:()=>Promise<Outcome>){
+    const result=await run()
+    if(result==='owned'){premiumDialog('menu',true);toast(tr('プレミアムが有効になりました','Premium is active','Premium etkinleşti'))}
+    else if(result==='unavailable')toast(tr('ストアに接続できませんでした','The store could not be reached','Mağazaya ulaşılamadı'))
+  }
+  onPremiumChange(()=>renderCard())
+  void refreshPremium()
   function back(){
     request++;hideLoader(true);stopMusic(.3)
     active?.dispose();active=undefined
@@ -299,6 +314,8 @@ async function init(){
   }
   async function play(mode:Mode,plan=journey){
     if(plan.line.mapOnly)return
+    if(lineLocked(plan.line.code)){premium('line');return}
+    plan=fairJourney(plan)
     close()
     if(plan===journey&&plan.train&&feed){
       plan={...plan,train:{...plan.train,progress:progressAt(plan.train,(Date.now()-feed.now)/1000)}}
@@ -375,6 +392,9 @@ async function init(){
       case 'sound':sound();break
       case 'full':full();break
       case 'ride':case 'drive':void play(k);break
+      case 'premium':premium('menu');break
+      case 'buy':void purchase(buyPremium);break
+      case 'restore':void purchase(restorePremium);break
       case 'cancel-load':back();break
     }
   }

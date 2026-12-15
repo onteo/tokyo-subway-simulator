@@ -1,6 +1,6 @@
 import {istanbul} from './region.ts'
 import {lines,branches,isToei,mainCode,routeName,jp,jst,terminal,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
-import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences} from './ui.ts'
+import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences,type Icon} from './ui.ts'
 import {displayLine,displayCode} from './identity.ts'
 import {tr,local,isEnglish,isTurkish,stationName,place,lineName,operatorName,modelName,serviceType,statusMessage} from './i18n.ts'
 
@@ -183,9 +183,47 @@ export function settings(){
     <h3>${tr('走行時の揺れ','Camera shake')}</h3>${pills('shake',toggle)}
     <h3>${tr('手動運転のブレーキ補助','Brake assist in Drive mode')}</h3>${pills('assist',toggle)}
     <p class="note">${tr('補助を有効にすると、カーブや駅の手前で自動的に減速します。発車・力行・ドアは手動です。','Brake assist slows the train before curves and stations. You still control departures, power and doors.')}</p>
+    <button class="link-row" data-do="premium">${icon('Sparkles',17)}MetroShift Premium</button>
     <button class="link-row" data-do="help">${icon('CircleHelp',17)}${tr('遊び方と操作','How to play')}</button>
     <a class="link-row" target="_blank" rel="noreferrer" href="https://onteo.github.io/tokyo-subway-simulator/privacy.html">${icon("Info",17)}${tr("プライバシーとサポート","Privacy and support","Gizlilik ve destek")}</a>
     <button class="link-row" data-do="credits">${icon('Info',17)}${tr('データ出典・ライセンス','Data sources and licenses')}</button>`,'settings')
+}
+/** What Premium opens, with the store's own price on the button. */
+export function premiumDialog(reason:'line'|'menu',owned:boolean,price?:string,canBuy=true){
+  const rows:[string,string,string][]=[
+    ['TrainFront',tr('東京の全13路線','All 13 Tokyo lines','Tokyo\'nun 13 hattının tamamı'),tr('無料版は青山線と赤坂線','Free: Aoyama and Akasaka lines','Ücretsiz: Aoyama ve Akasaka hatları')],
+    ['Route',tr('イスタンブールM1A全線','The whole M1A in İstanbul','İstanbul M1A hattının tamamı'),tr('無料版は1回の乗車で3駅まで','Free: three stops a ride','Ücretsiz: sürüş başına üç durak')],
+    ['Moon',tr('夜と雨のモード','Night and rain mode','Gece ve yağmur modu'),tr('近日追加','Coming soon','Yakında')],
+    ['Sparkles',tr('特別な車両','Special trains','Özel trenler'),tr('近日追加','Coming soon','Yakında')],
+  ]
+  const lead=owned?tr('プレミアムは有効です。ありがとうございます。','Premium is active. Thank you.','Premium etkin. Teşekkürler.'):
+    reason==='line'?tr('この路線はプレミアムで走れます。','This line is part of Premium.','Bu hat Premium\'a dahil.'):tr('一度の購入で、すべての路線を。','One purchase, every line.','Tek satın alma, bütün hatlar.')
+  // Candidate layouts while one is chosen: ?pw=hero or ?pw=compare; the list is the default.
+  const style=new URLSearchParams(location.search).get('pw')
+  const action=owned?'':canBuy?`<button class="btn amber" data-do="buy">${icon('Sparkles',18)}${tr('プレミアムを購入','Get Premium','Premium\'u aç')}${price?' · '+escape(price):''}</button>
+      <button class="link-row centre" data-do="restore">${tr('購入を復元','Restore purchase','Satın alımı geri yükle')}</button>
+      <p class="note">${tr('一度きりの購入です。定期購読ではありません。','A one-time purchase, not a subscription.','Tek seferlik satın alma; abonelik değil.')}</p>`:
+      `<p class="note">${tr('プレミアムはiOS・Androidアプリで購入できます。','Premium is sold in the iOS and Android apps.','Premium, iOS ve Android uygulamalarında satılır.')}</p>`
+  if(style==='hero'){
+    modal('MetroShift Premium',`<div class="premium hero"><div class="premium-art"><img src="./mark.png" alt=""></div>
+      <h3>${tr('すべての路線を、ひとつの購入で','Every line, one purchase','Bütün hatlar, tek satın alma')}</h3><p class="premium-lead">${lead}</p>
+      <div class="premium-chips">${rows.map(([ico,name])=>`<span>${icon(ico as Icon,15)}${name}</span>`).join('')}</div>${action}</div>`,'premium');return
+  }
+  if(style==='compare'){
+    const table:[string,string,string][]=[
+      [tr('東京の路線','Tokyo lines','Tokyo hatları'),'2','13'],
+      [tr('イスタンブールM1A','İstanbul M1A','İstanbul M1A'),tr('3駅','3 stops','3 durak'),tr('全線','Whole line','Tüm hat')],
+      [tr('夜と雨のモード','Night and rain mode','Gece ve yağmur modu'),'—',tr('近日','Soon','Yakında')],
+      [tr('特別な車両','Special trains','Özel trenler'),'—',tr('近日','Soon','Yakında')]]
+    modal('MetroShift Premium',`<div class="premium compare"><p class="premium-lead">${lead}</p>
+      <div class="premium-table"><div class="head"><span></span><b>${tr('無料','Free','Ücretsiz')}</b><b class="gold">Premium</b></div>
+      ${table.map(([n,f,pr])=>`<div><span>${n}</span><i>${f}</i><i class="gold">${pr}</i></div>`).join('')}</div>${action}</div>`,'premium');return
+  }
+  modal('MetroShift Premium',`<div class="premium">
+    <p class="premium-lead">${lead}</p>
+    <ul>${rows.map(([ico,name,note])=>`<li>${icon(ico as Icon,19)}<div><b>${name}</b><small>${note}</small></div>${icon('Check',17,2.4)}</li>`).join('')}</ul>
+    ${action}
+  </div>`,'premium')
 }
 export function help(){
   if(istanbul)return modal(local('How to play'),isTurkish()?

@@ -12,7 +12,8 @@ export type Line = {
   spurs?:Point[][]
 }
 export type Network = Record<string,Line>
-export type Journey = { line:Line; start:number; dir:Dir; train?:Vehicle }
+/** `last` ends the ride at an earlier stop than the terminal, as on a free trial ride. */
+export type Journey = { line:Line; start:number; dir:Dir; train?:Vehicle; last?:number }
 export type Vehicle = {
   id:string; number:string; line:string; from:number; to:number|null; dir:Dir; destination:string; type:string
   delay:number|null; updatedAt:number; progress:number; segmentSeconds:number; destinationIndex:number
@@ -41,7 +42,7 @@ export const jst = (when:number) => new Date(when+9*3600000).toISOString().slice
 export const jp = (s:string)=>s.normalize('NFKC').toLowerCase().replace(/[ヶケ]/g,'け').replace(/[\s・ー‐\-]/g,'')
 export const routeName=(line:Line)=>lineName(line.code)
 export const seatName=(plan:Journey)=>plan.line.stops[plan.start].name
-export const destIndex=(plan:Journey)=>plan.train?.destinationIndex??terminal(plan.line,plan.dir)
+export const destIndex=(plan:Journey)=>plan.train?.destinationIndex??plan.last??terminal(plan.line,plan.dir)
 export const destName=(plan:Journey)=>plan.line.stops[destIndex(plan)]?.name??plan.line.stops[terminal(plan.line,plan.dir)].name
 export const meta:Record<string,[string,string,string,number,number,number,number]> = {
   // Display colour, line speed (km/h), representative startup and service braking (km/h/s), initial station

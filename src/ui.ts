@@ -2,7 +2,7 @@ import {istanbul} from './region.ts'
 import {TrainFront,TrainFrontTunnel, TramFront, Map as MapIcon, Activity, Volume2, VolumeOff, Fullscreen, Minimize,
  Settings2, Settings, CircleHelp, Compass, Layers, LocateFixed, Scan, Maximize, Plus, Minus, ChevronDown, ChevronUp, ArrowUpDown,
  ChevronRight, ChevronLeft, Search, X, List, Check, CheckCheck, ArrowRight, ArrowLeft, Radio, RadioTower, Circle,
- Gauge, Users, Gamepad2, Pause, Play, FastForward, RotateCcw, RefreshCw, Info, Clock, WifiOff,
+ Gauge, Users, Lock, Sparkles, Gamepad2, Pause, Play, FastForward, RotateCcw, RefreshCw, Info, Clock, WifiOff,
  Camera, Navigation, PersonStanding, MapPin, Keyboard, CircleAlert, Ellipsis, Eye, EyeOff, Zap, Move, ChevronsUp, ChevronsDown,
  ListFilter, Route, MousePointer2, PanelLeftClose, PanelLeftOpen, Sun, Moon, Sunset, CircleCheck, ExternalLink, OctagonAlert, ShieldCheck} from 'lucide'
 import {type Line,type Feed,type Vehicle} from './lines.ts'
@@ -15,7 +15,7 @@ const Armchair=[['path',{d:'M7.2 3.6c.9 0 1.6.7 1.7 1.6l.7 7.3h6.9a1.7 1.7 0 0 1
 // Sliding twin-leaf train doors, shut and drawn apart, in place of a hinged house door.
 const DoorClosed=[['rect',{x:'4',y:'3',width:'16',height:'18',rx:'2'}],['path',{d:'M12 3v18'}],['rect',{x:'6.6',y:'6.2',width:'2.8',height:'6',rx:'1'}],['rect',{x:'14.6',y:'6.2',width:'2.8',height:'6',rx:'1'}]] as typeof Gauge
 const DoorOpen=[['rect',{x:'4',y:'3',width:'16',height:'18',rx:'2'}],['path',{d:'M7.6 3v18'}],['path',{d:'M16.4 3v18'}],['path',{d:'M10.6 9.9l-1.3 2.1 1.3 2.1'}],['path',{d:'M13.4 9.9l1.3 2.1-1.3 2.1'}]] as typeof Gauge
-const icons={OctagonAlert,ShieldCheck,TrainFront,TrainFrontTunnel,TramFront,MapIcon,Activity,Volume2,VolumeOff,Fullscreen,Minimize,
+const icons={Lock,Sparkles,OctagonAlert,ShieldCheck,TrainFront,TrainFrontTunnel,TramFront,MapIcon,Activity,Volume2,VolumeOff,Fullscreen,Minimize,
  Settings2, Settings,CircleHelp,Compass,Layers,LocateFixed,Scan,Maximize,Plus,Minus,ChevronDown,ChevronUp,ArrowUpDown,
  ChevronRight,ChevronLeft,Search,X,List,Check,CheckCheck,ArrowRight,ArrowLeft,Radio,RadioTower,Circle,
  Gauge,Armchair,Users,Gamepad2,Pause,Play,FastForward,RotateCcw,RefreshCw,Info,Clock,WifiOff,DoorOpen,DoorClosed,
