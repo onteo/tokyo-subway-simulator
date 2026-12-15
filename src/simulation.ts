@@ -50,7 +50,8 @@ export class Simulation {
     const stations=course.stations
     const train=plan.train
     const start=course.travelIndex(plan.start)
-    const last=course.travelIndex(destIndex(plan))
+    // A trial ride stops early; signs and announcements still show where the line goes.
+    const last=course.travelIndex(plan.last??destIndex(plan))
     this.final=stations[last>start?last:stations.length-1]
     if(start>=this.final.index) throw new RangeError('Choose the other direction at the terminal')
     const indices=train?.stopIndices??[]

@@ -203,10 +203,11 @@ export function premiumDialog(reason:'line'|'menu',owned:boolean,price?:string,c
   const lead=owned?tr('プレミアムは有効です。ありがとうございます。','Premium is active. Thank you.','Premium etkin. Teşekkürler.'):
     reason==='line'?tr('この路線はプレミアムで走れます。','This line is part of Premium.','Bu hat Premium\'a dahil.'):
     tr('一度の購入で、イスタンブールと東京を好きなだけ。','One purchase for unlimited rides in İstanbul and Tokyo.','İstanbul ve Tokyo\'da tek satın almayla sınırsız sür.')
+  const legal=`<nav class="legal"><a target="_blank" rel="noreferrer" href="https://onteo.github.io/tokyo-subway-simulator/privacy.html">${tr('プライバシーポリシー','Privacy Policy','Gizlilik Politikası')}</a><span>·</span><a target="_blank" rel="noreferrer" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">${tr('利用規約','Terms of Use','Kullanım Koşulları')}</a></nav>`
   const foot=owned?'':canBuy?`<footer><button data-do="buy">${tr('プレミアムを購入','Get Premium','Premium\'u aç')}${price?' <span>· '+escape(price)+'</span>':''}</button>
       <small>${tr('一度きりのお支払い · 定期購読なし','One-time payment · No subscription','Tek seferlik ödeme · Abonelik yok')}</small>
-      <button data-do="restore">${tr('購入を復元','Restore purchase','Satın alımı geri yükle')}</button></footer>`:
-    `<footer><small class="where">${tr('プレミアムはiOS・Androidアプリで購入できます。','Premium is sold in the iOS and Android apps.','Premium, iOS ve Android uygulamalarında satılır.')}</small></footer>`
+      <button data-do="restore">${tr('購入を復元','Restore purchase','Satın alımı geri yükle')}</button>${legal}</footer>`:
+    `<footer><small class="where">${tr('プレミアムはiOS・Androidアプリで購入できます。','Premium is sold in the iOS and Android apps.','Premium, iOS ve Android uygulamalarında satılır.')}</small>${legal}</footer>`
   // Set from here so the address resolves against the page, not the stylesheet.
   const photo={night:'istanbul.webp',retro:'tokyo.svg',neon:'tunnel.svg'}[theme]
   modal('MetroShift',`<div id="ms" class="${theme}" style="--photo:url('${new URL('./premium/'+photo,document.baseURI).href}')">

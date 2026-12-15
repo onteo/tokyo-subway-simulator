@@ -303,7 +303,7 @@ button.brand{color:inherit;text-align:left;border-radius:10px}
 #ms.neon{--bg:#090817;--accent:#ccff39;--muted:#bdbad4;--photo:none}
 #ms *{box-sizing:border-box}
 #ms button{background:none;border:none;color:inherit;cursor:pointer;font:inherit;min-height:44px}
-#ms .scene{height:clamp(154px,calc(100dvh - 498px - env(safe-area-inset-bottom)),44dvh);position:relative;overflow:hidden;background:linear-gradient(var(--bg),transparent 31%,transparent 66%,var(--bg)),var(--photo) center/cover}
+#ms .scene{height:clamp(154px,calc(100dvh - 528px - env(safe-area-inset-bottom)),44dvh);position:relative;overflow:hidden;background:linear-gradient(var(--bg),transparent 31%,transparent 66%,var(--bg)),var(--photo) center/cover}
 #ms img{position:absolute;bottom:4%;height:68%;filter:drop-shadow(0 12px 8px #0009)}
 #ms .ist{left:16%}#ms .jp{display:none;right:14%}
 #ms.retro .ist{display:none}#ms.retro .jp,#ms.neon .jp{display:block}
@@ -324,5 +324,25 @@ button.brand{color:inherit;text-align:left;border-radius:10px}
 #ms [data-do=buy]{width:100%;background:var(--accent);color:var(--ink);border-radius:16px;font-size:18px;font-weight:750;height:56px;margin:20px 0 9px}
 #ms [data-do=restore]{font-weight:550;font-size:14px;margin-top:3px}
 @media(max-height:760px),(max-width:370px){
-#ms :is(th,td){height:40px;font-size:13px}#ms p{margin:4px 0 10px;font-size:12px}#ms [data-do=buy]{margin:10px 0 4px;height:47px;font-size:16px}#ms .scene{height:clamp(145px,calc(100dvh - 424px - env(safe-area-inset-bottom)),43dvh)}#ms h1{font-size:31px}#ms.neon img{max-width:33dvh}}
+#ms :is(th,td){height:40px;font-size:13px}#ms p{margin:4px 0 10px;font-size:12px}#ms [data-do=buy]{margin:10px 0 4px;height:47px;font-size:16px}#ms .scene{height:clamp(145px,calc(100dvh - 452px - env(safe-area-inset-bottom)),43dvh)}#ms h1{font-size:31px}#ms.neon img{max-width:33dvh}}
 @media(orientation:landscape) and (min-width:600px){#ms:not([hidden]){display:grid;grid-template-columns:46% 54%;align-items:center}#ms .scene{height:100dvh;position:sticky;top:0;align-self:start}#ms img{height:auto;width:88%;bottom:20%}#ms section{width:100%;padding-top:12px}}
+
+/* Premium offer: it rises from the bottom, the close button stands out and a light circles the purchase button. */
+#modal[data-kind=premium][open]{animation:ms-rise .46s cubic-bezier(.2,.85,.25,1)}
+#modal[data-kind=premium]::backdrop{animation:ms-fade .3s ease-out}
+@keyframes ms-rise{from{transform:translateY(100%)}}
+@keyframes ms-fade{from{opacity:0}}
+#modal[data-kind=premium] .dialog-head .ib{background:#000000b8;border:1.5px solid #ffffff59;box-shadow:0 2px 12px #0008}
+#modal[data-kind=premium] .dialog-head .ib .ico{width:22px;height:22px;stroke-width:2.6}
+#modal[data-kind=premium][data-theme=retro] .dialog-head .ib{background:#161f29;border-color:#161f29;color:#fff}
+@property --ms-turn{syntax:'<angle>';inherits:false;initial-value:0deg}
+#ms [data-do=buy]{position:relative;isolation:isolate;overflow:visible}
+#ms [data-do=buy]::before{content:"";position:absolute;inset:-4px;border-radius:20px;padding:3px;z-index:-1;
+  background:conic-gradient(from var(--ms-turn),transparent 0 62%,#fff 78%,var(--accent) 88%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:ms-turn 2.6s linear infinite}
+#ms [data-do=buy]::after{content:"";position:absolute;inset:-4px;border-radius:20px;z-index:-2;box-shadow:0 0 22px color-mix(in srgb,var(--accent) 55%,transparent);animation:ms-glow 2.6s ease-in-out infinite}
+@keyframes ms-turn{to{--ms-turn:360deg}}
+@keyframes ms-glow{50%{opacity:.35}}
+#ms .legal{display:flex;justify-content:center;gap:8px;margin:6px 0 10px;font-size:12px;color:var(--muted)}
+#ms .legal a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}

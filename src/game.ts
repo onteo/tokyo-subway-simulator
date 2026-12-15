@@ -123,6 +123,10 @@ export class Game {
     const signal=this.abort.signal
     const resize=()=>{this.world.resize();if(this.stage!=='loading')this.world.render()}
     window.addEventListener('resize',resize,{signal})
+    // A phone reports its new size a beat after it turns; follow the canvas itself so the view never stays stretched.
+    const watch=new ResizeObserver(resize);watch.observe($<HTMLCanvasElement>('#view'));signal.addEventListener('abort',()=>watch.disconnect())
+    const settle=()=>{for(const ms of [120,400,900])window.setTimeout(()=>{if(!signal.aborted)resize()},ms)}
+    window.addEventListener('orientationchange',settle,{signal});screen.orientation?.addEventListener('change',settle,{signal})
     window.addEventListener('keyup',e=>this.keys.delete(e.code),{signal})
     window.addEventListener('blur',()=>{this.keys.clear();this.clearRepeat()},{signal})
     window.addEventListener('pointerup',this.clearRepeat,{signal})
