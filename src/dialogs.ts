@@ -1,6 +1,6 @@
 import {istanbul} from './region.ts'
 import {lines,branches,isToei,mainCode,routeName,jp,jst,terminal,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
-import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences,type Icon} from './ui.ts'
+import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences} from './ui.ts'
 import {displayLine,displayCode} from './identity.ts'
 import {tr,local,isEnglish,isTurkish,stationName,place,lineName,operatorName,modelName,serviceType,statusMessage} from './i18n.ts'
 
@@ -188,42 +188,34 @@ export function settings(){
     <a class="link-row" target="_blank" rel="noreferrer" href="https://onteo.github.io/tokyo-subway-simulator/privacy.html">${icon("Info",17)}${tr("プライバシーとサポート","Privacy and support","Gizlilik ve destek")}</a>
     <button class="link-row" data-do="credits">${icon('Info',17)}${tr('データ出典・ライセンス','Data sources and licenses')}</button>`,'settings')
 }
-/** What Premium opens, with the store's own price on the button. */
+/** What Premium opens, with the store's own price on the button. The look follows the
+ *  city: İstanbul at night with the M1A train, Tokyo in print colours with the yellow one. */
 export function premiumDialog(reason:'line'|'menu',owned:boolean,price?:string,canBuy=true){
-  const rows:[string,string,string][]=[
-    ['TrainFront',tr('東京の全13路線','All 13 Tokyo lines','Tokyo\'nun 13 hattının tamamı'),tr('無料版は青山線と赤坂線','Free: Aoyama and Akasaka lines','Ücretsiz: Aoyama ve Akasaka hatları')],
-    ['Route',tr('イスタンブールM1A全線','The whole M1A in İstanbul','İstanbul M1A hattının tamamı'),tr('無料版は1回の乗車で3駅まで','Free: three stops a ride','Ücretsiz: sürüş başına üç durak')],
-    ['Moon',tr('夜と雨のモード','Night and rain mode','Gece ve yağmur modu'),tr('近日追加','Coming soon','Yakında')],
-    ['Sparkles',tr('特別な車両','Special trains','Özel trenler'),tr('近日追加','Coming soon','Yakında')],
+  const forced=new URLSearchParams(location.search).get('pw')
+  const theme=forced==='night'||forced==='retro'||forced==='neon'?forced:istanbul?'night':'retro'
+  const soon=tr('近日追加','Coming soon','Yakında')
+  const rows:[string,string,string,string][]=[
+    ['Tokyo','',tr('2路線','2 lines','2 hat'),tr('13路線','13 lines','13 hat')],
+    ['İstanbul M1A',tr('1回の乗車につき','Each ride','Her sürüşte'),tr('3駅','3 stops','3 durak'),tr('全線','Whole line','Tüm hat')],
+    [tr('夜と雨','Night and rain','Gece ve yağmur'),'','—',soon],
+    [tr('特別な車両','Special trains','Özel trenler'),'','—',soon],
   ]
   const lead=owned?tr('プレミアムは有効です。ありがとうございます。','Premium is active. Thank you.','Premium etkin. Teşekkürler.'):
-    reason==='line'?tr('この路線はプレミアムで走れます。','This line is part of Premium.','Bu hat Premium\'a dahil.'):tr('一度の購入で、すべての路線を。','One purchase, every line.','Tek satın alma, bütün hatlar.')
-  // Candidate layouts while one is chosen: ?pw=hero or ?pw=compare; the list is the default.
-  const style=new URLSearchParams(location.search).get('pw')
-  const action=owned?'':canBuy?`<button class="btn amber" data-do="buy">${icon('Sparkles',18)}${tr('プレミアムを購入','Get Premium','Premium\'u aç')}${price?' · '+escape(price):''}</button>
-      <button class="link-row centre" data-do="restore">${tr('購入を復元','Restore purchase','Satın alımı geri yükle')}</button>
-      <p class="note">${tr('一度きりの購入です。定期購読ではありません。','A one-time purchase, not a subscription.','Tek seferlik satın alma; abonelik değil.')}</p>`:
-      `<p class="note">${tr('プレミアムはiOS・Androidアプリで購入できます。','Premium is sold in the iOS and Android apps.','Premium, iOS ve Android uygulamalarında satılır.')}</p>`
-  if(style==='hero'){
-    modal('MetroShift Premium',`<div class="premium hero"><div class="premium-art"><img src="./mark.png" alt=""></div>
-      <h3>${tr('すべての路線を、ひとつの購入で','Every line, one purchase','Bütün hatlar, tek satın alma')}</h3><p class="premium-lead">${lead}</p>
-      <div class="premium-chips">${rows.map(([ico,name])=>`<span>${icon(ico as Icon,15)}${name}</span>`).join('')}</div>${action}</div>`,'premium');return
-  }
-  if(style==='compare'){
-    const table:[string,string,string][]=[
-      [tr('東京の路線','Tokyo lines','Tokyo hatları'),'2','13'],
-      [tr('イスタンブールM1A','İstanbul M1A','İstanbul M1A'),tr('3駅','3 stops','3 durak'),tr('全線','Whole line','Tüm hat')],
-      [tr('夜と雨のモード','Night and rain mode','Gece ve yağmur modu'),'—',tr('近日','Soon','Yakında')],
-      [tr('特別な車両','Special trains','Özel trenler'),'—',tr('近日','Soon','Yakında')]]
-    modal('MetroShift Premium',`<div class="premium compare"><p class="premium-lead">${lead}</p>
-      <div class="premium-table"><div class="head"><span></span><b>${tr('無料','Free','Ücretsiz')}</b><b class="gold">Premium</b></div>
-      ${table.map(([n,f,pr])=>`<div><span>${n}</span><i>${f}</i><i class="gold">${pr}</i></div>`).join('')}</div>${action}</div>`,'premium');return
-  }
-  modal('MetroShift Premium',`<div class="premium">
-    <p class="premium-lead">${lead}</p>
-    <ul>${rows.map(([ico,name,note])=>`<li>${icon(ico as Icon,19)}<div><b>${name}</b><small>${note}</small></div>${icon('Check',17,2.4)}</li>`).join('')}</ul>
-    ${action}
-  </div>`,'premium')
+    reason==='line'?tr('この路線はプレミアムで走れます。','This line is part of Premium.','Bu hat Premium\'a dahil.'):
+    tr('一度の購入で、イスタンブールと東京を好きなだけ。','One purchase for unlimited rides in İstanbul and Tokyo.','İstanbul ve Tokyo\'da tek satın almayla sınırsız sür.')
+  const foot=owned?'':canBuy?`<footer><button data-do="buy">${tr('プレミアムを購入','Get Premium','Premium\'u aç')}${price?' <span>· '+escape(price)+'</span>':''}</button>
+      <small>${tr('一度きりのお支払い · 定期購読なし','One-time payment · No subscription','Tek seferlik ödeme · Abonelik yok')}</small>
+      <button data-do="restore">${tr('購入を復元','Restore purchase','Satın alımı geri yükle')}</button></footer>`:
+    `<footer><small class="where">${tr('プレミアムはiOS・Androidアプリで購入できます。','Premium is sold in the iOS and Android apps.','Premium, iOS ve Android uygulamalarında satılır.')}</small></footer>`
+  // Set from here so the address resolves against the page, not the stylesheet.
+  const photo={night:'istanbul.webp',retro:'tokyo.svg',neon:'tunnel.svg'}[theme]
+  modal('MetroShift',`<div id="ms" class="${theme}" style="--photo:url('${new URL('./premium/'+photo,document.baseURI).href}')">
+    <div class="scene"><img class="ist" src="./premium/m1a.png" alt="İstanbul M1A"><img class="jp" src="./premium/tokyo.png" alt="Tokyo"></div>
+    <section><h1>${owned?'Premium':tr('すべての路線を開放','Unlock every line','Tüm hatları aç')}</h1><p>${lead}</p>
+    <table aria-label="${tr('無料とプレミアムの比較','Free and Premium compared','Ücretsiz ve Premium karşılaştırması')}"><thead><tr><th>${tr('内容','Features','Özellikler')}</th><th>${tr('無料','Free','Ücretsiz')}</th><th>Premium</th></tr></thead>
+    <tbody>${rows.map(([name,note,free,full])=>`<tr><th>${name}${note?'<small>'+note+'</small>':''}</th><td>${free}</td><td>${full}</td></tr>`).join('')}</tbody></table>
+    ${foot}</section></div>`,'premium')
+  d('#modal').dataset.theme=theme
 }
 export function help(){
   if(istanbul)return modal(local('How to play'),isTurkish()?
