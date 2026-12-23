@@ -232,6 +232,7 @@ export class Hud {
     const ideal=Math.round(sim.reference)
     const brake=sim.phase==='driving'&&v>ideal+2&&!sim.driverAssist
     // Time to brake for the stop: the braking distance plus a couple of seconds' travel reaches the marker.
+    // The stop comes first: when it is time to brake for the platform, that prompt outranks the speed limit.
     const slow=sim.phase==='driving'&&sim.overLimit
     // Aim for a comfortable half-service stop, so the prompt comes with room to spare.
     const full=sim.course.line.brake/3.6,need=sim.speed*sim.speed/(2*Math.max(d,1)),now=full*Math.max(0,-sim.notch)/8
@@ -244,8 +245,8 @@ export class Hud {
       sim.phase==='closing'?tr('ドアが閉まります','Doors closing'):sim.phase==='closed'?tr('力行で発車','Apply power to depart'):
       sim.phase==='stopped'?tr('ドアを開けましょう','Open the doors'):
       sim.phase==='driving'&&sim.speed<.035&&d<20?tr('停止位置まで '+d.toFixed(1)+' m',Math.abs(d).toFixed(1)+(d<0?' m past the stop marker':' m to the stop marker'),Math.abs(d).toFixed(1)+(d<0?' m durma işaretini geçti':' m durma işaretine')):
-      slow&&!auto?tr('速度超過　制限 '+limit+' km/h','Slow down · limit '+limit+' km/h','Hızı düşür · sınır '+limit+' km/sa'):
       stop&&!auto?tr('ブレーキ　駅まで '+Math.round(d)+' m','Brake now · '+Math.round(d)+' m to the stop','Fren yap · durağa '+Math.round(d)+' m'):
+      slow&&!auto?tr('速度超過　制限 '+limit+' km/h','Slow down · limit '+limit+' km/h','Hızı düşür · sınır '+limit+' km/sa'):
       more&&!auto?tr('ブレーキを強く　駅まで '+Math.round(d)+' m','Brake harder · '+Math.round(d)+' m to the stop','Freni artır · durağa '+Math.round(d)+' m'):
       less&&!auto?tr('ブレーキを緩める　駅まで '+Math.round(d)+' m','Ease the brake · '+Math.round(d)+' m to the stop','Freni azalt · durağa '+Math.round(d)+' m'):
       braking&&!auto?tr('このまま停止　駅まで '+Math.round(d)+' m','Braking is right · '+Math.round(d)+' m to the stop','Fren iyi · durağa '+Math.round(d)+' m'):
