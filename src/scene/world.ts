@@ -17,6 +17,7 @@ import {Highway} from './highway.ts'
 import {Skyline} from './cityscape.ts'
 import {Traffic} from './traffic.ts'
 import {Rivers} from './rivers.ts'
+import {StopLine} from './stopline.ts'
 
 const worldUp=new T.Vector3(0,1,0)
 const len=60
@@ -41,6 +42,7 @@ export class RailWorld {
   private highway?:Highway
   private city:Skyline
   private rivers:Rivers
+  private stopLine=new StopLine()
   traffic?:Traffic
   private snapshot?:{vehicles:Vehicle[],now:number}
   car=0
@@ -101,7 +103,7 @@ export class RailWorld {
     this.lamp.castShadow=true
     this.lamp.shadow.mapSize.set(1024,1024)
     this.lamp.shadow.bias=-.00026;this.lamp.shadow.normalBias=.021;this.lamp.shadow.radius=2.1
-    this.scene.add(this.ambient,this.direct,this.direct.target,this.lamp,this.lamp.target,this.fill,this.fill.target,this.bounce,...this.dots)
+    this.scene.add(this.ambient,this.direct,this.direct.target,this.lamp,this.lamp.target,this.fill,this.fill.target,this.bounce,...this.dots,this.stopLine.mesh)
     this.resize()
     this.attach()
   }
@@ -428,7 +430,7 @@ export class RailWorld {
     const target=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType})
     const camera=new T.CubeCamera(.2,94,target)
     camera.position.set(at.x,at.y+2.22,at.z)
-    const objects=[...this.train.cars,...this.contacts,...(this.traffic?.cars??[])]
+    const objects=[...this.train.cars,...this.contacts,this.stopLine.mesh,...(this.traffic?.cars??[])]
     const flags=objects.map(o=>o.visible)
     objects.forEach(o=>o.visible=false)
     // Zero power, not visibility. Removing a lamp changes the compiled
@@ -457,6 +459,7 @@ export class RailWorld {
     if(prefs.quality==='auto'&&this.resolution.sample(now))this.resize()
     this.advance();this.locate();this.lights()
     this.traffic?.update(this.sim.position,this.sim.elapsed)
+    this.stopLine.update(this.sim,this.eyeDistance,now)
     this.film.render(this.scene,this.camera)
 
   }
@@ -466,7 +469,7 @@ export class RailWorld {
     for(const b of this.track.values())b.dispose()
     for(const b of this.stations.values())b.dispose()
     this.track.clear();this.stations.clear()
-    this.highway?.dispose();this.city.dispose();this.rivers.dispose();this.traffic?.dispose();this.train?.dispose();this.env?.dispose();this.pmrem?.dispose()
+    this.highway?.dispose();this.city.dispose();this.rivers.dispose();this.stopLine.dispose();this.traffic?.dispose();this.train?.dispose();this.env?.dispose();this.pmrem?.dispose()
     this.direct.shadow.dispose();this.lamp.shadow.dispose()
     this.localEnv?.dispose();this.shadowPlane.dispose()
     this.kit.dispose();this.film.dispose();this.renderer.dispose()

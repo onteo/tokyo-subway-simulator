@@ -42,6 +42,7 @@ export class Simulation {
   private manual=true
   private followError=0
   private referenceHold=false
+  private outlook=new Map<number,{at:number|null;time:number}>()
   following=false
   followEnabled=true
   referenceAge=0
@@ -130,6 +131,7 @@ export class Simulation {
   setNotch(n:number){
     if(this.mode==='ride'||(this.phase!=='closed'&&this.phase!=='driving'))return
     this.notch=clamp(Math.round(n),-9,5)
+    this.outlook.clear()
     if(this.notch===-9)this.events('brake')
     if(this.phase==='closed'&&this.notch>0)this.depart()
   }
@@ -156,6 +158,27 @@ export class Simulation {
     this.current=this.target;this.target=this.nextStop()
     this.autoBraking=false;this.overLimit=false
     this.setStage('stopped');this.events('arrival')
+  }
+  /** Where the train comes to rest if the handle stays at this step. A copy runs the
+   *  same integrator ahead, so the grade, the build-up of the brake, brake assist and
+   *  the emergency brake past the marker all count. Null when it would not stop.
+   *  The point stays put while the handle does, so four looks a second are plenty. */
+  forecast(notch=this.notch):number|null{
+    if(this.mode!=='drive'||this.phase!=='driving')return null
+    let seen=this.outlook.get(notch)
+    if(!seen||this.elapsed-seen.time>.25)this.outlook.set(notch,seen={at:this.lookAhead(notch),time:this.elapsed})
+    return seen.at
+  }
+  private lookAhead(notch:number){
+    const marker=this.target.d
+    const ahead:Simulation=Object.assign(Object.create(Simulation.prototype),this,{notch,results:[],events:()=>{}})
+    for(let i=0;i<5000;i++){
+      ahead.integrate(1/30)
+      // Arriving sets the train on the marker; the error keeps the place it reached.
+      if(ahead.phase==='stopped')return marker+ahead.lastError
+      if(!ahead.speed)return ahead.position
+    }
+    return null
   }
   /** Pass fixed or variable dt in seconds. Substeps avoid frame-rate dependent braking. */
   step(dt:number){

@@ -2,7 +2,7 @@ import type {CameraType} from './game.ts'
 import {icon,action,badge,escape,basis,$,all,prefs,operatorLabel,type Icon} from './ui.ts'
 import {displayCode} from './identity.ts'
 import {isEnglish,local,lineName,modelName,stationName,tr} from './i18n.ts'
-import {type Simulation,type Phase,notchLabel} from './simulation.ts'
+import {type Simulation,type Phase,arrivalWindow,notchLabel} from './simulation.ts'
 import {clamp,jst,km} from './lines.ts'
 
 export const views:[CameraType,string,string,Icon][]=[
@@ -239,7 +239,12 @@ export class Hud {
     const stop=sim.phase==='driving'&&d>20&&sim.notch>=0&&sim.speed*sim.speed/(2*full*.55)+sim.speed*2.5>=d
     // Once braking, say whether the present step will stop short, long or about right.
     const braking=sim.phase==='driving'&&d>12&&sim.notch<0&&sim.notch>-9&&sim.speed>1
-    const more=braking&&now<need*.92,less=braking&&now>need*1.6&&d>40
+    // With the stopping line on the track the words follow the same forecast. Ease the brake only
+    // once one step less would stop short of the marker too, or the two prompts would alternate.
+    const line=braking&&prefs.stopLine
+    const past=(at:number|null,room:number)=>at===null||at>sim.target.d+room
+    const more=line?past(sim.forecast(),Math.max(arrivalWindow,d*.06)):braking&&now<need*.92
+    const less=line?!more&&!past(sim.forecast(sim.notch+1),0):braking&&now>need*1.6&&d>40
     const cue=sim.phase==='missed'?tr('停止位置を修正してください','Adjust your stopping position'):
       auto?'':sim.phase==='open'?tr('ドアを閉めて発車準備','Close the doors to depart'):
       sim.phase==='closing'?tr('ドアが閉まります','Doors closing'):sim.phase==='closed'?tr('力行で発車','Apply power to depart'):

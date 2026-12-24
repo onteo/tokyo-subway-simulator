@@ -45,6 +45,9 @@ const words:Record<string,string>={
   'Brake assist in Drive mode':'Sürüşte fren desteği','Data sources and licenses':'Veri kaynakları ve lisanslar',
   'Brake assist slows the train before curves and stations. You still control departures, power and doors.':
     'Fren desteği, virajlardan ve istasyonlardan önce treni yavaşlatır. Kalkış, güç ve kapılar yine sende.',
+  'Stopping line in Drive mode':'Sürüşte duruş çizgisi',
+  'While you brake, a yellow line on the track shows where the front of the train will stop.':
+    'Fren yaparken raylardaki sarı çizgi, trenin önünün duracağı yeri gösterir.',
   // Help
   'Plan a trip':'Yolculuğu planla','Follow a live train':'Canlı bir treni izle','Take a screenshot':'Ekran görüntüsü al','Drag / scroll':'Sürükle / kaydır',
   'About the data':'Veriler hakkında','About the simulator':'Simülatör hakkında','Service information':'Sefer bilgisi',
