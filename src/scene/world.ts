@@ -103,7 +103,7 @@ export class RailWorld {
     this.lamp.castShadow=true
     this.lamp.shadow.mapSize.set(1024,1024)
     this.lamp.shadow.bias=-.00026;this.lamp.shadow.normalBias=.021;this.lamp.shadow.radius=2.1
-    this.scene.add(this.ambient,this.direct,this.direct.target,this.lamp,this.lamp.target,this.fill,this.fill.target,this.bounce,...this.dots,this.stopLine.mesh)
+    this.scene.add(this.ambient,this.direct,this.direct.target,this.lamp,this.lamp.target,this.fill,this.fill.target,this.bounce,...this.dots,this.stopLine.mesh,this.stopLine.goal)
     this.resize()
     this.attach()
   }
@@ -430,7 +430,7 @@ export class RailWorld {
     const target=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType})
     const camera=new T.CubeCamera(.2,94,target)
     camera.position.set(at.x,at.y+2.22,at.z)
-    const objects=[...this.train.cars,...this.contacts,this.stopLine.mesh,...(this.traffic?.cars??[])]
+    const objects=[...this.train.cars,...this.contacts,this.stopLine.mesh,this.stopLine.goal,...(this.traffic?.cars??[])]
     const flags=objects.map(o=>o.visible)
     objects.forEach(o=>o.visible=false)
     // Zero power, not visibility. Removing a lamp changes the compiled

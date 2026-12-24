@@ -42,9 +42,9 @@ const words:Record<string,string>={
   // Settings
   'Volume':'Ses düzeyi','Sound':'Ses','Graphics':'Grafik','Auto':'Otomatik','High':'Yüksek','Low':'Düşük','Outdoor lighting':'Dış ışık',
   'Tokyo time':'Tokyo saati','İstanbul time':'İstanbul saati','Day':'Gündüz','Dusk':'Akşam','Night':'Gece','Camera shake':'Kamera sarsıntısı',
-  'Brake assist in Drive mode':'Sürüşte fren desteği','Data sources and licenses':'Veri kaynakları ve lisanslar',
+  'Brake assist in Drive mode':'Sürüşte fren yardımı','Data sources and licenses':'Veri kaynakları ve lisanslar',
   'Brake assist slows the train before curves and stations. You still control departures, power and doors.':
-    'Fren desteği, virajlardan ve istasyonlardan önce treni yavaşlatır. Kalkış, güç ve kapılar yine sende.',
+    'Fren yardımı, virajlardan ve istasyonlardan önce treni yavaşlatır. Kalkış, güç ve kapılar yine sende.',
   'Stopping line in Drive mode':'Sürüşte duruş çizgisi',
   'While you brake, a yellow line on the track shows where the front of the train will stop.':
     'Fren yaparken raylardaki sarı çizgi, trenin önünün duracağı yeri gösterir.',
@@ -63,7 +63,7 @@ const words:Record<string,string>={
   'Close the doors and wait for the cab display to read “Closed”. Apply power, then coast when you reach the target speed. Slow down as the target speed drops. Look for the black STOP sign with a colored stripe. The distance beside the station name counts down to your stopping point. Stop within 1.25 m of it, then open the doors.':
     'Kapıları kapat ve kabin ekranında “Kapalı” yazmasını bekle. Güç ver, hedef hıza ulaşınca boşa al. Hedef hız düştükçe yavaşla. Renkli şeritli siyah DUR levhasını ara. İstasyon adının yanındaki mesafe, durma noktasına kadar geri sayar. 1,25 m içinde dur, sonra kapıları aç.',
   'While you learn to drive, try Brake assist in Settings. If you overshoot the marker, choose Adjust stop.':
-    'Sürmeyi öğrenirken Ayarlar’dan Fren desteğini dene. İşareti geçersen Duruşu düzelt’i seç.',
+    'Sürmeyi öğrenirken Ayarlar’dan Fren yardımını dene. İşareti geçersen Duruşu düzelt’i seç.',
   'This independent simulator has no affiliation with any railway operator. It uses fictional operators, line names and symbols. Station names and routes follow Tokyo’s subway network. These credits use the official names of data providers and sources.':
     'Bu bağımsız simülatörün hiçbir demiryolu işletmesiyle bağlantısı yoktur. Kurgusal işletme, hat adı ve simgeler kullanır. İstasyon adları ve güzergâhlar Tokyo metro ağını izler. Bu künyede veri sağlayıcıların ve kaynakların resmî adları kullanılır.',
   'The simulation uses mapped track lengths for each direction. Route information uses official distances. Station interiors, platforms, trains and sounds are original recreations based on public sources. Through trains run as far as the subway boundary. Cars are numbered from the front in the direction of travel.':
@@ -85,7 +85,7 @@ const words:Record<string,string>={
   'Next car':'Sonraki vagon','Sit':'Otur','Stand':'Ayağa kalk','Switch between riding and driving (C)':'Yolcu ve makinist arasında geç (C)',
   'Reduce power or increase braking (↓ / S)':'Gücü azalt veya freni artır (↓ / S)','Brake':'Fren','Coast (N)':'Boşta (N)','Coast':'Boşta',
   'Reduce braking or increase power (↑ / W)':'Freni azalt veya gücü artır (↑ / W)','Power':'Güç','Emergency brake (B)':'İmdat freni (B)',
-  'Emergency':'İmdat','Brake assist':'Fren desteği','Brake assist on':'Fren desteği açık','Brake assist off':'Fren desteği kapalı',
+  'Emergency':'İmdat','Brake assist':'Fren yardımı','Brake assist on':'Fren yardımı açık','Brake assist off':'Fren yardımı kapalı',
   'Toggle live position updates':'Canlı konum güncellemelerini aç/kapat','Riding':'Yolcu','Driving':'Makinist','Adjusted':'Düzeltildi',
   'Last stop':'Son durak','Arriving':'Yaklaşıyor','Arrived':'Varıldı','Next · ':'Sonraki · ','Braking':'Fren','Auto braking':'Otomatik fren',
   'Automatic':'Otomatik','Manual':'Elle',' · right':' · sağ',' · left':' · sol','Adjust your stopping position':'Durma konumunu düzelt',

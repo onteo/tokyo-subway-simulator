@@ -278,3 +278,11 @@
 [data-ctrl=brake] .console .keys-drive [data-act=brake]{background:#d2732e!important;border-color:#f0935a!important;color:#fff!important}
 [data-ctrl=power] .console .keys-drive [data-act=power]{background:#138766!important;border-color:#35b98f!important;color:#fff!important}
 [data-ctrl=brake] .console .keys-drive [data-act=brake] .ico,[data-ctrl=power] .console .keys-drive [data-act=power] .ico{color:#fff!important;stroke:#fff}
+
+/* First-run pointer at brake assist */
+#assist-tip{position:absolute;z-index:8;width:min(250px,calc(100% - 20px));padding:12px 13px 11px;border-radius:13px;background:#10161fF2;border:1px solid #7df7c588;box-shadow:0 12px 34px #000a;color:#eef3f8;pointer-events:auto;animation:tip-in .28s cubic-bezier(.2,.9,.3,1.2)}
+#assist-tip:after{content:"";position:absolute;left:var(--arrow,50%);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:#10161f;border-right:1px solid #7df7c588;border-bottom:1px solid #7df7c588;transform:rotate(45deg)}
+#assist-tip b{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#7df7c5}
+#assist-tip p{margin:5px 0 9px;font-size:12.5px;line-height:1.4;color:#d3dde8}
+#assist-tip button{font-size:12.5px;font-weight:680;height:30px;padding:0 13px;border-radius:8px;background:#1f6f5a;color:#eafff7}
+@keyframes tip-in{from{opacity:0;transform:translateY(8px)}}

@@ -154,6 +154,27 @@ export class Hud {
     $('#hud-operator',this.root).innerHTML=operatorLabel(line.code)
     this.put('next-id',displayCode((sim.stopped?sim.current:sim.target).stop.code))
   }
+  private coached=false
+  /** First time in the cab: point at brake assist, which makes the stops for a new driver. */
+  private coach(){
+    if(this.coached||this.sim.mode!=='drive')return
+    const button=$('#assist')
+    if(!button?.offsetParent)return
+    this.coached=true
+    try{if(localStorage.getItem('ts:tip:assist'))return;localStorage.setItem('ts:tip:assist','1')}catch{return}
+    const tip=document.createElement('div')
+    tip.id='assist-tip';tip.setAttribute('role','status')
+    tip.innerHTML=`<b>${icon('ShieldCheck',17)}${tr('ブレーキ補助','Brake assist','Fren yardımı')}</b><p>${tr('オンにすると、駅やカーブの手前で列車が自動でブレーキをかけます。','Turn it on and the train brakes for stations and curves by itself.','Açarsan tren duraklardan ve virajlardan önce kendiliğinden fren yapar.')}</p><button type="button">${tr('わかった','Got it','Anladım')}</button>`
+    this.root.append(tip)
+    const place=()=>{const r=button.getBoundingClientRect(),h=this.root.getBoundingClientRect(),w=tip.offsetWidth
+      const left=clamp(r.left+r.width/2-w/2,h.left+10,h.right-w-10)
+      tip.style.left=left-h.left+'px';tip.style.top=r.top-h.top-tip.offsetHeight-12+'px'
+      tip.style.setProperty('--arrow',r.left+r.width/2-left+'px')}
+    place();addEventListener('resize',place)
+    const close=()=>{removeEventListener('resize',place);tip.remove()}
+    tip.querySelector('button')!.addEventListener('click',close);button.addEventListener('click',close,{once:true})
+    setTimeout(close,14000)
+  }
   private put(id:string,value:string){
     let el=this.text.get(id);if(!el){el=$('#'+id,this.root);this.text.set(id,el)}
     if(el.textContent!==value)el.textContent=value
@@ -197,6 +218,7 @@ export class Hud {
   update(rate:number){
     const sim=this.sim
     if(this.hidden)return
+    this.coach()
     const d=sim.remaining,v=sim.velocity,limit=sim.lineSpeed
     const stopped=sim.stopped
     const auto=sim.mode==='ride'

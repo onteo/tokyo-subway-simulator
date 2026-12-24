@@ -184,7 +184,7 @@ export function settings(){
     <h3>${tr('手動運転のブレーキ補助','Brake assist in Drive mode')}</h3>${pills('assist',toggle)}
     <p class="note">${tr('補助を有効にすると、カーブや駅の手前で自動的に減速します。発車・力行・ドアは手動です。','Brake assist slows the train before curves and stations. You still control departures, power and doors.')}</p>
     <h3>${tr('手動運転の停止予測線','Stopping line in Drive mode')}</h3>${pills('stopLine',toggle)}
-    <p class="note">${tr('ブレーキ中、今の強さのまま停車したときの先頭位置を、線路上の黄色い線で示します。','While you brake, a yellow line on the track shows where the front of the train will stop.')}</p>
+    <p class="note">${tr('白い線が停止位置です。ブレーキ中は、今の強さで止まる位置を黄色い線で示し、二つが重なると緑になります。','A white bar marks where to stop. While you brake, a yellow line shows where you will stop, and turns green when the two meet.','Beyaz çizgi duracağın yeri gösterir. Fren yaparken sarı çizgi bu frenle nerede duracağını gösterir; ikisi buluşunca yeşile döner.')}</p>
     <button class="link-row" data-do="premium">${icon('Sparkles',17)}MetroShift Premium</button>
     <button class="link-row" data-do="help">${icon('CircleHelp',17)}${tr('遊び方と操作','How to play')}</button>
     <a class="link-row" target="_blank" rel="noreferrer" href="https://onteo.github.io/tokyo-subway-simulator/privacy.html">${icon("Info",17)}${tr("プライバシーとサポート","Privacy and support","Gizlilik ve destek")}</a>

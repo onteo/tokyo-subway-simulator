@@ -7,7 +7,12 @@ export type EventName='close'|'lock'|'unlock'|'opened'|'depart'|'arrival'|'brake
 export type Result={name:string;error:number;corrected:boolean;time:number;maxSpeed:number;score:number;automatic:boolean}
 export const notchLabel=(n:number)=>n===-9?'非常':n<0?'B'+(-n):n>0?'P'+n:'N'
 export const smooth=(t:number)=>.5-.5*Math.cos(clamp(t,0,1)*Math.PI)
-export const arrivalWindow=1.25
+/** How far past the marker a driver may stop and still have made the stop. */
+export const arrivalWindow=2.5
+/** How far short of it. The platform is longer than the train, so stopping short is forgiven more. */
+export const shortWindow=4
+// The automatic run stops on the marker itself.
+const automaticWindow=1.25
 
 /** All integration is in SI units. Longitudinal position is the middle of the formation. */
 export class Simulation {
@@ -153,7 +158,7 @@ export class Simulation {
     this.lastError=this.position-this.target.d
     this.results.push({name:this.target.stop.name,error:this.lastError,corrected:this.corrected,
       time:this.elapsed-this.legTime,maxSpeed:this.maximum,automatic:!this.manual,
-      score:this.corrected?0:Math.max(0,Math.round(100-35*Math.abs(this.lastError)-Math.min(40,this.sped*2)))})
+      score:this.corrected?0:Math.max(0,Math.round(100-22*Math.abs(this.lastError)-Math.min(40,this.sped*2)))})
     this.speed=0;this.accel=0;this.notch=0;this.position=this.target.d
     this.current=this.target;this.target=this.nextStop()
     this.autoBraking=false;this.overLimit=false
@@ -259,7 +264,7 @@ export class Simulation {
       if(this.speed<=.02||this.remaining<-Math.min(120,this.course.halfTrain+20)){
         this.speed=0;this.accel=0;this.setStage('missed');this.events('miss')
       }
-    }else if((this.speed<.04&&this.remaining<=arrivalWindow)||
+    }else if((this.speed<.04&&this.remaining<=(auto?automaticWindow:shortWindow))||
       ((auto||this.driverAssist)&&this.remaining<.06&&this.remaining>=-.2&&this.speed<.5)){
       this.arrive()
     }
