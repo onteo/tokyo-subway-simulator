@@ -3,7 +3,7 @@ import { getTrainSpec } from './fleet'
 import { CoachMesh, clamp } from './geometry'
 import { makeCoatings } from './coatings'
 import { printing, type StopLabel, type RunLabels } from './printing'
-import { carSpace, roof, sidesAndDoors } from './shell'
+import { carSpace, roof, roundedEnds, sidesAndDoors } from './shell'
 import { passengerSpace } from './interior'
 import { nose } from './nose'
 import { cabPosition, driverCab, masterHandle, masterPosition } from './cab'
@@ -61,7 +61,8 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
     const cab=type!=='coach'
     const g=carSpace(f,cab)
     sidesAndDoors(m,f,g,cab,type==='rear')
-    roof(m,f,g)
+    roof(m,f,g,cab)
+    roundedEnds(m,f,g,cab)
     passengerSpace(m,f,g,cab)
     equipment(m,f,g,cab)
     if(cab){

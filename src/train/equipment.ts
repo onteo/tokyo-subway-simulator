@@ -1,6 +1,7 @@
 import type { TrainSpec } from './fleet'
 import { CoachMesh, alloy, chrome, enamel, flatAt, paint, rubber, sideAt, sides, tint, trim, type Finish, type V } from './geometry'
 import type {CarSpace} from './shell'
+import {outerPlan,slab,sweep} from './ends'
 const frame=0x3d4446
 const dark=0x1d2225
 const steel=0x62696b
@@ -235,16 +236,22 @@ function endGear(m:CoachMesh,f:TrainSpec,g:CarSpace){
     }
   }
 }
-function connector(m:CoachMesh,f:TrainSpec,z:number,sign:number){
+function connector(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,sign:number){
   const b=f.floor,y=b+.96
   m.box(rubber,0x202528,[0,y,z+sign*.139],[1.303,2.04,.284])
   for(let i=0;i<4;i++)m.box(trim,0x353b3e,[0,y,z+sign*(.033+i*.049)],[1.321,2.087,.023])
   m.box(trim,frame,[0,b-.211,z+sign*.18],[.333,.242,.4])
-  for(const d of sides)m.box(rubber,0x1b2225,[d*(f.width/2-.067),b+.733,z+sign*.093],[.069,1.841,.23])
+  for(const d of sides)m.box(rubber,0x1b2225,[d*(g.round?g.half-g.round-.055:f.width/2-.067),b+.733,z+sign*.093],[.069,1.841,.23])
 }
 export function equipment(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const b=f.floor,L=f.length
-  m.box(trim,frame,[0,b-.198,(g.front+g.back)/2],[f.width-.106,.182,g.back-g.front])
+  m.box(trim,frame,[0,b-.198,(g.frontBend+g.backBend)/2],[f.width-.106,.182,g.backBend-g.frontBend])
+  if(g.round)for(const e of cab?[1] as const:sides){
+    const edge=outerPlan(m,g,e,-.053)
+    for(const y of [b-.289,b-.107])slab(m,trim,frame,edge,y)
+    for(const d of sides)sweep(m,trim,frame,edge,d,b-.289,b-.107)
+    m.sheet(trim,frame,flatAt(edge.at(-1)!.z),-edge.at(-1)!.x,b-.289,edge.at(-1)!.x,b-.107)
+  }
   if(m.distant){
     m.box(trim,0x40474b,[0,b-.411,0],[f.width-.419,.372,L-7.5])
     const radius=f.code==='E'?.305:.398
@@ -263,7 +270,10 @@ export function equipment(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   }
   for(const d of sides) {
     bogie(m,f,(L/2-(L<18?2.627:3.036))*d)
-    m.box(trim,dark,[(g.half-.16)*d,b-.221,0],[.19,.143,L-.671])
+    if(g.round){
+      const a=cab?.3355-L/2:g.frontBend
+      m.box(trim,dark,[(g.half-.16)*d,b-.221,(a+g.backBend)/2],[.19,.143,g.backBend-a])
+    }else m.box(trim,dark,[(g.half-.16)*d,b-.221,0],[.19,.143,L-.671])
   }
   const packs=L<18?4:5
   for(let j=0;j<packs;j++){
@@ -283,9 +293,9 @@ export function equipment(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
       }
     }
   }
-  connector(m,f,g.back,1)
+  connector(m,f,g,g.back,1)
   if(cab)endGear(m,f,g)
-  else connector(m,f,g.front,-1)
+  else connector(m,f,g,g.front,-1)
   if(f.wire) {
     const low=f.code==='E',y=f.height
     for(const d of sides){

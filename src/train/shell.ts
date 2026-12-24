@@ -4,6 +4,7 @@ import {
   rubber, sideAt, sides, sticker, tint, trim, window, type Finish, type Surface, type V
 } from './geometry'
 import {placard,screen} from './printing'
+import {cornerRadius,endAt,innerPlan,outerPlan,slab,sweep,wallHalf,type EndSign} from './ends'
 
 export interface CarSpace {
   front:number
@@ -13,6 +14,10 @@ export interface CarSpace {
   ceiling:number
   doorHeight:number
   half:number
+  /** Corner radius in plan, and where the straight side starts to bend. */
+  round:number
+  frontBend:number
+  backBend:number
 }
 export function carSpace(f:TrainSpec,cab:boolean):CarSpace{
   const front=-f.length/2+(cab?.48:.216)
@@ -21,7 +26,9 @@ export function carSpace(f:TrainSpec,cab:boolean):CarSpace{
   const eave=f.height-(f.code==='E'?.218:.251)
   const ceiling=Math.min(f.height-.097,f.floor+2.265)
   const doorHeight=f.code==='E'?1.85:f.code==='G'?1.84:1.87
-  return {front,back,cabBack,eave,ceiling,doorHeight,half:f.width/2}
+  const round=cornerRadius(f)
+  return {front,back,cabBack,eave,ceiling,doorHeight,half:f.width/2,round,
+    frontBend:cab?front:front+round,backBend:back-round}
 }
 export const painted=(f:TrainSpec)=>(f.code==='M1A'||'GMA'.includes(f.code))?paint:alloy
 const gasket=0x182027
@@ -261,7 +268,8 @@ function crewSide(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number){
   }else if(!'IAE'.includes(f.code))stripe(m,f,o,front,cabBack)
 }
 export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,reverse:boolean){
-  const {front,back,cabBack,eave,half}=g
+  const {cabBack,eave,half}=g
+  const front=g.frontBend,back=g.backBend
   const D=f.doorWidth,b=f.floor,finish=painted(f)
   for(const side of sides){
     const o=side*half,i=side*(half-.115)
@@ -343,11 +351,12 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
   }
 }
 
-export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace){
+export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const {eave,half,front,back,ceiling}=g
   const color=f.code==='G'?0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
   const crown=f.height-eave
   const cap=(a:number,z:number):V=>[half*Math.sin(a),eave+crown*Math.pow(Math.max(0,Math.cos(a)),.58),z]
+  if(g.round){roundedRoof(m,f,g,color,cab);return}
   m.patch(painted(f),color,(u,v)=>cap((u-.5)*Math.PI,mix(front,back,v)),m.detailed?32:14,1)
   m.box(lining,0xe7e6e0,[0,ceiling+.016,(front+back)/2],[(half-.24)*2,.038,back-front])
   for(const sign of sides) {
@@ -358,5 +367,84 @@ export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace){
         m.box(trim,0x69686a,[sign*.69,f.height-.014,z],[.771,.017,.032])
       }
     }
+  }
+}
+
+const roofLine=(f:TrainSpec,g:CarSpace)=>(x:number)=>
+  g.eave+(f.height-g.eave)*Math.pow(Math.max(0,1-(x/g.half)**2),.29)
+/** The roof sheet follows the rounded corners below it, and is ribbed as usual. */
+function roundedRoof(m:CoachMesh,f:TrainSpec,g:CarSpace,color:number,cab:boolean){
+  const {eave,half,ceiling,front,back}=g,top=roofLine(f,g)
+  const reach=(e:EndSign,x:number)=>e<0&&cab?front:endAt(g,e,x)
+  // Share every cross-section with the end sheet, so no gap opens at the edge.
+  const corner=outerPlan(m,g,1).map(p=>p.x),flat=corner.at(-1)!
+  const n=m.distant?3:m.detailed?10:6
+  const xs=[...corner.map(x=>-x),...Array.from({length:n-1},(_,i)=>mix(-flat,flat,(i+1)/n)),...corner.reverse()]
+  const normal=(x:number):V=>{
+    const s=1-(x/half)**2
+    if(s<1e-6)return [Math.sign(x),0,0]
+    const slope=(f.height-eave)*.58*x/half**2*Math.pow(s,-.71),k=Math.hypot(1,slope)
+    return [slope/k,1/k,0]
+  }
+  for(let i=1;i<xs.length;i++){
+    const a=xs[i-1],b=xs[i],p=normal(a),q=normal(b)
+    m.quad(painted(f),color,[a,top(a),reach(-1,a)],[a,top(a),reach(1,a)],[b,top(b),reach(1,b)],[b,top(b),reach(-1,b)],undefined,[p,p,q,q])
+  }
+  m.box(lining,0xe7e6e0,[0,ceiling+.016,(g.frontBend+g.backBend)/2],[(half-.24)*2,.038,g.backBend-g.frontBend])
+  // Coving between side wall and ceiling runs out against the curved lining.
+  const cove:[number,number][]=[[half-.116,eave-.006],[half-.193,ceiling-.087],[half-.366,ceiling]]
+  const fine=cove.slice(1).flatMap(([x,y],i)=>[0,.25,.5,.75].map((t):[number,number]=>[mix(cove[i][0],x,t),mix(cove[i][1],y,t)])).concat([cove[2]])
+  const inside=(e:EndSign,x:number)=>{
+    if(e<0&&cab)return front
+    const wall=e>0?back-.027:g.cabBack,bend=e>0?g.backBend:g.frontBend
+    return bend+(wall-bend)*Math.sqrt(Math.max(0,1-(Math.max(0,x-wallHalf(g))/(half-.115-wallHalf(g)))**2))
+  }
+  for(const sign of sides){
+    m.loft(lining,0xd5d5d1,fine.map(([x,y]):V=>[sign*x,y,inside(-1,x)]),fine.map(([x,y]):V=>[sign*x,y,inside(1,x)]))
+    if(m.detailed)for(let z=front+1.21;z<back-.62;z+=1.62)m.box(trim,0x69686a,[sign*.69,f.height-.014,z],[.771,.017,.032])
+  }
+}
+
+/** Coupled ends with rounded corners in plan: painted sheet, colour bands and
+ * rain gutter run round the corner up to the gangway, the lining follows inside. */
+export function roundedEnds(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
+  if(!g.round)return
+  const {eave,half}=g,b=f.floor,foot=b-.225,top=roofLine(f,g)
+  const color=tint(f.body,.76)
+  const gangway=.645,sill=b-.05,head=b+1.99,flat=half-g.round
+  for(const e of cab?[1] as const:sides){
+    const end=e>0?g.back:g.front,wall=e>0?g.back-.027:g.cabBack
+    const skin=outerPlan(m,g,e),over=outerPlan(m,g,e,.003),inside=innerPlan(m,g,e,wall)
+    const face=(out:number)=>(x:number,y:number):V=>[x,y,end+e*out]
+    for(const side of sides){
+      sweep(m,painted(f),f.body,skin,side,foot,eave)
+      sweep(m,painted(f),color,skin,side,eave,top)
+      // Turned like the corner it continues.
+      const [from,to]=e>0?[side*flat,side*gangway]:[side*gangway,side*flat]
+      m.sheet(painted(f),f.body,face(0),from,foot,to,eave)
+      for(const [lo,hi,c] of [...bandProfile(f),[eave-b-.097,eave-b-.031,f.accent] as const]){
+        sweep(m,paint,c,over,side,b+lo,b+hi)
+        m.sheet(paint,c,face(.003),from,b+lo,to,b+hi)
+      }
+      sweep(m,trim,0x737c82,outerPlan(m,g,e,.004),side,b-.2335,b-.2105)
+      // A folded gutter: outer lip and its two narrow returns.
+      const lip=outerPlan(m,g,e,.0115)
+      sweep(m,chrome,0xcad2d4,lip,side,eave-.025,eave-.001)
+      for(const y of [eave-.025,eave-.001])m.loft(chrome,0xcad2d4,
+        skin.map(({x,z}):V=>[side*x,y,z]),lip.map(({x,z}):V=>[side*x,y,z]))
+      sweep(m,lining,0xe7e9e6,inside,side,b,eave-.006,-1)
+      sweep(m,rail,0xb9bfc0,innerPlan(m,g,e,wall,.009),side,b,b+.108,-1)
+    }
+    m.sheet(painted(f),f.body,face(0),-gangway,head,gangway,eave)
+    m.sheet(painted(f),f.body,face(0),-gangway,foot,gangway,sill)
+    m.box(chrome,0xcad2d4,[0,eave-.013,end+e*.005],[flat*2,.024,.013])
+    m.sheet(paint,f.accent,face(.003),-gangway,eave-.097,gangway,eave-.031)
+    // Close the shallow arch between the gutter and the roof sheet.
+    const n=m.distant?3:m.detailed?10:6
+    for(let i=0;i<n;i++){
+      const x=mix(-flat,flat,i/n),v=mix(-flat,flat,(i+1)/n)
+      m.quad(painted(f),color,face(0)(x,eave),face(0)(v,eave),face(0)(v,top(v)),face(0)(x,top(x)))
+    }
+    slab(m,lining,0xe7e6e0,inside,g.ceiling-.003)
   }
 }

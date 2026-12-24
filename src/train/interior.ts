@@ -6,6 +6,7 @@ import {
 } from './geometry'
 import {placard,screen} from './printing'
 import type {CarSpace} from './shell'
+import {innerPlan,slab,wallHalf} from './ends'
 
 const inox=0xe0e3e1
 const dark=0x24282c
@@ -223,7 +224,8 @@ function overhead(m:CoachMesh,f:TrainSpec,g:CarSpace) {
 }
 function endWall(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,cab:boolean,side:number){
   const S=flatAt(z)
-  const b=f.floor,w=g.half-.112,hi=g.ceiling
+  const round=g.round>0&&!cab
+  const b=f.floor,w=round?wallHalf(g):g.half-.112,hi=g.ceiling
   const shade=cab?0xe4e2d9:0xe2e2df
   const y=b+1.317,lo=y-.428,up=y+.428
   m.sheet(lining,shade,S,-w,b,w,lo)
@@ -249,8 +251,8 @@ function endWall(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,cab:boolean,side:nu
     m.sticker(monitor,screen.carLabel,flatAt(z+side*.012),side*.661,b+1.831,side*.214,.097)
     if(!cab){
       for(const s of sides){
-        m.sticker(sticker,placard['ad'+(s>0?4:7)],flatAt(z+side*.01),s*.744,b+1.355,side*.547,.272)
-        m.sticker(sticker,placard.label,flatAt(z+side*.01),s*.744,b+.971,side*.365,.239)
+        m.sticker(sticker,placard['ad'+(s>0?4:7)],flatAt(z+side*.01),s*(round?.642:.744),b+1.355,side*(round?.503:.547),round?.25:.272)
+        m.sticker(sticker,placard.label,flatAt(z+side*.01),s*(round?.642:.744),b+.971,side*.365,.239)
       }
     }
   }
@@ -258,9 +260,13 @@ function endWall(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,cab:boolean,side:nu
 export function passengerSpace(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const {front,back,cabBack,half}=g
   const b=f.floor,w=half-.11
+  // Fixtures along the last side wall stop short of a rounded corner.
+  const seatEnd=g.round?back-.28:back-.17,rodEnd=g.round?back-.3:back-.16
   // Interior deck and threshold strips. Directional vinyl reflections are in coatings.ts.
   const floor=topAt(b)
-  m.sheet(vinyl,f.deck,floor,-w,front,w,back)
+  m.sheet(vinyl,f.deck,floor,-w,g.frontBend,w,g.backBend)
+  const corners=g.round?[innerPlan(m,g,1,back-.027),...cab?[]:[innerPlan(m,g,-1,cabBack)]]:[]
+  for(const plan of corners)slab(m,vinyl,f.deck,plan,b)
   if(m.distant) {
     for(const s of sides){
       for(let i=0;i<f.doors.length-1;i++){
@@ -270,12 +276,14 @@ export function passengerSpace(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
       }
       m.box(light,0xfff7ee,[s*.55,g.ceiling-.045,(back+cabBack)/2],[.14,.034,back-cabBack])
     }
-    m.sheet(lining,ivory,flatAt(back-.028),-w,b,w,g.ceiling)
-    m.sheet(cab?desk:lining,cab?0x383e45:ivory,flatAt(cabBack),-w,b,w,g.ceiling)
+    m.sheet(lining,ivory,flatAt(back-.028),-(g.round?wallHalf(g):w),b,g.round?wallHalf(g):w,g.ceiling)
+    m.sheet(cab?desk:lining,cab?0x383e45:ivory,flatAt(cabBack),-(g.round&&!cab?wallHalf(g):w),b,g.round&&!cab?wallHalf(g):w,g.ceiling)
     return
   }
   for(const s of sides) {
-    m.sheet(vinyl,tint(f.deck,.76),topAt(b+.002),s*.728,front,s*w,back)
+    m.sheet(vinyl,tint(f.deck,.76),topAt(b+.002),s*.728,g.frontBend,s*w,g.backBend)
+    for(const plan of corners)m.fill(vinyl,tint(f.deck,.76),topAt(b+.002),
+      [[s*.728,plan[0].z],...plan.map(({x,z}):UV=>[s*x,z]),[s*.728,plan.at(-1)!.z]])
     m.sheet(rubber,tint(f.deck,.72),topAt(b+.001),s*.51,front,s*.513,back)
     for(const z of f.doors){
       const width=f.doorWidth+.077
@@ -292,10 +300,10 @@ export function passengerSpace(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
       bench(m,f,g,s,a,v)
     }
     const last=f.doors.at(-1)!+f.doorWidth/2+.111
-    if(s>0&&back-.17-last>.37)bench(m,f,g,s,last,back-.17)
+    if(s>0&&seatEnd-last>.37)bench(m,f,g,s,last,seatEnd)
     else {
-      m.rod(rail,inox,[s*(w-.045),b+.824,last],[s*(w-.045),b+.824,back-.16],.014)
-      m.rod(rail,inox,[s*(w-.045),b+.668,last],[s*(w-.045),b+.668,back-.16],.014)
+      m.rod(rail,inox,[s*(w-.045),b+.824,last],[s*(w-.045),b+.824,rodEnd],.014)
+      m.rod(rail,inox,[s*(w-.045),b+.668,last],[s*(w-.045),b+.668,rodEnd],.014)
     }
   }
   overhead(m,f,g)
