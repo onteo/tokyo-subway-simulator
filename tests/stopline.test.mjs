@@ -78,4 +78,4 @@ test('with brake assist on, the forecast is the marker',()=>{
   s.driverAssist=true
   assert.ok(Math.abs(s.forecast()-s.target.d)<.3)
 })
-test('the stopping line stays off until it is switched on in Settings',()=>assert.equal(defaults.stopLine,false))
+test('the stopping line is on unless it is switched off in Settings',()=>assert.equal(defaults.stopGuide,true))

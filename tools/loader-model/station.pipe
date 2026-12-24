@@ -1,0 +1,96 @@
+# Isometric station model for the ride loading screen. Rendered with Bob (github.com/Bndrwe/bob).
+# layer: 0 everything, 1 the still background, 2 the train alone, 3 what stands in front of the train.
+layer = 0
+head = 11
+body = "#d2d4d7"
+band = "#ff8709"
+accent = "#0087d5"
+linec = "#dc263c"
+_far = 40000
+_st = 0 if layer < 2 else _far
+_tr = 0 if layer == 0 or layer == 2 else _far
+_fg = 0 if layer != 2 else _far
+_ya = 1.7
+_yb = -1.9
+
+# ground joints, track beds, rails, sleepers
+joints = box(160,0.05,0.012, at=[(0,i*6+3,0.006) for i in range(-9,10)]) | add(box(0.05,160,0.012, at=[(i*6+3,0,0.006) for i in range(-9,10)])) | move(_st,0,0) | mat("plain", color="#d6d1c6", roughness=0.9)
+beds = box(160,2.5,0.1, at=[(0,_ya,0.05),(0,_yb,0.05)]) | move(_st,0,0) | mat("plain", color="#4a3b34", roughness=0.95)
+rails = box(160,0.09,0.1, at=[(0,y+s,0.14) for y in (_ya,_yb) for s in (-0.72,0.72)]) | move(_st,0,0) | mat("steel", color="#9aa0a6")
+sleepers = box(0.22,2.0,0.05, at=[(i*0.72,y,0.11) for i in range(-60,61) for y in (_ya,_yb)]) | move(_st,0,0) | mat("plain", color="#6b5a4e", roughness=0.95)
+
+# platform with its back and end walls
+platform = box(30,4.2,0.95, at=(0,5.25,0.475)) | move(_st,0,0) | mat("plain", color="#dedad2", roughness=0.8)
+edge = box(30,0.22,0.02, at=(0,3.42,0.955)) | move(_st,0,0) | mat("plain", color="#f2c21a")
+walls = box(30,0.35,3.1, at=(0,7.35,1.55)) | add(box(0.35,4.3,3.1, at=[(-15,5.3,1.55),(15,5.3,1.55)])) | move(_st,0,0) | mat("plain", color="#ece6da", roughness=0.8)
+stripe = box(30,0.37,0.22, at=(0,7.33,2.55)) | move(_st,0,0) | mat("plain", color=linec)
+posters = box(1.5,0.06,1.9, at=[(i*6.2-9.3,7.15,1.95) for i in range(4)]) | move(_st,0,0) | mat("plain", color="#cfc9bb")
+signs = box(2.4,0.08,0.5, at=[(-6.2,7.14,2.05),(6.2,7.14,2.05)]) | move(_st,0,0) | mat("plain", color="#1d2a44")
+signmarks = box(0.5,0.1,0.5, at=[(-7.15,7.13,2.05),(5.25,7.13,2.05)]) | move(_st,0,0) | mat("plain", color=linec)
+_bx = [-11,-3.1,3.1,11]
+benches = box(2.0,0.55,0.12, at=[(x,6.75,1.42) for x in _bx]) | add(box(2.0,0.12,0.55, at=[(x,7.0,1.72) for x in _bx])) | move(_st,0,0) | mat("plain", color="#2f4f8f")
+benchlegs = box(0.1,0.45,0.45, at=[(x+s,6.75,1.18) for x in _bx for s in (-0.8,0.8)]) | move(_st,0,0) | mat("plain", color="#2a2f3a")
+_lx = [-13,-4.6,4.6,13]
+lampposts = cyl(0.07,2.6, at=[(x,6.95,2.25) for x in _lx]) | add(box(0.16,0.9,0.1, at=[(x,6.55,3.5) for x in _lx])) | move(_st,0,0) | mat("plain", color="#4b4f58")
+lamps = box(0.22,0.5,0.08, at=[(x,6.25,3.46) for x in _lx]) | move(_st,0,0) | mat("neon", color="#fff3c4", emissive="#fff3c4", emission=3)
+
+# tunnels: concrete tubes cut off at the ground, with ribs
+_tube = (pipe(3.0,2.7,13, segs=56) | rot(0,90,0) | move(0,0,0.9)) * box(14,8,6, z0=0)
+_rib = (torus(3.02,0.12) | rot(0,90,0) | move(0,0,0.9)) * box(1,8,6, z0=0)
+_tp = [(sx*22.2,y,0) for sx in (-1,1) for y in (_ya,_yb)]
+_rp = [(sx*(16.2+k*3.9),y,0) for sx in (-1,1) for y in (_ya,_yb) for k in range(4)]
+tubes = _tube | move(-22.2,_ya,0) | add(_tube, at=[(-22.2,_yb,0),(22.2,_ya,0),(22.2,_yb,0)]) | move(_st,0,0) | mat("concrete", color="#9d9892")
+ribs = _rib | move(-16.2,_ya,0) | add(_rib, at=[p for p in _rp if p[0] != -16.2 or p[1] != _ya]) | move(_st,0,0) | mat("concrete", color="#8c8780")
+dark = box(12.5,5.0,0.02, at=[(p[0],p[1],0.2) for p in _tp]) | move(_st,0,0) | mat("plain", color="#17191d")
+# the tube the train comes out of, less the far wall seen through its mouth, and the near track's tubes: these cover the train
+_half = _tube - box(14,6,2.9, at=(0,3,1.45))
+front_tube = _half | move(-22.2,_ya,0) | add(_tube, at=[(-22.2,_yb,0),(22.2,_yb,0)]) | add(_rib, at=[(-(16.2+k*3.9),_yb,0) for k in range(4)]) | move(_fg if layer == 3 else _far,0,0) | mat("concrete", color="#9d9892")
+
+_car = box(8.6,2.5,2.7) | fillet(all,0.28)
+
+# station entrance: a roofed building with an open doorway in front, the line's colour on the fascia
+_ev = _st
+pad = box(10.4,9.4,0.14, at=(5.5,-9.3,0.07)) | move(_ev,0,0) | mat("plain", color="#dedad2", roughness=0.8)
+_hall = box(8,6,3.2, at=(5.5,-8.5,1.74)) - box(4.6,3.0,2.6, at=(5.5,-11.5,1.44))
+hall = _hall | move(_ev,0,0) | mat("plain", color="#ece6da", roughness=0.8)
+hallfloor = box(4.6,1.5,0.03, at=(5.5,-10.75,0.155)) | move(_ev,0,0) | mat("plain", color="#b9b4a8")
+hallback = box(4.6,0.05,2.6, at=(5.5,-10.02,1.44)) | move(_ev,0,0) | mat("plain", color="#23272e")
+hallsteps = box(4.0,0.05,0.12, at=[(5.5,-10.06,0.4+k*0.42) for k in range(5)]) | move(_ev,0,0) | mat("plain", color="#5a606a")
+fascia = box(8.5,6.5,0.55, at=(5.5,-8.5,3.6)) | move(_ev,0,0) | mat("plain", color=linec)
+rooftop = box(7.9,5.9,0.12, at=(5.5,-8.5,3.9)) | move(_ev,0,0) | mat("plain", color="#5a5f69")
+roofbox = box(1.6,1.2,0.5, at=(7.6,-7.4,4.2)) | move(_ev,0,0) | mat("plain", color="#b7bcc2")
+gatesign = box(2.3,0.06,0.36, at=(6.0,-11.53,3.07)) | move(_ev,0,0) | mat("plain", color="#f4f1ea")
+gatemark = box(0.42,0.06,0.42, at=(4.4,-11.53,3.07)) | move(_ev,0,0) | mat("plain", color=linec)
+windows = box(0.06,1.5,1.0, at=[(9.52,-9.9,1.9),(9.52,-7.5,1.9)]) | add(box(0.9,0.06,1.0, at=[(2.3,-11.52,1.9),(8.7,-11.52,1.9)])) | move(_ev,0,0) | mat("plain", color="#1a2233", roughness=0.2)
+
+# little people: on the platform, and coming in through the gate
+_coats = ["#c94f3d","#2f4f8f","#e0b23c","#3c7a5a","#7a4a86","#d9d4c8","#33363d","#c8793a"]
+_pp = [(rand(i,3)*27-13.5, 4.0+rand(i,9)*2.0, 0.95) for i in range(18)]
+_ep = [(5.2,-13.6,0.14),(6.3,-12.9,0.14),(4.4,-12.6,0.14),(7.4,-13.5,0.14),(5.0,-11.6,0.14),(6.0,-11.2,0.14),(8.6,-15.0,0),(3.0,-14.8,0),(10.4,-12.8,0.14),(6.8,-15.6,0)]
+_all = _pp + _ep
+people0 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==0]) | move(_st,0,0) | mat("plain", color=_coats[0])
+people1 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==1]) | move(_st,0,0) | mat("plain", color=_coats[1])
+people2 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==2]) | move(_st,0,0) | mat("plain", color=_coats[2])
+people3 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==3]) | move(_st,0,0) | mat("plain", color=_coats[3])
+heads = sphere(0.15, at=[(p[0],p[1],p[2]+0.78) for p in _all]) | move(_st,0,0) | mat("plain", color="#e3b999")
+
+# the train: four cars in the line's livery, its front at x = head
+_x0 = head - 4.3
+_dx = [-2.6,0,2.6]
+t_body = _car | add(box(1.15,2.57,2.05, at=[(d,0,-0.12) for d in _dx])) | move(_x0,_ya,1.72) | array(4,(-8.95,0,0)) | move(_tr,0,0) | mat("plastic", color=body, roughness=0.45)
+t_band = box(8.62,2.53,0.46) | move(_x0,_ya,1.2) | array(4,(-8.95,0,0)) | move(_tr,0,0) | mat("plastic", color=band)
+t_accent = box(8.62,2.535,0.2) | move(_x0,_ya,0.82) | array(4,(-8.95,0,0)) | move(_tr,0,0) | mat("plastic", color=accent)
+t_glass = box(8.1,2.54,0.85) | add(box(0.9,2.6,0.8, at=[(d,0,0) for d in _dx])) | move(_x0,_ya,2.17) | array(4,(-8.95,0,0)) | add(box(0.06,2.0,1.0, at=(head+0.01+_tr*0,_ya,2.12))) | move(_tr,0,0) | mat("plain", color="#1a2233", roughness=0.15)
+t_seams = box(0.05,2.59,2.0, at=[(d,0,0) for d in _dx]) | move(_x0,_ya,1.6) | array(4,(-8.95,0,0)) | move(_tr,0,0) | mat("plain", color="#2a3140")
+t_roof = box(8.3,1.8,0.25) | move(_x0,_ya,3.14) | array(4,(-8.95,0,0)) | move(_tr,0,0) | mat("plain", color="#b7bcc2")
+t_under = box(7.8,2.0,0.5) | move(_x0,_ya,0.42) | array(4,(-8.95,0,0)) | move(_tr,0,0) | mat("plain", color="#2a2f38")
+t_sign = box(0.07,1.6,0.3, at=(head+0.02,_ya,2.78)) | move(_tr,0,0) | mat("plain", color="#0b0d10")
+t_lights = box(0.08,0.3,0.2, at=[(head+0.02,_ya-0.8,1.17),(head+0.02,_ya+0.8,1.17)]) | move(_tr,0,0) | mat("neon", color="#fff3c4", emissive="#fff3c4", emission=6)
+
+ground(color="#efebe3", roughness=0.9)
+world(color="#ffffff", strength=0.6)
+sun((-0.3,0.6,-0.75), strength=2.1)
+# a very long lens from far away: as good as parallel, so the train slides across the picture in a straight line
+_look = (1.5,-1.0,1.2)
+camera((_look[0]+1026,_look[1]-1026,_look[2]+842), _look, fov=1.2, aperture=0)
+render(size=(1600,1600), spp=64, round=0.03, tonemap="none", transparent=(layer >= 2), studio=false)

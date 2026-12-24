@@ -6,19 +6,17 @@ import {displayCode,displayText} from './identity.ts'
 import {isoScene} from './isotrain.ts'
 import './loader.css'
 
-/** Four loading screens for a ride, shown in turn at random: the line's own train
- *  running in to your station, the departure board, the train photo, and the line diagram. */
-const kinds=['rail','board','photo','route'] as const
+/** The ride loading screen is a small model of a station: the line's own train runs out of
+ *  the tunnel as the ride loads and stands at the platform when it is ready. The older screens
+ *  (drawn train, departure board, train photo, line diagram) remain behind ?loader=. */
+const kinds=['model','rail','board','photo','route'] as const
 type Kind=typeof kinds[number]
-let last=-1,done=0
+let done=0
 
 export function showLoader(plan:Journey,photo:string){
   const forced=new URLSearchParams(location.search).get('loader') as Kind|null
-  // The first ride of a visit opens with the train; after that, any screen but the last one shown.
-  let pick=forced&&kinds.includes(forced)?kinds.indexOf(forced):last<0?0:Math.floor(Math.random()*kinds.length)
-  if(!forced&&pick===last)pick=(pick+1+Math.floor(Math.random()*(kinds.length-1)))%kinds.length
-  last=pick;done=0
-  const kind=kinds[pick],{line,start,dir}=plan
+  done=0
+  const kind=forced&&kinds.includes(forced)?forced:'model',{line,start,dir}=plan
   const origin=line.stops[start],dest=line.stops[destIndex(plan)]??line.stops.at(dir>0?-1:0)!
   const name=escape(lineName(line.code)),model=escape(modelName(line))
   const cars=line.train.count+tr('両編成',' cars')
@@ -28,7 +26,14 @@ export function showLoader(plan:Journey,photo:string){
   const cancel=`<button class="ld-cancel" data-do="cancel-load">${tr('キャンセル','Cancel')}</button>`
   const upper=(s:string)=>escape(s.toLocaleUpperCase(document.documentElement.lang))
   let body=''
-  if(kind==='rail'){
+  if(kind==='model'){
+    // A stylesheet would look for the picture beside itself, so the mask is named from the page.
+    const tint=new URL('./loader/tint.webp',document.baseURI).href
+    const art=(name:string,cls:string)=>`<img class="${cls}" src="./loader/${name}.webp" alt="" draggable="false">`
+    body=`<div class="ld-stage"><div class="ld-scene">${art('ground','')}<i class="ld-tint" style="-webkit-mask-image:url(${tint});mask-image:url(${tint})"></i>${art('train-'+line.train.code,'ld-run')}${art('front','')}</div></div>
+      <div class="ld-top">${mark}<small>${name} · ${toward}</small><b>${escape(stationName(origin))}</b><em id="loading-status"></em></div>
+      <div class="ld-low"><div class="ld-foot"><span id="loading-message"></span><b id="loading-percent"></b></div><div class="ld-bar"><i></i></div>${cancel}</div>`
+  }else if(kind==='rail'){
     // The train runs in from two stops back and pulls up where the ride begins.
     const calls=[start-2*dir,start-dir,start].map((i,n)=>{
       const s=line.stops[i]
@@ -109,6 +114,8 @@ function paint(){
   const host=$('#loading')
   if(!$('#loading-percent'))return
   $('#loading-percent').textContent=Math.round(shown*100)+'%'
+  const status=document.getElementById('loading-status')
+  if(status)status.textContent=shown<.995?tr('電車がまいります','Train approaching','Tren geliyor'):tr('到着しました','Train at the platform','Tren peronda')
   host.style.setProperty('--done',shown.toFixed(4))
   all('.ld-blocks i',host).forEach((block,i,list)=>block.classList.toggle('on',i<Math.round(shown*list.length)))
   const ready=tr('完了','Ready','Hazır'),waiting=tr('待機中','Waiting','Bekliyor')

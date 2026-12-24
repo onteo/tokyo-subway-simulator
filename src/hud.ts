@@ -263,7 +263,7 @@ export class Hud {
     const braking=sim.phase==='driving'&&d>12&&sim.notch<0&&sim.notch>-9&&sim.speed>1
     // With the stopping line on the track the words follow the same forecast. Ease the brake only
     // once one step less would stop short of the marker too, or the two prompts would alternate.
-    const line=braking&&prefs.stopLine
+    const line=braking&&prefs.stopGuide
     const past=(at:number|null,room:number)=>at===null||at>sim.target.d+room
     const more=line?past(sim.forecast(),Math.max(arrivalWindow,d*.06)):braking&&now<need*.92
     const less=line?!more&&!past(sim.forecast(sim.notch+1),0):braking&&now>need*1.6&&d>40

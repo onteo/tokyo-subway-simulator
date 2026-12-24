@@ -1,4 +1,4 @@
-/* Ride loading screens: departure board, train photograph and line diagram. */
+/* Ride loading screens. */
 #loading[data-kind]{display:block;backdrop-filter:none;background:#0c1017;transition:opacity .65s ease}
 #loading[data-kind][hidden]{display:none}
 #loading.out{opacity:0;pointer-events:none}
@@ -100,3 +100,33 @@
 .iso-car{transform:translate(calc((var(--done,0)*320 - 190)*.866px),calc((var(--done,0)*320 - 190)*.5px))}
 .iso-name{font:650 15px Inter,system-ui,sans-serif;fill:#f3f6fa}
 .iso-note{font:560 9.5px Inter,system-ui,sans-serif;fill:#a8b2be;letter-spacing:.06em}
+
+/* Station model: the train's run along the track is the progress. Rendered by tools/loader-model. */
+#loading[data-kind=model]{background:#f6f0e6}
+.ld-model{color:#12161d;padding-left:0;padding-right:0;--s:min(152vw,112vh);--pad:calc(26px + env(safe-area-inset-left))}
+.ld-stage{position:absolute;inset:0;overflow:hidden;animation:none}
+.ld-scene{position:absolute;left:50%;top:calc(50% + var(--drop,3vh));width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);
+  -webkit-mask-image:radial-gradient(closest-side,#000 70%,#0000 100%);mask-image:radial-gradient(closest-side,#000 70%,#0000 100%)}
+.ld-scene>*{position:absolute;inset:0;width:100%;height:100%;-webkit-user-select:none;user-select:none;pointer-events:none}
+.ld-tint{background:var(--line);-webkit-mask-size:100% 100%;mask-size:100% 100%}
+/* The train is drawn where it stops; before that it stands 28 m back along the track, inside the tunnel. */
+.ld-scene>.ld-run{left:.875%;top:15.313%;width:76.563%;height:45%;
+  transform:translate(calc((var(--done,0) - 1)*28*.020187*var(--s)),calc((var(--done,0) - 1)*28*.010125*var(--s)))}
+.ld-model .ld-top{position:relative;flex-direction:column;gap:0;text-align:center;padding:1.5vh var(--pad) 0}
+.ld-model .ld-top .badge{--size:40px}
+.ld-model .ld-top small{margin-top:12px;font-size:11px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:#6b7280}
+.ld-model .ld-top b{font-size:clamp(25px,7.4vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:4px}
+.ld-model .ld-top em{font-style:normal;font-size:16px;font-weight:600;margin-top:8px;color:var(--line)}
+.ld-low:before{content:"";position:absolute;inset:-34px 0 -60px;background:linear-gradient(#f6f0e600,#f6f0e6 34px);z-index:-1}
+.ld-low{position:relative;z-index:0;margin-top:auto;padding:0 var(--pad);width:100%;max-width:560px;align-self:center}
+.ld-model .ld-foot{align-items:flex-end;font-size:15px;font-weight:560;color:#4d5562;margin-bottom:10px}
+.ld-model .ld-foot b{color:#12161d;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.ld-bar{height:16px;border-radius:8px;background:#12161d1f;overflow:hidden}
+.ld-bar i{display:block;height:100%;border-radius:8px;background:var(--line);width:calc(var(--done,0)*100%);min-width:16px}
+.ld-model .ld-cancel{display:block;margin:8px auto 0;color:#6b7280}
+/* A phone on its side: the words stand in a column on the left, the model on the right. */
+@media(orientation:landscape) and (max-height:520px){
+  .ld-model{--s:min(74vw,165vh);--drop:0vh}.ld-scene{left:66%}
+  .ld-model .ld-top{align-items:flex-start;text-align:left;width:40%;padding-top:0}.ld-model .ld-top .badge{--size:32px}
+  .ld-low{align-self:flex-start;width:40%}.ld-low:before{display:none}.ld-model .ld-cancel{margin-left:0}
+}
