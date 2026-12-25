@@ -6,7 +6,8 @@ import {planReminders,gaps} from './reminder-plan.ts'
 
 /** Shift reminders in the store apps: local notifications the phone schedules itself,
  *  so nothing leaves the device. See reminder-plan.ts for the texts and the timing. */
-export const remindersAvailable=Capacitor.isNativePlatform()
+/** In the store apps; `?reminders=1` shows the offer and the switch in a browser for testing. */
+export const remindersAvailable=Capacitor.isNativePlatform()||(typeof location!=='undefined'&&new URLSearchParams(location.search).get('reminders')==='1')
 const askedKey='ts:reminders:asked',turnKey='ts:reminders:turn'
 // The module, not the plugin: a Capacitor plugin is a proxy, and a promise that resolves to one never settles.
 const plugin=()=>import('@capacitor/local-notifications')

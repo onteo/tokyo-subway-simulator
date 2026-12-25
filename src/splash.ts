@@ -8,7 +8,7 @@ import './splash.css'
 const kinds=['lines','platform','board'] as const
 type Kind=typeof kinds[number]
 const shortest=2900,fade=600
-const hues=['#ffa51f','#ff4649','#b9c6d2','#16b7ed','#04c796','#deba6b','#ab8cfa','#26d1c8','#c67845','#ff7792','#3793fa','#95d940','#e254a5','#dc263c']
+const hues=['#ffa51f','#ff4649','#b9c6d2','#16b7ed','#04c796','#deba6b','#ab8cfa','#26d1c8','#c67845','#ff7792','#3793fa','#95d940','#e254a5','#0087d5']
 
 function pick():Kind{
   const forced=new URLSearchParams(location.search).get('splash') as Kind|null

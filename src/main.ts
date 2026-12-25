@@ -286,7 +286,7 @@ async function init(){
   function offerReminders(){
     if(!shouldOfferReminders())return
     const text=reminderOffer()
-    modal(text.title,`<p class="note">${text.body}</p><div class="pills"><button data-do="remind-yes" aria-pressed="true">${text.yes}</button><button data-do="dismiss">${text.no}</button></div>`,'reminders')
+    modal(text.title,`<p class="note">${text.body}</p><div class="offer-actions"><button class="btn amber" data-do="remind-yes">${text.yes}</button><button class="btn light" data-do="dismiss">${text.no}</button></div>`,'reminders')
   }
   function preference(k:keyof Preferences,v:string){
     if(k==='reminders'){void reminders(v==='true');return}

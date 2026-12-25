@@ -50,7 +50,7 @@ for(let i=0;i<stops.length;i++){
   add(bez(a.x,b.x,u,r),bez(a.y,b.y,v,s))
  }
 }
-export const line:Line={name:'M1A',en:'Yenikapı – Atatürk Havalimanı',home:0,code:'M1A',operator:'Haliç Kent Metrosu',color:'#dc263c',ink:'#fff',model:'ABB',max:80,brake:3.5,accel:3.2,train:getTrainSpec('M1A'),length:chain,path,stops}
+export const line:Line={name:'M1A',en:'Yenikapı – Atatürk Havalimanı',home:0,code:'M1A',operator:'Haliç Kent Metrosu',color:'#0087d5',ink:'#fff',model:'ABB',max:80,brake:3.5,accel:3.2,train:getTrainSpec('M1A'),length:chain,path,stops}
 function track(dir:Dir):Track{
  const order=stops.map((_,i)=>i)
  if(dir<0)order.reverse()
