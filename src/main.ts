@@ -13,6 +13,7 @@ import {premiumDialog,search,stationDialog,modal,lineList,trainDialog,settings,s
 import {shell,renderChrome} from './shell.ts'
 import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
 import {playMusic,stopMusic} from './announce.ts'
+import {armReminders,enableReminders,disableReminders,shouldOfferReminders,reminderOffer} from './reminders.ts'
 import {lineLocked,fairJourney,refreshPremium,onPremiumChange,buyPremium,restorePremium,premiumPrice,isPremium,gated,type Outcome} from './premium.ts'
 
 // A double tap on a control must not start a text selection (the iOS magnifier).
@@ -274,7 +275,21 @@ async function init(){
   function full(){
     (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast(tr('このブラウザでは全画面にできません','Full screen is unavailable in this browser.')))
   }
+  async function reminders(on:boolean){
+    const text=reminderOffer(),granted=on?await enableReminders():(await disableReminders(),false)
+    all('[data-pref="reminders"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===String(granted))))
+    // A toast would sit behind the open dialog, so the answer goes under the switch when Settings is showing.
+    const note=document.querySelector('#reminder-note')
+    if(on&&note)note.textContent=granted?text.on:text.denied
+    else if(on)toast(granted?text.on:text.denied)
+  }
+  function offerReminders(){
+    if(!shouldOfferReminders())return
+    const text=reminderOffer()
+    modal(text.title,`<p class="note">${text.body}</p><div class="pills"><button data-do="remind-yes" aria-pressed="true">${text.yes}</button><button data-do="dismiss">${text.no}</button></div>`,'reminders')
+  }
   function preference(k:keyof Preferences,v:string){
+    if(k==='reminders'){void reminders(v==='true');return}
     Object.assign(prefs,{[k]:v==='true'?true:v==='false'?false:v})
     all('[data-pref="'+k+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===v)))
     savePrefs();tools();active?.applySettings()
@@ -293,17 +308,21 @@ async function init(){
   }
   onPremiumChange(()=>renderCard())
   void refreshPremium()
+  void armReminders()
   function back(){
+    const played=!!active
     request++;hideLoader(true);stopMusic(.3)
     active?.dispose();active=undefined
     $('#game').hidden=true;$('#hub').hidden=false
     map.player=undefined;$('#continue').hidden=true
     map.setVisible(true);close();tools()
+    // The first ride is over: the one moment we offer shift reminders.
+    if(played)offerReminders()
   }
   function chart(line:Line,d:number,dir:Dir){
     $('#game').hidden=true;$('#hub').hidden=false;$('#continue').hidden=false
     map.setVisible(true);map.showPlayer(line,d,dir)
-    tools()
+    tools();offerReminders()
   }
   function continueGame(){
     if(!active?.onMap||!map.player)return
@@ -363,6 +382,7 @@ async function init(){
     const {line,start,dir}=journey
     switch(k){
       case 'dismiss':close();break
+      case 'remind-yes':close();void reminders(true);break
       case 'cities':cities();break
       case 'continue':continueGame();break
       case 'map-home':map.solo=false;map.home();break
@@ -455,7 +475,7 @@ async function init(){
   })
   document.addEventListener('fullscreenchange',tools)
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)active?.autoPause()
+    if(document.hidden){active?.autoPause();void armReminders()}
     else if(Date.now()-lastRequest>15000)void poll()
   })
   clock();setInterval(clock,500)

@@ -2,6 +2,7 @@ import {istanbul} from './region.ts'
 import {lines,branches,isToei,mainCode,routeName,jp,jst,terminal,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
 import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences} from './ui.ts'
 import {displayLine,displayCode} from './identity.ts'
+import {remindersAvailable} from './reminders.ts'
 import {tr,local,isEnglish,isTurkish,stationName,place,lineName,operatorName,modelName,serviceType,statusMessage} from './i18n.ts'
 
 const d=$<HTMLDialogElement>
@@ -185,6 +186,8 @@ export function settings(){
     <p class="note">${tr('補助を有効にすると、カーブや駅の手前で自動的に減速します。発車・力行・ドアは手動です。','Brake assist slows the train before curves and stations. You still control departures, power and doors.')}</p>
     <h3>${tr('手動運転の停止予測線','Stopping line in Drive mode')}</h3>${pills('stopGuide',toggle)}
     <p class="note">${tr('白い線が停止位置です。黄色い線は止まる位置で、加速すると先へ進み、ブレーキを強めると手前に来ます。ブレーキ前は、いま中くらいのブレーキをかけた場合の位置です。二つが重なると緑になります。','A white bar marks where to stop. The yellow line shows where the train will stop: it runs ahead as you speed up and comes back as you brake harder. Before you brake, it shows where a medium brake applied now would stop you. It turns green when the two meet.','Beyaz çizgi duracağın yeri gösterir. Sarı çizgi trenin nerede duracağını gösterir: hızlandıkça ileri gider, freni artırdıkça yaklaşır. Frene basmadan önce, şimdi orta kuvvette fren yapsan nerede duracağını gösterir. İkisi buluşunca yeşile döner.')}</p>
+    ${remindersAvailable?`<h3>${tr('乗務のお知らせ','Shift reminders','Vardiya hatırlatması')}</h3>${pills('reminders',toggle)}
+    <p class="note" id="reminder-note">${tr('数日運転していないとき、次の乗務を通知でお知らせします。','A notification tells you your next shift is due when you have not driven for a few days.','Birkaç gün sefere çıkmadığınızda sıradaki vardiyanız bildirimle haber verilir.')}</p>`:''}
     <button class="link-row" data-do="premium">${icon('Sparkles',17)}MetroShift Premium</button>
     <button class="link-row" data-do="help">${icon('CircleHelp',17)}${tr('遊び方と操作','How to play')}</button>
     <a class="link-row" target="_blank" rel="noreferrer" href="https://onteo.github.io/tokyo-subway-simulator/privacy.html">${icon("Info",17)}${tr("プライバシーとサポート","Privacy and support","Gizlilik ve destek")}</a>

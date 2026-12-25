@@ -7,5 +7,11 @@
     "contentInset": "never",
     "scrollEnabled": false,
     "backgroundColor": "#0c1017"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_metro",
+      "iconColor": "#F2B824"
+    }
   }
 }
