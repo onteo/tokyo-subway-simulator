@@ -315,6 +315,7 @@ export class Station {
     const height=y-f
     const start=st.d-count*6.2
     const stairs=st.d-9.5
+    let ticketed=false
     for(let i=0;i<count*2+1;i++){
       const d=start+i*6.2
       const nearStair=d>stairs-1.5&&d<stairs+10.4
@@ -374,7 +375,11 @@ export class Station {
       }
       if(nearStair)continue
       if(i%3===1&&i<count*2-1)this.bench(d+3.1,column+s*.22,s)
-      if(i%5===0&&i<count*2-1)this.vending(d+2.06,s>0?center+.07:this.wall+.44,s)
+      // İstanbul: the first machine on the platform is a ticket machine instead.
+      if(i%5===0&&i<count*2-1){
+        if(this.c.line.code==='M1A'&&!ticketed){ticketed=true;this.ticket(d+2.06,s>0?center+.07:this.wall+.3,s)}
+        else this.vending(d+2.06,s>0?center+.07:this.wall+.44,s)
+      }
       if(i%4===2&&i<count*2-1){
         const x=column+s*.24
         b.box('paint',d+3.1,x,f+1.49,.132,1.12,4.15,0x3b4248)
@@ -439,6 +444,29 @@ export class Station {
     b.box('rubber',d,front,f+.33,.04,.234,.87,0x20242a)
     b.box('base',d+.29,front,f+.795,.065,.239,.28,0x485465)
     b.box('light',d+.29,front-s*.045,f+.811,.012,.065,.171,0x90d486)
+  }
+  /** İstanbul's ticket machine: a grey cabinet on a pedestal, a yellow frame around a black panel. */
+  private ticket(d:number,x:number,s:number){
+    const {batch:b,floor:f}=this
+    const front=x-s*.25,proud=front-s*.045,yellow=0xf2c200
+    b.box('rubber',d,x,f+.025,.5,.05,.58,0x2c3036)
+    b.box('paint',d,x,f+.42,.4,.8,.46,0x3d4249)
+    b.box('paint',d,x,f+1.4,.5,1.2,.62,0x5a6068)
+    for(const h of [f+.83,f+1.97])b.box('paint',d,proud,h,.13,.1,.68,yellow)
+    for(const o of [-1,1])b.box('paint',d+o*.3,proud,f+1.4,.13,1.24,.08,yellow)
+    b.box('rubber',d,front-s*.008,f+1.4,.03,1.06,.54,0x121418)
+    b.box('base',d,front-s*.04,f+1.66,.07,.4,.4,0x1c1f24)
+    b.box('light',d-.09,front-s*.08,f+1.75,.012,.13,.17,0x7cc8ff)
+    b.box('paint',d+.11,front-s*.085,f+1.75,.03,.13,.1,0x2f343b)
+    b.box('paint',d+.11,front-s*.103,f+1.76,.008,.06,.06,yellow)
+    b.box('light',d-.09,front-s*.08,f+1.64,.012,.022,.13,0x3fd070)
+    b.box('light',d+.11,front-s*.08,f+1.64,.012,.018,.09,0xff4a3a)
+    b.box('steel',d-.09,front-s*.08,f+1.55,.012,.1,.11,0x9aa1ab)
+    b.box('rubber',d,front-s*.05,f+1.37,.1,.025,.52,0x1c1f24)
+    b.box('paint',d,front-s*.026,f+1.24,.012,.07,.3,yellow)
+    b.box('steel',d,front-s*.03,f+1.05,.03,.17,.4,0x8b929c)
+    b.box('strip',d,front-s*.03,f+1.9,.012,.012,.36,0xffffff)
+    b.face('shadow',d,x,f+.03,1.1,1.2,0,0xffffff,-HALF)
   }
   private istanbulPlatform(){
     const {batch:b,st,gap,edge:e,a,z,y}=this

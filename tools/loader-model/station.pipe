@@ -63,15 +63,29 @@ gatesign = box(2.3,0.06,0.36, at=(6.0,-11.53,3.07)) | move(_ev,0,0) | mat("plain
 gatemark = box(0.42,0.06,0.42, at=(4.4,-11.53,3.07)) | move(_ev,0,0) | mat("plain", color=linec)
 windows = box(0.06,1.5,1.0, at=[(9.52,-9.9,1.9),(9.52,-7.5,1.9)]) | add(box(0.9,0.06,1.0, at=[(2.3,-11.52,1.9),(8.7,-11.52,1.9)])) | move(_ev,0,0) | mat("plain", color="#1a2233", roughness=0.2)
 
+# ticket machines in a row beside the entrance: grey cabinet on a pedestal, yellow frame, black panel
+_mx = [11.4,12.7,14.0]
+_my = -9.4
+mpad = box(4.6,3.4,0.14, at=(12.7,-9.8,0.07)) | move(_ev,0,0) | mat("plain", color="#dedad2", roughness=0.8)
+m_ped = box(0.6,0.5,0.6, at=[(x,_my,0.44) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#3d4249", roughness=0.6)
+m_cab = box(0.9,0.66,1.15, at=[(x,_my,1.3) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#646b74", roughness=0.5)
+_mfr = box(1.0,0.16,1.25) - box(0.7,0.4,0.95)
+m_frame = _mfr | move(_mx[0],_my-0.36,1.3) | add(_mfr, at=[(_mx[1],_my-0.36,1.3),(_mx[2],_my-0.36,1.3)]) | move(_ev,0,0) | mat("plastic", color="#f2c200", roughness=0.35)
+m_panel = box(0.72,0.04,0.97, at=[(x,_my-0.33,1.3) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#121418", roughness=0.35)
+m_screen = box(0.3,0.04,0.24, at=[(x-0.14,_my-0.36,1.56) for x in _mx]) | move(_ev,0,0) | mat("neon", color="#8fd0ff", emissive="#7cc8ff", emission=1.5)
+m_reader = box(0.16,0.05,0.2, at=[(x+0.2,_my-0.37,1.56) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#f2c200")
+m_word = box(0.5,0.04,0.09, at=[(x,_my-0.36,1.27) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#f2c200")
+m_tray = box(0.5,0.04,0.2, at=[(x,_my-0.36,1.03) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#9aa3ae", roughness=0.25)
+
 # little people: on the platform, and coming in through the gate
 _coats = ["#c94f3d","#2f4f8f","#e0b23c","#3c7a5a","#7a4a86","#d9d4c8","#33363d","#c8793a"]
 _pp = [(rand(i,3)*27-13.5, 4.0+rand(i,9)*2.0, 0.95) for i in range(18)]
-_ep = [(5.2,-13.6,0.14),(6.3,-12.9,0.14),(4.4,-12.6,0.14),(7.4,-13.5,0.14),(5.0,-11.6,0.14),(6.0,-11.2,0.14),(8.6,-15.0,0),(3.0,-14.8,0),(10.4,-12.8,0.14),(6.8,-15.6,0)]
+_ep = [(5.2,-13.6,0.14),(6.3,-12.9,0.14),(4.4,-12.6,0.14),(7.4,-13.5,0.14),(5.0,-11.6,0.14),(6.0,-11.2,0.14),(8.6,-15.0,0),(3.0,-14.8,0),(10.4,-12.8,0.14),(6.8,-15.6,0),(11.5,-10.5,0.14),(13.9,-10.7,0.14)]
 _all = _pp + _ep
-people0 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==0]) | move(_st,0,0) | mat("plain", color=_coats[0])
-people1 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==1]) | move(_st,0,0) | mat("plain", color=_coats[1])
-people2 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==2]) | move(_st,0,0) | mat("plain", color=_coats[2])
-people3 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(30),_all) if i%4==3]) | move(_st,0,0) | mat("plain", color=_coats[3])
+people0 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==0]) | move(_st,0,0) | mat("plain", color=_coats[0])
+people1 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==1]) | move(_st,0,0) | mat("plain", color=_coats[1])
+people2 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==2]) | move(_st,0,0) | mat("plain", color=_coats[2])
+people3 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==3]) | move(_st,0,0) | mat("plain", color=_coats[3])
 heads = sphere(0.15, at=[(p[0],p[1],p[2]+0.78) for p in _all]) | move(_st,0,0) | mat("plain", color="#e3b999")
 
 # the train: four cars in the line's livery, its front at x = head
