@@ -6,7 +6,7 @@ import {
 } from './geometry'
 import {placard,screen} from './printing'
 import type {CarSpace} from './shell'
-import {innerPlan,slab,sweep,wallHalf,type PlanPoint} from './ends'
+import {arc,bay,innerPlan,slab,sweep,wallHalf} from './ends'
 
 const inox=0xe0e3e1
 const dark=0x24282c
@@ -140,14 +140,14 @@ function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
 /** İstanbul's ABB cars: seats across the car in facing pairs, orange below the windows, a ledge at each coupled end. */
 export const transverse=(f:TrainSpec)=>f.code==='M1A'
 const orange=0xe8741f,white=0xeeeeea,panelGrey=0xdfe1de
-const pairWidth=.86,bay=1.56,ledgeDepth=.56,ledgeTop=.8
+const pairWidth=.86,seatBay=1.56,ledgeDepth=.56,ledgeTop=.8
 export interface SeatRow {z:number;dir:number;screen:boolean}
 /** Back planes of the seat rows between two doorways, and which way each row faces. */
 export function seatRows(a:number,b:number):SeatRow[]{
-  const n=Math.max(0,Math.floor((b-a-.5)/(bay+.06)))
-  const start=(a+b)/2-(n*bay+(n-1)*.06)/2
-  return Array.from({length:n},(_,k)=>start+k*(bay+.06)).flatMap((z,k)=>[
-    {z,dir:1,screen:k===0},{z:z+bay,dir:-1,screen:k===n-1}])
+  const n=Math.max(0,Math.floor((b-a-.5)/(seatBay+.06)))
+  const start=(a+b)/2-(n*seatBay+(n-1)*.06)/2
+  return Array.from({length:n},(_,k)=>start+k*(seatBay+.06)).flatMap((z,k)=>[
+    {z,dir:1,screen:k===0},{z:z+seatBay,dir:-1,screen:k===n-1}])
 }
 /** Where a seated passenger's head is, on the right-hand side of the car. */
 export function seatedPlace(f:TrainSpec){
@@ -202,13 +202,6 @@ function bend(points:V[],r:number,n=6):V[]{
   out.push(points.at(-1)!)
   return out
 }
-/** Part of a corner plan, from t0 to t1 of the way round it. */
-function arc(plan:PlanPoint[],t0:number,t1:number,n:number):PlanPoint[]{
-  return Array.from({length:n+1},(_,i)=>{
-    const t=mix(t0,t1,i/n)*(plan.length-1),k=Math.min(plan.length-2,Math.floor(t)),u=t-k,a=plan[k],c=plan[k+1]
-    return {x:mix(a.x,c.x,u),z:mix(a.z,c.z,u),nx:mix(a.nx,c.nx,u),nz:mix(a.nz,c.nz,u)}
-  })
-}
 /** A white stanchion from the corner of a seat back up to the grab rail. */
 function stanchion(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,z:number,railX:number,railY:number){
   const inner=g.half-.14-pairWidth,b=f.floor
@@ -225,11 +218,17 @@ function ledge(m:CoachMesh,f:TrainSpec,g:CarSpace,e:-1|1,wall:number){
   m.sheet(lining,orange,flatAt(face),-reach,b,reach,top-.03)
   m.box(rail,0xb9bdbc,[0,top-.015,face],[reach*2,.03,.02])
   // The end is a bay: the middle window is flat, the two beside it follow the round corners.
-  const lo=b+.889,hi=b+1.745,n=m.detailed?14:6
+  const lo=b+bay.lo,hi=b+bay.hi,n=m.detailed?14:6,{from,to}=bay
   for(const s of sides){
-    sweep(m,rail,0xaeb3b3,arc(innerPlan(m,g,e,wall,.005),.1,.93,n),s,lo-.04,hi+.04,-1)
-    sweep(m,rubber,dark,arc(innerPlan(m,g,e,wall,.008),.125,.905,n),s,lo-.018,hi+.018,-1)
-    sweep(m,window,0x5b7480,arc(innerPlan(m,g,e,wall,.011),.14,.89,n),s,lo,hi,-1)
+    // Frame and gasket are four strips round the glass, so the car behind shows through it.
+    for(const [c,pad,inset,f] of [[0xaeb3b3,.04,.005,rail],[dark,.018,.008,rubber]] as const){
+      const plan=innerPlan(m,g,e,wall,inset),w=pad/1.2
+      sweep(m,f,c,arc(plan,from-w,to+w,n),s,lo-pad,lo,-1)
+      sweep(m,f,c,arc(plan,from-w,to+w,n),s,hi,hi+pad,-1)
+      sweep(m,f,c,arc(plan,from-w,from,2),s,lo,hi,-1)
+      sweep(m,f,c,arc(plan,to,to+w,2),s,lo,hi,-1)
+    }
+    sweep(m,window,0x5b7480,arc(innerPlan(m,g,e,wall,.011),from,to,n),s,lo,hi,-1)
   }
   if(!m.detailed)return
   for(const k of sides){
@@ -353,7 +352,7 @@ function endWall(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,cab:boolean,side:nu
   m.sheet(lining,shade,S,-w,b,w,lo)
   m.sheet(lining,shade,S,-w,up,w,hi)
   m.sheet(lining,0xd6d7d0,S,-w,b,w,b+.056)
-  const openings=cab?[[-w+.093,-.398],[-.244,.244],[.398,w-.093]]:open?[[-wallHalf(g)+.07,wallHalf(g)-.07]]:[[-.294,.294]]
+  const openings=cab?[[-w+.093,-.398],[-.244,.244],[.398,w-.093]]:open?[[-wallHalf(g)+bay.margin,wallHalf(g)-bay.margin]]:[[-.294,.294]]
   let last=-w
   for(const [l,r] of openings){
     m.sheet(lining,shade,S,last,lo,l,up)

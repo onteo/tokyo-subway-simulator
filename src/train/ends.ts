@@ -56,3 +56,15 @@ export function slab(m:CoachMesh,f:Finish,c:number,plan:PlanPoint[],y:number){
   const right=plan.map(({x,z}):UV=>[x,z])
   m.fill(f,c,topAt(y),[...right,...right.map(([x,z]):UV=>[-x,z]).reverse()])
 }
+
+/** İstanbul's coupled ends are a glazed bay with no gangway: a flat window in
+ * the middle and one round each corner. Heights are above the floor. */
+export const bayEnd=(f:TrainSpec)=>f.code==='M1A'
+export const bay={lo:.889,hi:1.745,from:.14,to:.89,margin:.07}
+/** Part of a corner plan, from t0 to t1 of the way round it. */
+export function arc(plan:PlanPoint[],t0:number,t1:number,n:number):PlanPoint[]{
+  return Array.from({length:n+1},(_,i)=>{
+    const t=(t0+(t1-t0)*i/n)*(plan.length-1),k=Math.min(plan.length-2,Math.floor(t)),u=t-k,a=plan[k],c=plan[k+1]
+    return {x:a.x+(c.x-a.x)*u,z:a.z+(c.z-a.z)*u,nx:a.nx+(c.nx-a.nx)*u,nz:a.nz+(c.nz-a.nz)*u}
+  })
+}

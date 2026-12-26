@@ -1,7 +1,7 @@
 import type { TrainSpec } from './fleet'
 import { CoachMesh, alloy, chrome, enamel, flatAt, paint, rubber, sideAt, sides, tint, trim, type Finish, type V } from './geometry'
 import type {CarSpace} from './shell'
-import {outerPlan,slab,sweep} from './ends'
+import {outerPlan,slab,sweep,bayEnd} from './ends'
 const frame=0x3d4446
 const dark=0x1d2225
 const steel=0x62696b
@@ -238,9 +238,11 @@ function endGear(m:CoachMesh,f:TrainSpec,g:CarSpace){
 }
 function connector(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,sign:number){
   const b=f.floor,y=b+.96
+  m.box(trim,frame,[0,b-.211,z+sign*.18],[.333,.242,.4])
+  // Only a coupler where the ends are glazed.
+  if(bayEnd(f))return
   m.box(rubber,0x202528,[0,y,z+sign*.139],[1.303,2.04,.284])
   for(let i=0;i<4;i++)m.box(trim,0x353b3e,[0,y,z+sign*(.033+i*.049)],[1.321,2.087,.023])
-  m.box(trim,frame,[0,b-.211,z+sign*.18],[.333,.242,.4])
   for(const d of sides)m.box(rubber,0x1b2225,[d*(g.round?g.half-g.round-.055:f.width/2-.067),b+.733,z+sign*.093],[.069,1.841,.23])
 }
 export function equipment(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
@@ -263,7 +265,7 @@ export function equipment(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
         m.rod(trim,0x272a2b,[x-.078,radius,z],[x+.078,radius,z],radius,8)
       }
     }
-    m.box(rubber,dark,[0,b+.876,g.back+.18],[1.408,2.196,.44])
+    if(!bayEnd(f))m.box(rubber,dark,[0,b+.876,g.back+.18],[1.408,2.196,.44])
     if(cab)endGear(m,f,g)
     if(f.wire&&f.code!=='E')m.box(trim,steel,[0,f.height+.111,0],[1.492,.337,5.432])
     return

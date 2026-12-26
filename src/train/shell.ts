@@ -4,7 +4,7 @@ import {
   rubber, sideAt, sides, sticker, tint, trim, window, type Finish, type Surface, type V
 } from './geometry'
 import {placard,screen} from './printing'
-import {cornerRadius,endAt,innerPlan,outerPlan,slab,sweep,wallHalf,type EndSign} from './ends'
+import {cornerRadius,endAt,innerPlan,outerPlan,slab,sweep,wallHalf,type EndSign,arc,bay,bayEnd} from './ends'
 
 export interface CarSpace {
   front:number
@@ -412,16 +412,29 @@ export function roundedEnds(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const {eave,half}=g,b=f.floor,foot=b-.225,top=roofLine(f,g)
   const color=tint(f.body,.76)
   const gangway=.645,sill=b-.05,head=b+1.99,flat=half-g.round
+  const glazed=bayEnd(f),lo=b+bay.lo-.03,hi=b+bay.hi+.03
   for(const e of cab?[1] as const:sides){
     const end=e>0?g.back:g.front,wall=e>0?g.back-.027:g.cabBack
     const skin=outerPlan(m,g,e),over=outerPlan(m,g,e,.003),inside=innerPlan(m,g,e,wall)
     const face=(out:number)=>(x:number,y:number):V=>[x,y,end+e*out]
     for(const side of sides){
-      sweep(m,painted(f),f.body,skin,side,foot,eave)
-      sweep(m,painted(f),color,skin,side,eave,top)
       // Turned like the corner it continues.
-      const [from,to]=e>0?[side*flat,side*gangway]:[side*gangway,side*flat]
-      m.sheet(painted(f),f.body,face(0),from,foot,to,eave)
+      const turned=(inner:number):[number,number]=>e>0?[side*flat,side*inner]:[side*inner,side*flat]
+      if(glazed){
+        // Sheet below and above the windows, and the posts between them.
+        sweep(m,painted(f),f.body,skin,side,foot,lo)
+        sweep(m,painted(f),f.body,skin,side,hi,eave)
+        sweep(m,painted(f),f.body,arc(skin,0,bay.from-.03,2),side,lo,hi)
+        sweep(m,painted(f),f.body,arc(skin,bay.to+.03,1,2),side,lo,hi)
+        const [l,r]=turned(wallHalf(g)-bay.margin+.03)
+        m.sheet(painted(f),f.body,face(0),l,lo,r,hi)
+      }else sweep(m,painted(f),f.body,skin,side,foot,eave)
+      sweep(m,painted(f),color,skin,side,eave,top)
+      const [from,to]=turned(glazed?0:gangway)
+      if(glazed){
+        m.sheet(painted(f),f.body,face(0),from,foot,to,lo)
+        m.sheet(painted(f),f.body,face(0),from,hi,to,eave)
+      }else m.sheet(painted(f),f.body,face(0),from,foot,to,eave)
       for(const [lo,hi,c] of [...bandProfile(f),[eave-b-.097,eave-b-.031,f.accent] as const]){
         sweep(m,paint,c,over,side,b+lo,b+hi)
         m.sheet(paint,c,face(.003),from,b+lo,to,b+hi)
@@ -432,11 +445,18 @@ export function roundedEnds(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
       sweep(m,chrome,0xcad2d4,lip,side,eave-.025,eave-.001)
       for(const y of [eave-.025,eave-.001])m.loft(chrome,0xcad2d4,
         skin.map(({x,z}):V=>[side*x,y,z]),lip.map(({x,z}):V=>[side*x,y,z]))
-      sweep(m,lining,0xe7e9e6,inside,side,b,eave-.006,-1)
+      if(glazed){
+        sweep(m,lining,0xe7e9e6,inside,side,b,b+bay.lo,-1)
+        sweep(m,lining,0xe7e9e6,inside,side,b+bay.hi,eave-.006,-1)
+        sweep(m,lining,0xe7e9e6,arc(inside,0,bay.from,3),side,b+bay.lo,b+bay.hi,-1)
+        sweep(m,lining,0xe7e9e6,arc(inside,bay.to,1,2),side,b+bay.lo,b+bay.hi,-1)
+      }else sweep(m,lining,0xe7e9e6,inside,side,b,eave-.006,-1)
       sweep(m,rail,0xb9bfc0,innerPlan(m,g,e,wall,.009),side,b,b+.108,-1)
     }
-    m.sheet(painted(f),f.body,face(0),-gangway,head,gangway,eave)
-    m.sheet(painted(f),f.body,face(0),-gangway,foot,gangway,sill)
+    if(!glazed){
+      m.sheet(painted(f),f.body,face(0),-gangway,head,gangway,eave)
+      m.sheet(painted(f),f.body,face(0),-gangway,foot,gangway,sill)
+    }
     m.box(chrome,0xcad2d4,[0,eave-.013,end+e*.005],[flat*2,.024,.013])
     m.sheet(paint,f.accent,face(.003),-gangway,eave-.097,gangway,eave-.031)
     // Close the shallow arch between the gutter and the roof sheet.
