@@ -4,7 +4,7 @@ import { CoachMesh, clamp } from './geometry'
 import { makeCoatings } from './coatings'
 import { printing, type StopLabel, type RunLabels } from './printing'
 import { carSpace, roof, roundedEnds, sidesAndDoors } from './shell'
-import { passengerSpace } from './interior'
+import { passengerSpace, seatedPlace } from './interior'
 import { nose } from './nose'
 import { cabPosition, driverCab, masterHandle, masterPosition } from './cab'
 import { equipment, pantograph } from './equipment'
@@ -24,6 +24,8 @@ export interface Train {
   /** Lead-car eye positions, looking in the direction of travel. */
   cab:Vector3
   passenger:Vector3
+  /** Head of a seated passenger where the seats face along the car: x is on the right, mirror it for the left. */
+  seated?:{x:number;z:number}
   /** Select the visible passenger interior without moving any axle or parent transform. */
   setInteriorCar:(index:number)=>void
   refreshLanguage:()=>void
@@ -133,6 +135,7 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
     // Standing at the last vestibule, just inside the doorway,
     // keeps the near straps and hanging cards at the scale of the real car.
     cab:cabPosition(f),passenger:new Vector3(-.038,f.floor+1.48,f.doors.at(-1)!+.055),
+    seated:seatedPlace(f),
     setInteriorCar,
     refreshLanguage:prints.refreshLanguage,
     update(speed,notch,left,right,time,next,atStation,lineSpeed){

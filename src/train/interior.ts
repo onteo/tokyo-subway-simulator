@@ -137,15 +137,84 @@ function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
   m.rod(rail,inox,[bottom,yc-v,a],[bottom,yc-v,b],.006,6)
 }
 
+/** İstanbul's ABB cars: seats across the car in facing pairs, orange below the windows, a ledge at each coupled end. */
+export const transverse=(f:TrainSpec)=>f.code==='M1A'
+const orange=0xe8741f,white=0xeeeeea,panelGrey=0xc3c6c5
+const pairWidth=.86,bay=1.56,ledgeDepth=.56,ledgeTop=.8
+export interface SeatRow {z:number;dir:number;screen:boolean}
+/** Back planes of the seat rows between two doorways, and which way each row faces. */
+export function seatRows(a:number,b:number):SeatRow[]{
+  const n=Math.max(0,Math.floor((b-a-.5)/(bay+.06)))
+  const start=(a+b)/2-(n*bay+(n-1)*.06)/2
+  return Array.from({length:n},(_,k)=>start+k*(bay+.06)).flatMap((z,k)=>[
+    {z,dir:1,screen:k===0},{z:z+bay,dir:-1,screen:k===n-1}])
+}
+/** Where a seated passenger's head is, on the right-hand side of the car. */
+export function seatedPlace(f:TrainSpec){
+  if(!transverse(f)||f.doors.length<3)return undefined
+  const edge=f.doorWidth/2+.111
+  const row=seatRows(f.doors[1]+edge,f.doors[2]-edge).at(-1)
+  return row&&{x:f.width/2-.14-pairWidth*.75,z:row.z+row.dir*.33}
+}
+function seatPair(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,row:SeatRow){
+  const {z,dir:d}=row,b=f.floor
+  const outer=g.half-.14,inner=outer-pairWidth,x=s*(outer+inner)/2
+  m.box(lining,white,[x,b+.745,z+d*.03],[pairWidth,.63,.05])
+  m.box(lining,white,[x,b+.4,z+d*.27],[pairWidth,.06,.46])
+  m.box(rail,0x7d8183,[s*(inner+.2),b+.185,z+d*.24],[.05,.37,.3])
+  if(row.screen)m.box(lining,orange,[x,b+.745,z-d*.002],[pairWidth,.63,.014])
+  if(!m.detailed){
+    m.box(upholstery,f.back,[x,b+.76,z+d*.066],[pairWidth-.06,.5,.03])
+    m.box(upholstery,f.seat,[x,b+.452,z+d*.29],[pairWidth-.06,.05,.4])
+    return
+  }
+  for(const k of sides){
+    const px=x+k*(pairWidth/4)
+    m.housing(upholstery,f.back,[px,b+.76,z+d*.068],[pairWidth/2-.04,.5,.036],.012,'z')
+    m.housing(upholstery,f.seat,[px,b+.455,z+d*.29],[pairWidth/2-.04,.056,.4],.014,'y')
+  }
+  // The frame over the backrest is the handhold of whoever stands in the aisle.
+  const top=b+1.085
+  m.tube(lining,white,[[s*outer,b+1.04,z],[s*outer,top,z],[s*(inner+.03),top,z],[s*inner,top-.03,z],[s*inner,b+.5,z]],.016,8)
+}
+/** A white stanchion from the corner of a seat back up to the grab rail. */
+function stanchion(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,z:number,railX:number,railY:number){
+  const inner=g.half-.14-pairWidth,b=f.floor
+  m.tube(lining,white,[[s*inner,b+1.05,z],[s*inner,b+1.25,z],[s*(inner+.03),b+1.5,z],[s*railX,railY,z]],.017,8)
+}
+/** The cabinet across a coupled end. There is no seat on it, and people sit on it anyway. */
+function ledge(m:CoachMesh,f:TrainSpec,g:CarSpace,e:-1|1,wall:number){
+  const b=f.floor,face=wall-e*ledgeDepth,top=b+ledgeTop
+  const plan=innerPlan(m,g,e,wall,.004),reach=plan[0].x
+  const right=plan.map(({x,z}):UV=>[x,z])
+  m.fill(lining,0xb4b8b7,topAt(top),[[-reach,face],[reach,face],...right,...right.map(([x,z]):UV=>[-x,z]).reverse()])
+  m.sheet(lining,orange,flatAt(face),-reach,b,reach,top-.03)
+  m.box(rail,0xb9bdbc,[0,top-.015,face],[reach*2,.03,.02])
+  if(!m.detailed)return
+  for(const k of sides){
+    m.box(rubber,0x8a4a17,[k*.34,b+.4,face-e*.002],[.006,.74,.004])
+    m.box(rail,0x9a9d9b,[k*.66,b+.14,face-e*.004],[.46,.15,.008])
+    for(let j=0;j<6;j++)m.box(rubber,0x4a4d4d,[k*.66,b+.085+j*.022,face-e*.009],[.42,.006,.004])
+    m.rod(rubber,0x3a2a1c,[k*.3,b+.36,face-e*.001],[k*.3,b+.36,face-e*.008],.008,8)
+  }
+  // The rail in front of the end window, on a post from the middle of the ledge.
+  const z=wall-e*.3,y=top+.24,span=reach-.14
+  m.tube(lining,white,[[-span,y,z+e*.24],[-span+.05,y,z],[span-.05,y,z],[span,y,z+e*.24]],.015,8)
+  m.rod(lining,white,[0,top,z],[0,y,z],.015,8)
+}
+
 function handle(m:CoachMesh,f:TrainSpec,x:number,railY:number,z:number,id:number) {
   const side=Math.sign(x)
   const theta=.32*side+.11*Math.cos(z*5.21)+.085*Math.sin(id*4.15)
   const cx=x-.01*Math.sin(z*14),cz=z+.005*Math.cos(z*3.9)
-  const stem=railY-.162-.006*Math.sin(id*2.07)-(id<4?.012:0)
+  const hung=transverse(f)
+  const stem=hung?railY-.03:railY-.162-.006*Math.sin(id*2.07)-(id<4?.012:0)
   const point=(a:number,b:number):V=>[cx+a*Math.cos(theta),stem+b,cz+a*Math.sin(theta)]
-  const shape:UV[]=f.code==='M'?Array.from({length:16},(_,i)=>[.063*Math.sin(TAU*i/16),-.065+.066*Math.cos(TAU*i/16)]):
+  const shape:UV[]=hung?Array.from({length:22},(_,i)=>{const t=TAU*i/22,c=Math.cos(t);return [.046*Math.sin(t)*(.62-.38*c),-.1+.106*c] as UV}):
+    f.code==='M'?Array.from({length:16},(_,i)=>[.063*Math.sin(TAU*i/16),-.065+.066*Math.cos(TAU*i/16)]):
     [[-.017,.002],[.017,.002],[.063,-.077],[.069,-.091],[.066,-.106],[.055,-.115],[-.055,-.115],[-.066,-.106],[-.069,-.091],[-.063,-.077]]
-  m.tube(loop,f.grip,shape.map(([a,b])=>point(a,b)),.0091,8,true)
+  m.tube(loop,f.grip,shape.map(([a,b])=>point(a,b)),hung?.0075:.0091,8,true)
+  if(hung){m.box(loop,tint(f.grip,.8),[x,railY-.012,z],[.03,.05,.034]);return}
   const strapColor='MYF'.includes(f.code)?0x39312f:0xe0ddd5
   m.box(strap,strapColor,[(cx+x)/2,(railY+stem)/2,z],[.012,railY-stem,.026])
   m.box(loop,tint(f.grip,.83),[cx,stem+.004,cz],[.033,.023,.036])
@@ -179,15 +248,16 @@ function overhead(m:CoachMesh,f:TrainSpec,g:CarSpace) {
     for(let j=0;j<3;j++)m.box(rail,0x999da2,[s*(.198+j*.034),t-.012,mid],[.013,.014,len-.13])
     if(!m.detailed)continue
     const railX=s*(stripX-.054),railY=b+(f.code==='E'?1.842:1.89)
-    m.rod(rail,inox,[railX,railY,lead],[railX,railY,end],.016,9)
-    const straps=Math.round((end-lead)/.346)
+    const bar=transverse(f)?lining:rail,barColor=transverse(f)?white:inox
+    m.rod(bar,barColor,[railX,railY,lead],[railX,railY,end],.016,9)
+    const straps=Math.round((end-lead)/(transverse(f)?.42:.346))
     for(let j=0;j<straps;j++) {
       const z=mix(lead,end,(j+.5)/straps)
       handle(m,f,railX,railY,z,j)
     }
     for(let j=0;j<=interval;j++){
       const z=mix(lead,end,j/interval)
-      m.tube(rail,inox,[[railX,railY,z],[s*.394,railY+.062,z],[s*.331,ceiling,z]],.014,7)
+      m.tube(bar,barColor,[[railX,railY,z],[s*.394,railY+.062,z],[s*.331,ceiling,z]],.014,7)
       m.box(rail,0xc1c6c8,[s*.331,t-.009,z],[.081,.044,.067])
       m.rod(rail,inox,[railX,railY,z-.023],[railX,railY,z+.023],.024,7)
     }
@@ -209,7 +279,7 @@ function overhead(m:CoachMesh,f:TrainSpec,g:CarSpace) {
       m.rod(lining,0x8f9da6,[0,t-.094,z+.541],[0,t-.089,z+.541],.013,8)
     }
   }
-  const count=Math.round((end-lead)/3.37)
+  const count=transverse(f)?0:Math.round((end-lead)/3.37)
   for(let i=0;i<count;i++) {
     const z=mix(lead,end,(i+.63)/count),top=ceiling-.058,bottom=top-.317
     m.rod(rail,inox,[-.443,top+.008,z],[.443,top+.008,z],.018,8)
@@ -226,30 +296,33 @@ function endWall(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,cab:boolean,side:nu
   const S=flatAt(z)
   const round=g.round>0&&!cab
   const b=f.floor,w=round?wallHalf(g):g.half-.112,hi=g.ceiling
-  const shade=cab?0xe4e2d9:0xe2e2df
+  const open=transverse(f)&&!cab
+  const shade=cab?0xe4e2d9:open?panelGrey:0xe2e2df
   const y=b+1.317,lo=y-.428,up=y+.428
   m.sheet(lining,shade,S,-w,b,w,lo)
   m.sheet(lining,shade,S,-w,up,w,hi)
   m.sheet(lining,0xd6d7d0,S,-w,b,w,b+.056)
-  const openings=cab?[[-w+.093,-.398],[-.244,.244],[.398,w-.093]]:[[-.294,.294]]
+  const openings=cab?[[-w+.093,-.398],[-.244,.244],[.398,w-.093]]:open?[[-.64,.64]]:[[-.294,.294]]
   let last=-w
   for(const [l,r] of openings){
     m.sheet(lining,shade,S,last,lo,l,up)
     const inner=flatAt(z+.012*side)
     m.ring(rail,0xbfc5c9,S,(l+r)/2,y,r-l,.856,.002,.019,inner,.027,3)
     m.ring(rubber,dark,inner,(l+r)/2,y,r-l-.038,.818,.027,.018,S,.018,3)
-    m.round(window,cab?0x152a33:0x314352,S,(l+r)/2,y,r-l-.073,.782,.018,4)
+    m.round(window,cab?0x152a33:open?0x5b7480:0x314352,S,(l+r)/2,y,r-l-.073,.782,.018,4)
     if(cab)m.box(rail,0xaeb1ac,[(l+r)/2,lo+.148,z+side*.032],[r-l+.018,.023,.027])
     last=r
   }
   m.sheet(lining,shade,S,last,lo,w,up)
-  m.ring(rail,0x959f9e,flatAt(z+side*.006),0,b+.97,.729,1.934,.032,.018)
-  m.box(rail,inox,[.291,b+.873,z+side*.041],[.033,.4,.034])
-  m.box(rail,0x959c9f,[0,b+.113,z+side*.011],[.678,.194,.016])
+  if(!open){
+    m.ring(rail,0x959f9e,flatAt(z+side*.006),0,b+.97,.729,1.934,.032,.018)
+    m.box(rail,inox,[.291,b+.873,z+side*.041],[.033,.4,.034])
+    m.box(rail,0x959c9f,[0,b+.113,z+side*.011],[.678,.194,.016])
+  }
   if(m.detailed){
     if(cab)m.sticker(sticker,placard.staff,flatAt(z+side*.009),0,b+1.817,.32,.123)
     m.sticker(monitor,screen.carLabel,flatAt(z+side*.012),side*.661,b+1.831,side*.214,.097)
-    if(!cab){
+    if(!cab&&!open){
       for(const s of sides){
         m.sticker(sticker,placard['ad'+(s>0?4:7)],flatAt(z+side*.01),s*(round?.642:.744),b+1.355,side*(round?.503:.547),round?.25:.272)
         m.sticker(sticker,placard.label,flatAt(z+side*.01),s*(round?.642:.744),b+.971,side*.365,.239)
@@ -295,6 +368,24 @@ export function passengerSpace(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
         for(const k of sides)m.sheet(rail,0x979ea1,topAt(y),k*.416,z-.064,k*.381,z+.064)
       }
     }
+    if(transverse(f)){
+      const edge=f.doorWidth/2+.111,first=f.doors[0]-edge,last=f.doors.at(-1)!+edge
+      const rows:SeatRow[]=[]
+      for(let i=0;i<f.doors.length-1;i++)rows.push(...seatRows(f.doors[i]+edge,f.doors[i+1]-edge))
+      // One more row at each coupled end, facing the ledge.
+      rows.push({z:last+.2,dir:1,screen:true})
+      if(!cab)rows.unshift({z:first-.2,dir:-1,screen:true})
+      const railX=Math.min(.571,half*.455)-.054,railY=b+1.89
+      for(const row of rows){
+        seatPair(m,f,g,s,row)
+        if(m.detailed&&row.screen)stanchion(m,f,g,s,row.z,railX,railY)
+      }
+      // Orange lining below the windows, between the doorways and round to the ledges.
+      const stops=[cab?cabBack:g.frontBend,...f.doors.flatMap(z=>[z-f.doorWidth/2-.03,z+f.doorWidth/2+.03]),g.backBend]
+      for(let i=0;i<stops.length;i+=2)
+        m.box(lining,orange,[s*(half-.121),b+.385,(stops[i]+stops[i+1])/2],[.01,.77,stops[i+1]-stops[i]])
+      continue
+    }
     for(let i=0;i<f.doors.length-1;i++) {
       const a=f.doors[i]+f.doorWidth/2+.111,v=f.doors[i+1]-f.doorWidth/2-.111
       bench(m,f,g,s,a,v)
@@ -309,4 +400,8 @@ export function passengerSpace(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   overhead(m,f,g)
   endWall(m,f,g,back-.027,false,-1)
   endWall(m,f,g,cabBack,cab,1)
+  if(transverse(f)){
+    ledge(m,f,g,1,back-.027)
+    if(!cab)ledge(m,f,g,-1,cabBack)
+  }
 }

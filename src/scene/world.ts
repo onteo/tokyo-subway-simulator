@@ -341,7 +341,11 @@ export class RailWorld {
       if(mode==='front'){this.point.set(0,t.floor+1.36,-t.length/2-.22);pitch=-.046}
       if(mode==='passenger'){
         this.point.copy(t.passenger);pitch=-.089
-        if(this.sitting){
+        if(this.sitting&&t.seated){
+          // In a seat that faces forward, on the aisle, turned a little to the window.
+          this.point.set(-this.aimSide*t.seated.x,t.floor+1.16,t.seated.z)
+          yaw=-this.aimSide*.3;pitch=-.03
+        }else if(this.sitting){
           this.point.set(-this.aimSide*(t.width/2-.432),t.floor+1.13,t.doors.length===4?0:(t.doors[1]+t.doors[2])/2)
           yaw=-this.aimSide*1.16;pitch=-.012
         }

@@ -419,7 +419,7 @@ export function printing(spec:TrainSpec,destination:string,service:string,stops:
     car=index
     oldKey=''
     draw(c,D.car,'#112139',()=>text(c,String(index+1),64,69,91,'#f6f6ec',700,109))
-    draw(c,D.carLabel,'#c9cbc6',()=>text(c,(index+1)+'号車',64,34,34,'#1a2129',700,105))
+    draw(c,D.carLabel,'#c9cbc6',()=>ist?text(c,'ARAÇ '+(Number(spec.number)+index),64,34,26,'#1a2129',700,112):text(c,(index+1)+'号車',64,34,34,'#1a2129',700,105))
     display.needsUpdate=true
   }
   const update=(speed:number,notch:number,left:number,right:number,next:string,atStation=left>.01||right>.01,limit=0)=>{
