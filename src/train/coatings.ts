@@ -96,9 +96,25 @@ const textureLayer=`
       } else if(railCloth<2.5) {
         vec2 pp=fract(texel*vec2(.78,.67)+sin(seatUV.y*22.0)*.16)-.5;
         motif=(1.0-smoothstep(.09,.22,length(pp)))*.78-.087;
-      } else {
+      } else if(railCloth<3.5) {
         vec2 pp=fract(texel*vec2(.37,.57))-.5;
         motif=.17*(1.0-smoothstep(.055,.15,abs(abs(pp.x)-abs(pp.y))))-.065;
+      } else {
+        // İstanbul: navy moquette with short woven dashes in five colours. The seats
+        // stand across the car, so the cloth is laid on whichever plane the pad faces.
+        vec3 facing=abs(normalize(cross(dFdx(vCar),dFdy(vCar))));
+        vec2 lay=facing.y>.6?vCar.xz:facing.z>facing.x?vec2(vCar.x,vHeight):vec2(vCar.z,vHeight);
+        vec2 mesh=lay*vec2(36.0,84.0);
+        float row=floor(mesh.y);
+        mesh.x+=.5*mod(row,2.0)+.37*fract(sin(row*12.9898)*43758.5453);
+        vec2 cell=vec2(floor(mesh.x),row),at=fract(mesh)-.5;
+        float pick=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);
+        float hue=fract(sin(dot(cell,vec2(269.5,183.3)))*43758.5453);
+        float dash=step(.66,pick)*(1.0-smoothstep(.27,.4,abs(at.x)))*(1.0-smoothstep(.16,.3,abs(at.y)));
+        vec3 ink=hue<.24?vec3(.93,.74,.16):hue<.44?vec3(.82,.2,.19):hue<.62?vec3(.25,.64,.4):hue<.8?vec3(.36,.62,.9):vec3(.86,.87,.84);
+        float seen=1.0-smoothstep(.2,.9,max(fwidth(mesh.x),fwidth(mesh.y)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,ink*.62,dash*seen*.9);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb+vec3(.02,.03,.05),(1.0-seen)*.5);
       }
       diffuseColor.rgb*=1.0+motif*visibility;
       if(railProfile==2.0 && vHeight>.395 && diffuseColor.r>diffuseColor.g*1.55) {
@@ -430,7 +446,7 @@ export function makeCoatings(spec:TrainSpec,atlas:Texture,display:Texture) {
   const size=new Vector4(spec.width/2,spec.floor,spec.length/2,spec.height)
   const bays=new Vector4(spec.doors[0],spec.doors[1]-spec.doors[0],spec.doorWidth/2,0)
   const seat=new Color(spec.back)
-  const cloth=spec.code==='G'?0:'MYS'.includes(spec.code)?1:'HCTI'.includes(spec.code)?2:3
+  const cloth=spec.code==='M1A'?4:spec.code==='G'?0:'MYS'.includes(spec.code)?1:'HCTI'.includes(spec.code)?2:3
   const profile=({G:1,M:2,H:3,E:4} as Record<string,number>)[spec.code]??0
   const benchLength=bays.y-spec.doorWidth-.222
   const pitch=benchLength/Math.max(1,Math.round(benchLength/.457))

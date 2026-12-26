@@ -6,7 +6,7 @@ import {
 } from './geometry'
 import {placard,screen} from './printing'
 import type {CarSpace} from './shell'
-import {innerPlan,slab,wallHalf} from './ends'
+import {innerPlan,slab,sweep,wallHalf,type PlanPoint} from './ends'
 
 const inox=0xe0e3e1
 const dark=0x24282c
@@ -139,7 +139,7 @@ function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
 
 /** İstanbul's ABB cars: seats across the car in facing pairs, orange below the windows, a ledge at each coupled end. */
 export const transverse=(f:TrainSpec)=>f.code==='M1A'
-const orange=0xe8741f,white=0xeeeeea,panelGrey=0xc3c6c5
+const orange=0xe8741f,white=0xeeeeea,panelGrey=0xdfe1de
 const pairWidth=.86,bay=1.56,ledgeDepth=.56,ledgeTop=.8
 export interface SeatRow {z:number;dir:number;screen:boolean}
 /** Back planes of the seat rows between two doorways, and which way each row faces. */
@@ -173,14 +173,48 @@ function seatPair(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,row:SeatRow){
     m.housing(upholstery,f.back,[px,b+.76,z+d*.068],[pairWidth/2-.04,.5,.036],.012,'z')
     m.housing(upholstery,f.seat,[px,b+.455,z+d*.29],[pairWidth/2-.04,.056,.4],.014,'y')
   }
-  // The frame over the backrest is the handhold of whoever stands in the aisle.
-  const top=b+1.085
-  m.tube(lining,white,[[s*outer,b+1.04,z],[s*outer,top,z],[s*(inner+.03),top,z],[s*inner,top-.03,z],[s*inner,b+.5,z]],.016,8)
+  // The hoop over the backrest is the handhold of whoever stands in the aisle:
+  // it rises out of the shell by the window, runs across and turns down the aisle edge.
+  const shell=b+1.06,top=b+1.185,grip=s*(inner-.012),foot=b+.74
+  const hoop=bend([[s*(outer-.09),shell-.02,z],[s*(outer-.09),top,z],[grip,top,z],[grip,foot,z],[s*(inner+.07),foot,z]],.075)
+  m.tube(lining,white,hoop,.0165,10)
+  // Collars where the tube enters the shell, a stay between the two seats, and a ring at each end of the grip.
+  m.rod(rail,0xc9cccb,[s*(outer-.09),shell,z],[s*(outer-.09),shell+.022,z],.027,12)
+  m.rod(rail,0xc9cccb,[s*(inner+.025),foot,z],[s*(inner+.047),foot,z],.027,12)
+  m.rod(lining,white,[x,shell-.01,z],[x,top,z],.0125,8)
+  m.rod(rail,0xc9cccb,[x,shell,z],[x,shell+.018,z],.022,10)
+  for(const y of [top-.1,foot+.1])m.rod(rail,0xb4b8b8,[grip,y-.007,z],[grip,y+.007,z],.0205,12)
+}
+/** Round the corners of a tube path: each inner point becomes an arc of radius r. */
+function bend(points:V[],r:number,n=6):V[]{
+  const out:V[]=[points[0]]
+  for(let i=1;i<points.length-1;i++){
+    const p=points[i],toward=(q:V):V=>{
+      const d:V=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],len=Math.hypot(...d),k=Math.min(r,len/2)/len
+      return [p[0]+d[0]*k,p[1]+d[1]*k,p[2]+d[2]*k]
+    }
+    const a=toward(points[i-1]),c=toward(points[i+1])
+    for(let j=0;j<=n;j++){
+      const t=j/n,u=1-t
+      out.push([u*u*a[0]+2*u*t*p[0]+t*t*c[0],u*u*a[1]+2*u*t*p[1]+t*t*c[1],u*u*a[2]+2*u*t*p[2]+t*t*c[2]])
+    }
+  }
+  out.push(points.at(-1)!)
+  return out
+}
+/** Part of a corner plan, from t0 to t1 of the way round it. */
+function arc(plan:PlanPoint[],t0:number,t1:number,n:number):PlanPoint[]{
+  return Array.from({length:n+1},(_,i)=>{
+    const t=mix(t0,t1,i/n)*(plan.length-1),k=Math.min(plan.length-2,Math.floor(t)),u=t-k,a=plan[k],c=plan[k+1]
+    return {x:mix(a.x,c.x,u),z:mix(a.z,c.z,u),nx:mix(a.nx,c.nx,u),nz:mix(a.nz,c.nz,u)}
+  })
 }
 /** A white stanchion from the corner of a seat back up to the grab rail. */
 function stanchion(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,z:number,railX:number,railY:number){
   const inner=g.half-.14-pairWidth,b=f.floor
-  m.tube(lining,white,[[s*inner,b+1.05,z],[s*inner,b+1.25,z],[s*(inner+.03),b+1.5,z],[s*railX,railY,z]],.017,8)
+  const grip=s*(inner-.012)
+  m.tube(lining,white,bend([[grip,b+1.17,z],[grip,b+1.5,z],[s*railX,railY,z]],.3,8),.017,10)
+  m.rod(rail,0xc9cccb,[s*railX,railY-.03,z],[s*railX,railY+.004,z],.026,12)
 }
 /** The cabinet across a coupled end. There is no seat on it, and people sit on it anyway. */
 function ledge(m:CoachMesh,f:TrainSpec,g:CarSpace,e:-1|1,wall:number){
@@ -190,6 +224,13 @@ function ledge(m:CoachMesh,f:TrainSpec,g:CarSpace,e:-1|1,wall:number){
   m.fill(lining,0xb4b8b7,topAt(top),[[-reach,face],[reach,face],...right,...right.map(([x,z]):UV=>[-x,z]).reverse()])
   m.sheet(lining,orange,flatAt(face),-reach,b,reach,top-.03)
   m.box(rail,0xb9bdbc,[0,top-.015,face],[reach*2,.03,.02])
+  // The end is a bay: the middle window is flat, the two beside it follow the round corners.
+  const lo=b+.889,hi=b+1.745,n=m.detailed?14:6
+  for(const s of sides){
+    sweep(m,rail,0xaeb3b3,arc(innerPlan(m,g,e,wall,.005),.1,.93,n),s,lo-.04,hi+.04,-1)
+    sweep(m,rubber,dark,arc(innerPlan(m,g,e,wall,.008),.125,.905,n),s,lo-.018,hi+.018,-1)
+    sweep(m,window,0x5b7480,arc(innerPlan(m,g,e,wall,.011),.14,.89,n),s,lo,hi,-1)
+  }
   if(!m.detailed)return
   for(const k of sides){
     m.box(rubber,0x8a4a17,[k*.34,b+.4,face-e*.002],[.006,.74,.004])
@@ -210,11 +251,21 @@ function handle(m:CoachMesh,f:TrainSpec,x:number,railY:number,z:number,id:number
   const hung=transverse(f)
   const stem=hung?railY-.03:railY-.162-.006*Math.sin(id*2.07)-(id<4?.012:0)
   const point=(a:number,b:number):V=>[cx+a*Math.cos(theta),stem+b,cz+a*Math.sin(theta)]
-  const shape:UV[]=hung?Array.from({length:22},(_,i)=>{const t=TAU*i/22,c=Math.cos(t);return [.046*Math.sin(t)*(.62-.38*c),-.1+.106*c] as UV}):
+  const shape:UV[]=hung?Array.from({length:24},(_,i)=>{const t=TAU*i/24,c=Math.cos(t);return [.043*Math.sin(t)*(.7-.3*c),-.118+.1*c] as UV}):
     f.code==='M'?Array.from({length:16},(_,i)=>[.063*Math.sin(TAU*i/16),-.065+.066*Math.cos(TAU*i/16)]):
     [[-.017,.002],[.017,.002],[.063,-.077],[.069,-.091],[.066,-.106],[.055,-.115],[-.055,-.115],[-.066,-.106],[-.069,-.091],[-.063,-.077]]
-  m.tube(loop,f.grip,shape.map(([a,b])=>point(a,b)),hung?.0075:.0091,8,true)
-  if(hung){m.box(loop,tint(f.grip,.8),[x,railY-.012,z],[.03,.05,.034]);return}
+  if(hung){
+    // Two loops of round rubber cord from one clamp, a little apart, as they hang in the car.
+    for(const k of sides){
+      const lean=k*.02
+      m.tube(loop,f.grip,shape.map(([a,h]):V=>[cx+a*Math.cos(theta)-h*lean*.4,stem+h,cz+a*Math.sin(theta)+k*.021-h*lean]),.0078,8,true)
+    }
+    m.rod(loop,tint(f.grip,.72),[x,railY,z-.03],[x,railY,z+.03],.0235,12)
+    m.housing(loop,tint(f.grip,.72),[x,railY-.03,z],[.03,.036,.058],.012,'x')
+    for(const k of sides)m.rod(rail,0xc9cccb,[x,railY,z+k*.03],[x,railY,z+k*.035],.0205,12)
+    return
+  }
+  m.tube(loop,f.grip,shape.map(([a,b])=>point(a,b)),.0091,8,true)
   const strapColor='MYF'.includes(f.code)?0x39312f:0xe0ddd5
   m.box(strap,strapColor,[(cx+x)/2,(railY+stem)/2,z],[.012,railY-stem,.026])
   m.box(loop,tint(f.grip,.83),[cx,stem+.004,cz],[.033,.023,.036])
@@ -302,7 +353,7 @@ function endWall(m:CoachMesh,f:TrainSpec,g:CarSpace,z:number,cab:boolean,side:nu
   m.sheet(lining,shade,S,-w,b,w,lo)
   m.sheet(lining,shade,S,-w,up,w,hi)
   m.sheet(lining,0xd6d7d0,S,-w,b,w,b+.056)
-  const openings=cab?[[-w+.093,-.398],[-.244,.244],[.398,w-.093]]:open?[[-.64,.64]]:[[-.294,.294]]
+  const openings=cab?[[-w+.093,-.398],[-.244,.244],[.398,w-.093]]:open?[[-wallHalf(g)+.07,wallHalf(g)-.07]]:[[-.294,.294]]
   let last=-w
   for(const [l,r] of openings){
     m.sheet(lining,shade,S,last,lo,l,up)
