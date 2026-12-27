@@ -4,6 +4,7 @@ import {$,all,badge,escape,icon} from './ui.ts'
 import {tr,local,lineName,modelName,stationName} from './i18n.ts'
 import {displayCode,displayText} from './identity.ts'
 import {isoScene} from './isotrain.ts'
+import {tipsHolder,startTips,stopTips} from './loader-tips.ts'
 import './loader.css'
 
 /** The ride loading screen is a small model of a station: the line's own train runs out of
@@ -11,7 +12,7 @@ import './loader.css'
  *  (drawn train, departure board, train photo, line diagram) remain behind ?loader=. */
 const kinds=['model','rail','board','photo','route'] as const
 type Kind=typeof kinds[number]
-let done=0
+let done=0,tipTurn=0
 
 export function showLoader(plan:Journey,photo:string){
   const forced=new URLSearchParams(location.search).get('loader') as Kind|null
@@ -32,7 +33,7 @@ export function showLoader(plan:Journey,photo:string){
     const art=(name:string,cls:string)=>`<img class="${cls}" src="./loader/${name}.webp" alt="" draggable="false">`
     body=`<div class="ld-stage"><div class="ld-scene">${art(istanbul?'ground':'ground-tokyo','')}<i class="ld-tint" style="-webkit-mask-image:url(${tint});mask-image:url(${tint})"></i>${art('train-'+line.train.code,'ld-run')}${art('front','')}</div></div>
       <div class="ld-top">${mark}<small>${name} · ${toward}</small><b>${escape(stationName(origin))}</b><em id="loading-status"></em></div>
-      <div class="ld-low"><div class="ld-foot"><span id="loading-message"></span><b id="loading-percent"></b></div><div class="ld-bar"><i></i></div>${cancel}</div>`
+      <div class="ld-low">${tipsHolder()}<div class="ld-foot"><span id="loading-message"></span><b id="loading-percent"></b></div><div class="ld-bar"><i></i></div>${cancel}</div>`
   }else if(kind==='rail'){
     // The train runs in from two stops back and pulls up where the ride begins.
     const calls=[start-2*dir,start-dir,start].map((i,n)=>{
@@ -78,6 +79,8 @@ export function showLoader(plan:Journey,photo:string){
   host.dataset.kind=kind
   host.style.setProperty('--line',line.color)
   host.innerHTML=`<div class="ld ld-${kind}">${body}</div>`
+  // Each ride opens on the next tip, so a short load still gets through them all in time.
+  startTips(host,tipTurn++)
   window.clearTimeout(closing)
   host.classList.remove('out')
   host.hidden=false
@@ -138,7 +141,7 @@ export function loaderComplete(){
 export function hideLoader(immediate=false){
   const host=$('#loading')
   cancelAnimationFrame(frame);frame=0;previous=0;settle=undefined
-  window.clearTimeout(closing)
+  window.clearTimeout(closing);stopTips()
   if(immediate||host.hidden){host.hidden=true;host.classList.remove('out');return}
   host.classList.add('out')
   closing=window.setTimeout(()=>{host.hidden=true;host.classList.remove('out')},fade)

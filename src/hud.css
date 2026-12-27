@@ -68,6 +68,7 @@
 #ride-info{justify-content:space-between;gap:8px;font-size:12px;color:#c6d2df}
 .key-action,.keys-drive button,.grid-n button{border-radius:8px;height:35px;font-size:12px;font-weight:650;border:1px solid #ffffff1b;background:#ffffff0f}
 .key-action{width:100%;justify-content:center;gap:6px;color:#1c160a;background:var(--amber);font-weight:670;font-size:13px;min-height:37px}
+.door-ico .leaf{transition:transform .9s cubic-bezier(.45,0,.2,1)}.door-ico .leaf rect{transition:opacity .45s}.door-ico.open .l{transform:translateX(-4.4px)}.door-ico.open .r{transform:translateX(4.4px)}.door-ico.open .leaf rect{opacity:0}
 .key-action:disabled{background:#434f5d;color:#d6e3ee;opacity:.78}
 .key-action:hover:not(:disabled){background:#ffc14c}
 .key-action.idle:not(:disabled),.key-action.idle:hover:not(:disabled){background:#ffffff0f;color:#d6e3ee;border-color:#ffffff1b}
@@ -286,3 +287,6 @@
 #assist-tip p{margin:5px 0 9px;font-size:12.5px;line-height:1.4;color:#d3dde8}
 #assist-tip button{font-size:12.5px;font-weight:680;height:30px;padding:0 13px;border-radius:8px;background:#1f6f5a;color:#eafff7}
 @keyframes tip-in{from{opacity:0;transform:translateY(8px)}}
+/* A pressed control's sign dips and springs back. */
+#game .console button .ico,#game .views button .ico{transition:transform .22s cubic-bezier(.3,1.7,.5,1)}
+#game .console button:active:not(:disabled) .ico,#game .views button:active .ico{transform:scale(.8);transition-duration:.06s}

@@ -1,5 +1,5 @@
 import type {CameraType} from './game.ts'
-import {icon,action,badge,escape,basis,$,all,prefs,operatorLabel,type Icon} from './ui.ts'
+import {icon,action,badge,escape,basis,$,all,prefs,operatorLabel,type Icon,doorIcon} from './ui.ts'
 import {displayCode} from './identity.ts'
 import {isEnglish,local,lineName,modelName,stationName,tr} from './i18n.ts'
 import {type Simulation,type Phase,arrivalWindow,notchLabel} from './simulation.ts'
@@ -314,7 +314,13 @@ export class Hud {
           sim.phase==='closing'?tr('閉扉中','Closing doors'):sim.phase==='opening'?tr('開扉中','Opening doors'):tr('ドアを開ける','Open doors')
         button.title=button.disabled?label:label+tr('（Space）',' (Space)')
         button.setAttribute('aria-label',label)
-        button.innerHTML=icon(correction?'RotateCcw':sim.phase==='open'||sim.phase==='opening'?'DoorOpen':'DoorClosed',16)+'<span>'+label+'</span>'
+        if(correction)button.innerHTML=icon('RotateCcw',16)+'<span>'+label+'</span>'
+        else{
+          // The sign stays in the button from one phase to the next, so its leaves can be seen sliding.
+          if(!button.querySelector('.door-ico'))button.innerHTML=doorIcon(16)+'<span></span>'
+          button.querySelector('.door-ico')!.classList.toggle('open',sim.phase==='open'||sim.phase==='opening')
+          button.querySelector('span')!.textContent=label
+        }
         all<HTMLButtonElement>('.keys-drive button,[data-act=emergency]').forEach(b=>b.disabled=!available)
         $('#assist').setAttribute('aria-pressed',String(sim.driverAssist))
       }
@@ -361,7 +367,7 @@ export class Hud {
        ${end?`<button class="btn ${s.plan.last!==undefined?'light':'amber'}" data-act="turn">${icon('ArrowUpDown',18)}${tr('反対方面へ折り返す','Start the return trip')}</button>`:`<button class="btn amber" data-act="resume">${icon('Play',18)}${tr('走行を再開','Resume trip')}</button>`}
        <button class="btn light" data-act="restart">${icon('RotateCcw',17)}${tr('最初からやり直す','Restart trip')}</button>
        <button class="btn light" data-act="exit">${icon('MapIcon',17)}${tr('路線マップに戻る','Back to network map')}</button>
-       <div class="menu-tools">${act('help',tr('操作方法','How to play'),'CircleHelp')}${act('settings',tr('設定','Settings'),'Settings')}${act('sound',tr('音声切替','Toggle sound'),prefs.muted?'VolumeOff':'Volume2')}${act('full',tr('全画面','Toggle fullscreen'),'Fullscreen')}</div>
+       <div class="menu-tools">${act('help',tr('操作方法','How to play'),'CircleHelp')}${act('settings',tr('設定','Settings'),'Settings')}${act('sound',tr('音声切替','Toggle sound'),prefs.muted?'VolumeOff':'Volume2')}</div>
 
     </article>`
   }

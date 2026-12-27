@@ -81,6 +81,38 @@ m_reader = box(0.16,0.05,0.2, at=[(x+0.2,_my-0.37,1.56) for x in _mx]) | move(_t
 m_word = box(0.5,0.04,0.09, at=[(x,_my-0.36,1.27) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#f2c200")
 m_tray = box(0.5,0.04,0.2, at=[(x,_my-0.36,1.03) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#9aa3ae", roughness=0.25)
 
+# Tokyo's ticket machines: a white bank of three touch-screen machines under a fare map (kiosk = 0 leaves it out)
+kiosk = 1
+_tm = _ev if city == "tokyo" and kiosk == 1 else _far
+_kx = 12.7
+_ky = -9.3
+_kf = _ky - 0.36
+kpad = box(4.6,3.4,0.14, at=(12.7,-9.8,0.07)) | move(_tm,0,0) | mat("plain", color="#dedad2", roughness=0.8)
+# as in Tokyo's stations: white machines set into a mustard wall. A strip of coloured labels on top,
+# the blue screen sunk into the body, a dark key strip, and a white desk standing out below with the slots
+_kb = _kf - 0.12
+_kd = _kb - 0.22
+k_body = box(3.7,0.72,2.3, at=(_kx,_ky,1.29)) | add(box(0.12,0.12,1.0, at=[(_kx-1.6,_ky+0.2,2.85),(_kx+1.6,_ky+0.2,2.85)])) | move(_tm,0,0) | mat("plain", color="#e3b233", roughness=0.6)
+k_kick = box(3.72,0.74,0.16, at=(_kx,_ky,0.22)) | move(_tm,0,0) | mat("plain", color="#8a8f96")
+k_unit = box(1.0,0.3,1.86, at=[(x,_kb+0.15,1.27) for x in _mx]) | cut(box(0.78,0.36,0.64, at=[(x,_kb,1.6) for x in _mx])) | add(box(1.0,0.24,0.6, at=[(x,_kb-0.1,0.66) for x in _mx])) | move(_tm,0,0) | mat("plain", color="#f1efe9", roughness=0.5)
+k_bezel = box(0.78,0.03,0.64, at=[(x,_kb+0.105,1.6) for x in _mx]) | move(_tm,0,0) | mat("plain", color="#20242a", roughness=0.3)
+k_screen = box(0.68,0.03,0.52, at=[(x,_kb+0.09,1.6) for x in _mx]) | move(_tm,0,0) | mat("neon", color="#6fc0f2", emissive="#5db4ee", emission=1.2)
+k_tiles = box(0.1,0.03,0.07, at=[(x-0.26,_kb+0.08,1.44+j*0.1) for x in _mx for j in range(4)]) | add(box(0.3,0.03,0.2, at=[(x+0.06,_kb+0.08,1.6) for x in _mx])) | move(_tm,0,0) | mat("plain", color="#f4f8fc")
+k_pink = box(0.24,0.03,0.11, at=[(x-0.3,_kb-0.012,2.08) for x in _mx]) | move(_tm,0,0) | mat("plain", color="#e85aa0")
+k_green = box(0.24,0.03,0.11, at=[(x,_kb-0.012,2.08) for x in _mx]) | move(_tm,0,0) | mat("plain", color="#8cc63f")
+k_orange = box(0.24,0.03,0.11, at=[(x+0.3,_kb-0.012,2.08) for x in _mx]) | move(_tm,0,0) | mat("plain", color="#f39a1e")
+k_keys = box(0.9,0.03,0.15, at=[(x,_kb-0.012,1.12) for x in _mx]) | add(box(0.3,0.03,0.2, at=[(x-0.2,_kd-0.012,0.78) for x in _mx])) | add(box(0.3,0.03,0.12, at=[(x-0.2,_kd-0.012,0.5) for x in _mx])) | move(_tm,0,0) | mat("plain", color="#22262c", roughness=0.35)
+k_pad = box(0.16,0.03,0.11, at=[(x,_kb-0.02,1.12) for x in _mx]) | add(box(0.34,0.03,0.035, at=[(x-0.2,_kd-0.012,0.91) for x in _mx])) | move(_tm,0,0) | mat("plain", color="#f2c21a")
+k_bowl = box(0.36,0.07,0.2, at=[(x+0.26,_kd-0.03,0.8) for x in _mx]) | move(_tm,0,0) | mat("plain", color="#b9bec4", roughness=0.25)
+# the fare map above: a white board with a few of the network's lines across it
+k_board = box(3.7,0.1,1.0, at=(_kx,_ky+0.2,3.25)) | move(_tm,0,0) | mat("plain", color="#2b3038")
+k_map = box(3.5,0.04,0.84, at=(_kx,_ky+0.14,3.25)) | move(_tm,0,0) | mat("plain", color="#f6f4ee")
+k_l1 = box(3.1,0.04,0.05, at=(_kx,_ky+0.11,3.44)) | add(box(0.05,0.04,0.4, at=(_kx-0.9,_ky+0.11,3.26))) | move(_tm,0,0) | mat("plain", color="#ff9c19")
+k_l2 = box(2.6,0.04,0.05, at=(_kx+0.2,_ky+0.11,3.26)) | add(box(0.05,0.04,0.36, at=(_kx+0.7,_ky+0.11,3.42))) | move(_tm,0,0) | mat("plain", color="#ea1634")
+k_l3 = box(2.9,0.04,0.05, at=(_kx-0.1,_ky+0.11,3.08)) | add(box(0.05,0.04,0.36, at=(_kx+0.1,_ky+0.11,3.24))) | move(_tm,0,0) | mat("plain", color="#00a870")
+k_l4 = box(0.05,0.04,0.62, at=(_kx+1.3,_ky+0.11,3.25)) | move(_tm,0,0) | mat("plain", color="#1681c8")
+k_dots = box(0.09,0.05,0.09, at=[(_kx-0.9,_ky+0.1,3.44),(_kx-0.9,_ky+0.1,3.08),(_kx+0.7,_ky+0.1,3.26),(_kx+0.7,_ky+0.1,3.44),(_kx+0.1,_ky+0.1,3.08),(_kx+0.1,_ky+0.1,3.26),(_kx+1.3,_ky+0.1,3.44),(_kx+1.3,_ky+0.1,3.08),(_kx+1.3,_ky+0.1,3.26)]) | move(_tm,0,0) | mat("plain", color="#ffffff")
+
 # a yellow taxi waiting past the ticket machines: boxy saloon, black bumpers and side strip, roof sign
 _ts = 1.0
 _tq = (13.3,-13.5,0)
@@ -117,15 +149,32 @@ cabtail = box(0.03,0.14,0.42, at=[(-1.9,0.68,1.08),(-1.9,-0.68,1.08)]) | scale(_
 cabsign = box(0.2,0.44,0.16, at=(0.1,0,1.66)) | bevel(top_rim,0.05) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("neon", color="#fff1b8", emissive="#ffe9a0", emission=1.2)
 
 # little people: on the platform, and coming in through the gate
-_coats = ["#c94f3d","#2f4f8f","#e0b23c","#3c7a5a","#7a4a86","#d9d4c8","#33363d","#c8793a"]
 _pp = [(rand(i,3)*27-13.5, 4.0+rand(i,9)*2.0, 0.95) for i in range(18)]
-_ep = [(5.2,-13.6,0.14),(6.3,-12.9,0.14),(4.4,-12.6,0.14),(7.4,-13.5,0.14),(5.0,-11.6,0.14),(6.0,-11.2,0.14),(8.6,-15.0,0),(3.0,-14.8,0),(10.4,-12.8,0.14),(6.8,-15.6,0),(11.5+_ti,-10.5,0.14),(13.9+_ti,-10.7,0.14)]
+_ep = [(5.2,-13.6,0.14),(6.3,-12.9,0.14),(4.4,-12.6,0.14),(7.4,-13.5,0.14),(5.0,-11.6,0.14),(6.0,-11.2,0.14),(8.6,-15.0,0),(3.0,-14.8,0),(9.8,-12.6,0.14),(6.8,-15.6,0),(11.5+_ti,-10.5,0.14),(13.9+_ti,-10.7,0.14),(12.1+_tm,-10.6,0.14),(13.6+_tm,-10.9,0.14)]
 _all = _pp + _ep
-people0 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==0]) | move(_st,0,0) | mat("plain", color=_coats[0])
-people1 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==1]) | move(_st,0,0) | mat("plain", color=_coats[1])
-people2 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==2]) | move(_st,0,0) | mat("plain", color=_coats[2])
-people3 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==3]) | move(_st,0,0) | mat("plain", color=_coats[3])
-heads = sphere(0.15, at=[(p[0],p[1],p[2]+0.78) for p in _all]) | move(_st,0,0) | mat("plain", color="#e3b999")
+# the people are eight posed figures from "Low Poly People Free Sample Pack" by Denys Almaral (Sketchfab, Free Standard licence).
+# The models are not kept in this repository: see people-bake.py. Paths are from the repository's root. Each kind stands two ways round.
+_n = len(_all)
+_ps = 0.85
+def _who(k,v) = [p for i,p in zip(range(_n),_all) if i%8==k and (i//8)%2==v]
+def _fig(k,v) = load("tools/loader-model/people/p"+str(k)+".obj") | scale(_ps) | rot(0,0,rand(k*2+v,5)*360)
+def _set(k,v) = _fig(k,v) | move(_who(k,v)[0][0],_who(k,v)[0][1],_who(k,v)[0][2]) | add(_fig(k,v), at=_who(k,v)[1:]) | move(_st,0,0)
+folk0a = _set(0,0) | mat("plain", texture="tools/loader-model/people/tex0.png", roughness=0.8)
+folk0b = _set(0,1) | mat("plain", texture="tools/loader-model/people/tex0.png", roughness=0.8)
+folk1a = _set(1,0) | mat("plain", texture="tools/loader-model/people/tex0.png", roughness=0.8)
+folk1b = _set(1,1) | mat("plain", texture="tools/loader-model/people/tex0.png", roughness=0.8)
+folk2a = _set(2,0) | mat("plain", texture="tools/loader-model/people/tex0-black.png", roughness=0.8)
+folk2b = _set(2,1) | mat("plain", texture="tools/loader-model/people/tex0-black.png", roughness=0.8)
+folk3a = _set(3,0) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk3b = _set(3,1) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk4a = _set(4,0) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk4b = _set(4,1) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk5a = _set(5,0) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk5b = _set(5,1) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk6a = _set(6,0) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk6b = _set(6,1) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk7a = _set(7,0) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
+folk7b = _set(7,1) | mat("plain", texture="tools/loader-model/people/tex1.png", roughness=0.8)
 
 # the train: four cars in the line's livery, its front at x = head
 _x0 = head - 4.3

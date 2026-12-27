@@ -8,7 +8,7 @@ out.mkdir(exist_ok=True); tmp.mkdir(exist_ok=True)
 SIZE,SPP,STOP=1600,96,11
 def render(name,**sets):
     path=tmp/(name+'.png')
-    subprocess.run([bob,'eval','-q','--size',f'{SIZE}x{SIZE}','--spp',str(SPP),'--render',str(path),'--set',';'.join(f'{k}={v}' for k,v in sets.items()),str(here/'station.pipe')],check=True,stderr=subprocess.DEVNULL)
+    subprocess.run([bob,'eval','-q','--size',f'{SIZE}x{SIZE}','--spp',str(SPP),'--render',str(path),'--set',';'.join(f'{k}={v}' for k,v in sets.items()),str(here/'station.pipe')],check=True,stderr=subprocess.DEVNULL,cwd=root)
     return Image.open(path)
 def webp(image,name,q=82):
     png=tmp/(name+'.png'); image.save(png)
@@ -34,7 +34,7 @@ for code,body,band,accent in fleet:
     webp(img.crop(box),'train-'+code,84)
 # how far the picture of the train moves for each metre of track
 def mark(head):
-    done=subprocess.run([bob,'eval','--json','--visibility','--size',f'{SIZE}x{SIZE}','--spp','1','--set',f'layer=2;head={head}',str(here/'station.pipe')],capture_output=True,text=True)
+    done=subprocess.run([bob,'eval','--json','--visibility','--size',f'{SIZE}x{SIZE}','--spp','1','--set',f'layer=2;head={head}',str(here/'station.pipe')],capture_output=True,text=True,cwd=root)
     return json.loads(done.stdout)['visibility']['parts']['t_sign']['visible_bbox_px']
 a,b=mark(0),mark(10)
 print(json.dumps({'box':[round(v/SIZE,5) for v in box],'perMetre':[round((b[0]-a[0])/10/SIZE,6),round((b[1]-a[1])/10/SIZE,6)],'stop':STOP,'ground':'#%02x%02x%02x'%black.getpixel((40,40)),'ground2':'#%02x%02x%02x'%black.getpixel((SIZE-40,SIZE-40))}))

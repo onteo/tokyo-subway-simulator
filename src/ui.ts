@@ -23,6 +23,8 @@ const icons={Lock,Sparkles,OctagonAlert,ShieldCheck,TrainFront,TrainFrontTunnel,
  ListFilter, Route, MousePointer2, PanelLeftClose, PanelLeftOpen, Sun, Moon, Sunset,CircleCheck,ExternalLink}
 export type Icon=keyof typeof icons
 export const icon=(name:Icon,size=18,width=1.85)=>`<svg aria-hidden="true" class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" fill="none">${icons[name].map(([tag,attrs])=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')}</svg>`
+/** The door button's sign: twin leaves that slide apart and back as the class `open` comes and goes. */
+export const doorIcon=(size=16)=>`<svg aria-hidden="true" class="ico door-ico" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="4" y="3" width="16" height="18" rx="2"/><g class="leaf l"><path d="M12 3v18"/><rect x="6.6" y="6.2" width="2.8" height="6" rx="1"/></g><g class="leaf r"><path d="M12 3v18"/><rect x="14.6" y="6.2" width="2.8" height="6" rx="1"/></g></svg>`
 export const $=<T extends HTMLElement=HTMLElement>(selector:string,root:ParentNode=document):T=>root.querySelector<T>(selector)!
 export const all=<T extends HTMLElement=HTMLElement>(selector:string,root:ParentNode=document)=>[...root.querySelectorAll<T>(selector)]
 export const action=(name:string,ico:Icon,title:string,size=19,cls='')=>`<button type="button" data-do="${name}" title="${title}" aria-label="${title}" class="ib ${cls}">${icon(ico,size)}</button>`

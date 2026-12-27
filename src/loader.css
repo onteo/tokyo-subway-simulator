@@ -126,7 +126,23 @@
 .ld-model .ld-cancel{display:block;margin:8px auto 0;color:#6b7280}
 /* A phone on its side: the words stand in a column on the left, the model on the right. */
 @media(orientation:landscape) and (max-height:520px){
-  .ld-model{--s:min(74vw,165vh);--drop:0vh}.ld-scene{left:66%}
+  .ld-model{--s:min(74vw,165vh);--drop:-7vh}.ld-scene{left:66%}
   .ld-model .ld-top{align-items:flex-start;text-align:left;width:40%;padding-top:0}.ld-model .ld-top .badge{--size:32px}
   .ld-low{align-self:flex-start;width:40%}.ld-low:before{display:none}.ld-model .ld-cancel{margin-left:0}
+}
+
+/* What the cab's controls do, one at a time above the loading bar. */
+.ld-tips{margin-bottom:18px;opacity:0;transform:translateY(6px)}
+.ld-tips.in{opacity:1;transform:none;transition:opacity .45s ease,transform .45s ease}
+.ld-tips p{margin:2px 0 0;font-size:13.5px;line-height:1.4;font-weight:500;color:#4d5562}
+.ld-tips b{font-size:15px;font-weight:750;letter-spacing:-.01em;color:#12161d}
+.tip-row{display:flex;align-items:center;gap:13px;text-align:left}
+/* the sign sits on a key like the cab's own */
+.tip-key{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:#1b222c;color:#f3f6fa;box-shadow:0 2px 0 #0c1117,0 6px 14px #12161d26}
+.tip-key.amber{background:#ffb03b;color:#1a1304;box-shadow:0 2px 0 #c9861f,0 6px 14px #ffb03b4d}
+.tip-key.red{background:#d8362f;color:#fff;box-shadow:0 2px 0 #9c221d,0 6px 14px #d8362f40}
+.tip-dots{display:flex;gap:5px;margin:11px 0 0 59px}
+.tip-dots i{width:5px;height:5px;border-radius:3px;background:#12161d2e;transition:width .3s}.tip-dots i.on{width:16px;background:var(--line)}
+@media(orientation:landscape) and (max-height:520px){
+  .ld-tips{margin-bottom:12px}.ld-tips p{font-size:12.5px}
 }

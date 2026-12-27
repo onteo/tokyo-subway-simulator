@@ -13,6 +13,7 @@ import {premiumDialog,search,stationDialog,modal,lineList,trainDialog,settings,s
 import {shell,renderChrome} from './shell.ts'
 import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
 import {playMusic,stopMusic} from './announce.ts'
+import {countRide,offerRating,ratingNative} from './rating.ts'
 import {armReminders,enableReminders,disableReminders,shouldOfferReminders,reminderOffer} from './reminders.ts'
 import {lineLocked,fairJourney,refreshPremium,onPremiumChange,buyPremium,restorePremium,premiumPrice,isPremium,gated,type Outcome} from './premium.ts'
 
@@ -284,9 +285,10 @@ async function init(){
     else if(on)toast(granted?text.on:text.denied)
   }
   function offerReminders(){
-    if(!shouldOfferReminders())return
+    if(!shouldOfferReminders())return false
     const text=reminderOffer()
     modal(text.title,`<p class="note">${text.body}</p><div class="offer-actions"><button class="btn amber" data-do="remind-yes">${text.yes}</button><button class="btn light" data-do="dismiss">${text.no}</button></div>`,'reminders')
+    return true
   }
   function preference(k:keyof Preferences,v:string){
     if(k==='reminders'){void reminders(v==='true');return}
@@ -317,7 +319,8 @@ async function init(){
     map.player=undefined;$('#continue').hidden=true
     map.setVisible(true);close();tools()
     // The first ride is over: the one moment we offer shift reminders.
-    if(played)offerReminders()
+    // After a few rides, and then weekly, the store's own star sheet; never on top of the reminder offer.
+    if(played){countRide();if(!offerReminders())void offerRating().then(asked=>{if(asked&&!ratingNative)toast('Store rating sheet requested')})}
   }
   function chart(line:Line,d:number,dir:Dir){
     $('#game').hidden=true;$('#hub').hidden=false;$('#continue').hidden=false
