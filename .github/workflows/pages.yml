@@ -26,6 +26,17 @@ jobs:
       - run: npm run build
         env:
           VITE_PAGES: '1'
+      # The look before the lighting update (1.0.3), playable at onceki/ so the
+      # two can be compared. Built last: its folder must not be in the way above.
+      - uses: actions/checkout@v4
+        with:
+          ref: e1334f49b98f0c6c96a13aa76c8e1baf4aa9aeee
+          path: onceki
+      - run: npm ci && npm run build
+        working-directory: onceki
+        env:
+          VITE_PAGES: '1'
+      - run: mv onceki/dist/client dist/client/onceki
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/client
