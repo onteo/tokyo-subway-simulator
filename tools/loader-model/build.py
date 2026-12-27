@@ -17,6 +17,8 @@ hexs=lambda n:'"#%06x"'%n
 # the still scene twice, with the line-coloured parts white and black: their difference is where the line's colour goes
 white=render('white',layer=1,linec='"#ffffff"').convert('RGB'); black=render('black',layer=1,linec='"#000000"').convert('RGB')
 webp(black,'ground',86)
+# Tokyo's own taxi stands by the entrance there: only the still ground differs
+webp(render('black-tokyo',layer=1,linec='"#000000"',city='"tokyo"').convert('RGB'),'ground-tokyo',86)
 r,g,b=ImageChops.subtract(white,black).split(); shade=ImageChops.lighter(ImageChops.lighter(r,g),b).point(lambda v:0 if v<10 else v)
 tint=Image.new('RGBA',black.size,(255,255,255,0)); tint.putalpha(shade); webp(tint,'tint',90)
 # what covers the train: the still scene cut out by the front layer's outline

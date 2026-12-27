@@ -1,6 +1,8 @@
 # Isometric station model for the ride loading screen. Rendered with Bob (github.com/Bndrwe/bob).
 # layer: 0 everything, 1 the still background, 2 the train alone, 3 what stands in front of the train.
 layer = 0
+# city: "istanbul" parks a yellow saloon taxi by the entrance, "tokyo" a tall deep-indigo one
+city = "istanbul"
 head = 11
 body = "#d2d4d7"
 band = "#ff8709"
@@ -63,24 +65,61 @@ gatesign = box(2.3,0.06,0.36, at=(6.0,-11.53,3.07)) | move(_ev,0,0) | mat("plain
 gatemark = box(0.42,0.06,0.42, at=(4.4,-11.53,3.07)) | move(_ev,0,0) | mat("plain", color=linec)
 windows = box(0.06,1.5,1.0, at=[(9.52,-9.9,1.9),(9.52,-7.5,1.9)]) | add(box(0.9,0.06,1.0, at=[(2.3,-11.52,1.9),(8.7,-11.52,1.9)])) | move(_ev,0,0) | mat("plain", color="#1a2233", roughness=0.2)
 
-# ticket machines in a row beside the entrance: grey cabinet on a pedestal, yellow frame, black panel
+_ti = _ev if city == "istanbul" else _far
+_tk = _ev if city == "tokyo" else _far
+# ticket machines in a row beside the entrance, in İstanbul only: grey cabinet on a pedestal, yellow frame, black panel
 _mx = [11.4,12.7,14.0]
 _my = -9.4
-mpad = box(4.6,3.4,0.14, at=(12.7,-9.8,0.07)) | move(_ev,0,0) | mat("plain", color="#dedad2", roughness=0.8)
-m_ped = box(0.6,0.5,0.6, at=[(x,_my,0.44) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#3d4249", roughness=0.6)
-m_cab = box(0.9,0.66,1.15, at=[(x,_my,1.3) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#646b74", roughness=0.5)
+mpad = box(4.6,3.4,0.14, at=(12.7,-9.8,0.07)) | move(_ti,0,0) | mat("plain", color="#dedad2", roughness=0.8)
+m_ped = box(0.6,0.5,0.6, at=[(x,_my,0.44) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#3d4249", roughness=0.6)
+m_cab = box(0.9,0.66,1.15, at=[(x,_my,1.3) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#646b74", roughness=0.5)
 _mfr = box(1.0,0.16,1.25) - box(0.7,0.4,0.95)
-m_frame = _mfr | move(_mx[0],_my-0.36,1.3) | add(_mfr, at=[(_mx[1],_my-0.36,1.3),(_mx[2],_my-0.36,1.3)]) | move(_ev,0,0) | mat("plastic", color="#f2c200", roughness=0.35)
-m_panel = box(0.72,0.04,0.97, at=[(x,_my-0.33,1.3) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#121418", roughness=0.35)
-m_screen = box(0.3,0.04,0.24, at=[(x-0.14,_my-0.36,1.56) for x in _mx]) | move(_ev,0,0) | mat("neon", color="#8fd0ff", emissive="#7cc8ff", emission=1.5)
-m_reader = box(0.16,0.05,0.2, at=[(x+0.2,_my-0.37,1.56) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#f2c200")
-m_word = box(0.5,0.04,0.09, at=[(x,_my-0.36,1.27) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#f2c200")
-m_tray = box(0.5,0.04,0.2, at=[(x,_my-0.36,1.03) for x in _mx]) | move(_ev,0,0) | mat("plain", color="#9aa3ae", roughness=0.25)
+m_frame = _mfr | move(_mx[0],_my-0.36,1.3) | add(_mfr, at=[(_mx[1],_my-0.36,1.3),(_mx[2],_my-0.36,1.3)]) | move(_ti,0,0) | mat("plastic", color="#f2c200", roughness=0.35)
+m_panel = box(0.72,0.04,0.97, at=[(x,_my-0.33,1.3) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#121418", roughness=0.35)
+m_screen = box(0.3,0.04,0.24, at=[(x-0.14,_my-0.36,1.56) for x in _mx]) | move(_ti,0,0) | mat("neon", color="#8fd0ff", emissive="#7cc8ff", emission=1.5)
+m_reader = box(0.16,0.05,0.2, at=[(x+0.2,_my-0.37,1.56) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#f2c200")
+m_word = box(0.5,0.04,0.09, at=[(x,_my-0.36,1.27) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#f2c200")
+m_tray = box(0.5,0.04,0.2, at=[(x,_my-0.36,1.03) for x in _mx]) | move(_ti,0,0) | mat("plain", color="#9aa3ae", roughness=0.25)
+
+# a yellow taxi waiting past the ticket machines: boxy saloon, black bumpers and side strip, roof sign
+_ts = 1.0
+_tq = (13.3,-13.5,0)
+_tw = [(1.22,0.7,0.3),(1.22,-0.7,0.3),(-1.22,0.7,0.3),(-1.22,-0.7,0.3)]
+_tlow = extrude2d([(-1.9,0.3),(1.9,0.3),(1.9,0.74),(1.84,0.87),(0.82,0.9),(-1.12,0.9),(-1.88,0.89)],-0.775,0.775) | rot(90,0,0)
+_tcab = extrude2d([(-1.15,0.88),(0.85,0.88),(0.4,1.32),(-0.85,1.32)],-0.72,0.72) | rot(90,0,0)
+_tarch = cyl(0.37,3) | rot(90,0,0)
+taxi = _tlow | add(_tcab) | cut(_tarch, at=[(1.22,0,0.3),(-1.22,0,0.3)]) | add(box(0.05,0.1,0.1, at=[(0.62,0.8,0.95),(0.62,-0.8,0.95)])) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plastic", color="#f0b90f", roughness=0.4)
+_tside = extrude2d([(-1.0,0.95),(0.66,0.95),(0.37,1.25),(-0.8,1.25)],-0.728,0.728) | rot(90,0,0)
+_tends = extrude2d([(-1.121,0.94),(0.8,0.94),(0.473,1.26),(-0.903,1.26)],-0.63,0.63) | rot(90,0,0)
+taxiglass = _tside | cut(box(0.07,2,1, at=(-0.2,0,1.1))) | add(_tends) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#1a2233", roughness=0.15)
+taxitrim = box(3.86,1.58,0.2, at=(0,0,0.42)) | cut(_tarch, at=[(1.22,0,0.3),(-1.22,0,0.3)]) | add(box(2.9,1.562,0.035, at=(0,0,0.64))) | add(box(0.016,1.556,0.5, at=[(0.72,0,0.67),(-0.2,0,0.67),(-1.0,0,0.67)])) | add(box(0.03,0.7,0.16, at=(1.9,0,0.7))) | add(box(0.05,1.5,0.04, at=(-0.2,0,1.34)))
+ | add(cyl(0.3,0.2, at=_tw, rot=(90,0,0))) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#1c1d20", roughness=0.7)
+taxihubs = cyl(0.17,0.22, at=_tw, rot=(90,0,0)) | add(box(0.02,0.5,0.1, at=(1.93,0,0.47))) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#c9ccd1", roughness=0.35)
+taxilamps = box(0.03,0.3,0.16, at=[(1.9,0.53,0.7),(1.9,-0.53,0.7)]) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#f4f6f8", roughness=0.2)
+taxiturn = box(0.05,0.1,0.16, at=[(1.89,0.73,0.7),(1.89,-0.73,0.7)]) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#f07a18")
+taxitail = box(0.03,0.34,0.16, at=[(-1.89,0.58,0.72),(-1.89,-0.58,0.72)]) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#c9272b")
+taxisign = box(0.2,0.52,0.15, at=(-0.2,0,1.43)) | bevel(top_rim,0.04) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#ffd21f")
+taxiword = box(0.21,0.4,0.06, at=(-0.2,0,1.43)) | scale(_ts) | move(_tq[0]+_ti,_tq[1],0) | mat("plain", color="#1c1d20")
+
+# Tokyo's taxi: tall and upright with a short bonnet, deep indigo, a lantern on the roof
+_kw = [(1.3,0.7,0.3),(1.3,-0.7,0.3),(-1.3,0.7,0.3),(-1.3,-0.7,0.3)]
+_karch = cyl(0.37,3) | rot(90,0,0)
+_kbody = extrude2d([(-1.97,0.3),(1.97,0.3),(1.97,0.8),(1.9,0.9),(1.15,1.0),(0.55,1.58),(-1.72,1.58),(-1.95,1.0)],-0.78,0.78) | rot(90,0,0)
+cab = _kbody | cut(_karch, at=[(1.3,0,0.3),(-1.3,0,0.3)]) | add(box(0.06,0.1,0.12, at=[(0.95,0.82,1.08),(0.95,-0.82,1.08)])) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("plastic", color="#1d2748", roughness=0.3)
+_kside = extrude2d([(-1.78,1.06),(0.98,1.06),(0.63,1.47),(-1.66,1.47)],-0.788,0.788) | rot(90,0,0)
+_kends = extrude2d([(-1.934,1.07),(1.09,1.07),(0.645,1.5),(-1.764,1.5)],-0.68,0.68) | rot(90,0,0)
+cabglass = _kside | cut(box(0.07,2,1, at=[(0.15,0,1.25),(-0.78,0,1.25),(-1.42,0,1.25)])) | add(_kends) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("plain", color="#10151f", roughness=0.15)
+cabtrim = box(3.98,1.585,0.14, at=(0,0,0.39)) | cut(_karch, at=[(1.3,0,0.3),(-1.3,0,0.3)]) | add(box(0.016,1.566,0.72, at=[(0.15,0,0.72),(-0.78,0,0.72)])) | add(box(0.03,0.8,0.14, at=(1.97,0,0.62)))
+ | add(cyl(0.3,0.2, at=_kw, rot=(90,0,0))) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("plain", color="#16171a", roughness=0.7)
+cabhubs = cyl(0.19,0.22, at=_kw, rot=(90,0,0)) | add(box(0.02,0.42,0.1, at=(1.99,0,0.45))) | add(box(0.03,0.9,0.03, at=(1.975,0,0.8))) | add(box(0.1,1.575,0.03, at=[(0.5,0,0.98),(-1.1,0,0.98)])) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("plain", color="#d3d6da", roughness=0.3)
+cablamps = box(0.03,0.36,0.13, at=[(1.96,0.56,0.8),(1.96,-0.56,0.8)]) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("plain", color="#f4f6f8", roughness=0.2)
+cabtail = box(0.03,0.14,0.42, at=[(-1.9,0.68,1.08),(-1.9,-0.68,1.08)]) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("plain", color="#c9272b")
+cabsign = box(0.2,0.44,0.16, at=(0.1,0,1.66)) | bevel(top_rim,0.05) | scale(_ts) | move(_tq[0]+_tk,_tq[1],0) | mat("neon", color="#fff1b8", emissive="#ffe9a0", emission=1.2)
 
 # little people: on the platform, and coming in through the gate
 _coats = ["#c94f3d","#2f4f8f","#e0b23c","#3c7a5a","#7a4a86","#d9d4c8","#33363d","#c8793a"]
 _pp = [(rand(i,3)*27-13.5, 4.0+rand(i,9)*2.0, 0.95) for i in range(18)]
-_ep = [(5.2,-13.6,0.14),(6.3,-12.9,0.14),(4.4,-12.6,0.14),(7.4,-13.5,0.14),(5.0,-11.6,0.14),(6.0,-11.2,0.14),(8.6,-15.0,0),(3.0,-14.8,0),(10.4,-12.8,0.14),(6.8,-15.6,0),(11.5,-10.5,0.14),(13.9,-10.7,0.14)]
+_ep = [(5.2,-13.6,0.14),(6.3,-12.9,0.14),(4.4,-12.6,0.14),(7.4,-13.5,0.14),(5.0,-11.6,0.14),(6.0,-11.2,0.14),(8.6,-15.0,0),(3.0,-14.8,0),(10.4,-12.8,0.14),(6.8,-15.6,0),(11.5+_ti,-10.5,0.14),(13.9+_ti,-10.7,0.14)]
 _all = _pp + _ep
 people0 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==0]) | move(_st,0,0) | mat("plain", color=_coats[0])
 people1 = cyl(0.17,0.62, at=[(p[0],p[1],p[2]+0.33) for i,p in zip(range(32),_all) if i%4==1]) | move(_st,0,0) | mat("plain", color=_coats[1])

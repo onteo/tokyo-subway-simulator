@@ -30,7 +30,7 @@ export function showLoader(plan:Journey,photo:string){
     // A stylesheet would look for the picture beside itself, so the mask is named from the page.
     const tint=new URL('./loader/tint.webp',document.baseURI).href
     const art=(name:string,cls:string)=>`<img class="${cls}" src="./loader/${name}.webp" alt="" draggable="false">`
-    body=`<div class="ld-stage"><div class="ld-scene">${art('ground','')}<i class="ld-tint" style="-webkit-mask-image:url(${tint});mask-image:url(${tint})"></i>${art('train-'+line.train.code,'ld-run')}${art('front','')}</div></div>
+    body=`<div class="ld-stage"><div class="ld-scene">${art(istanbul?'ground':'ground-tokyo','')}<i class="ld-tint" style="-webkit-mask-image:url(${tint});mask-image:url(${tint})"></i>${art('train-'+line.train.code,'ld-run')}${art('front','')}</div></div>
       <div class="ld-top">${mark}<small>${name} · ${toward}</small><b>${escape(stationName(origin))}</b><em id="loading-status"></em></div>
       <div class="ld-low"><div class="ld-foot"><span id="loading-message"></span><b id="loading-percent"></b></div><div class="ld-bar"><i></i></div>${cancel}</div>`
   }else if(kind==='rail'){
