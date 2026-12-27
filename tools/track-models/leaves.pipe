@@ -1,0 +1,24 @@
+# One spray of plane-tree leaves, drawn into the leaf cards of tree.pipe.
+SIZE = 1024
+SPP = 96
+N = 170
+def half(u) = 0.34*sin(pi*u**0.8)*(1-0.35*u)
+_leaf = sheet(rows=[[(v*half(u), u, 0.10*sin(pi*u)-0.22*abs(v)*half(u)) for v in (-1,-0.5,0,0.5,1)] for u in [0,0.12,0.28,0.45,0.62,0.8,0.93,1]], t=0.006) | smooth(50)
+greens = [(0.40,0.52,0.22),(0.33,0.46,0.19),(0.47,0.57,0.27),(0.28,0.40,0.18)]
+def green(k) = mat(_leaf, color=greens[k], roughness=0.7)
+def spot(i) = [(r*cos(a), r*sin(a), 0.16*rand(i,seed=23)-0.25*r*r) for r in [0.84*sqrt((i+0.3)/N)] for a in [2.39996*i]][0]
+def pick(k) = [i for i in range(N) if i % 4 == k]
+def lay(leaf, ids) = inst(leaf, at=[spot(i) for i in ids], rot=[(42*(rand(i,seed=31)-0.5), 50*(rand(i,seed=32)-0.5), 137.5*i-90+80*(rand(i,seed=33)-0.5)) for i in ids], scale=[(s,s,s) for i in ids for s in [0.17+0.075*rand(i,seed=34)]])
+_g0 = green(0)
+_g1 = green(1)
+_g2 = green(2)
+_g3 = green(3)
+l0 = lay(_g0, pick(0))
+l1 = lay(_g1, pick(1))
+l2 = lay(_g2, pick(2))
+l3 = lay(_g3, pick(3))
+_twig = tube([(0,0,-0.12),(0.3,0.2,-0.12),(0.62,0.3,-0.2)], [0.012,0.008,0.004])
+twigs = join(_twig, [_twig | rot(0,0,a) for a in (75,140,205,280)]) | mat("wood", color=(0.30,0.24,0.18))
+world(color=(1,1,1), strength=1)
+camera(at=(0,0,5), look=(0,0,0), ortho=true)
+render(size=(SIZE,SIZE), spp=SPP, tonemap=none, ground=false, transparent=true, bounces=5)

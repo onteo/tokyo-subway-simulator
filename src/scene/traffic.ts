@@ -19,6 +19,7 @@ export class Traffic {
   private disposed=false
   get cars(){return this.other.cars}
   get light(){return this.beam}
+  surroundings(open:number){this.other.surroundings(open)}
   distance=Infinity
   constructor(scene:T.Scene,c:Course,start:number,vehicles:Vehicle[]=[],now=0){
     this.scene=scene;this.c=c

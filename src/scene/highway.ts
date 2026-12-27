@@ -3,15 +3,8 @@ import * as T from 'three'
 import type {Course} from '../course.ts'
 import type {Batch} from './geometry.ts'
 import {canvasMap} from './materials.ts'
+import {model} from './models.ts'
 
-const crown=new T.IcosahedronGeometry(1,2)
-const vertices=crown.getAttribute('position')
-for(let i=0;i<vertices.count;i++){
- const point=new T.Vector3().fromBufferAttribute(vertices,i)
- point.multiplyScalar(1+.095*Math.sin(point.x*21+point.z*6)*Math.cos(point.y*24))
- vertices.setXYZ(i,point.x,point.y,point.z)
-}
-crown.computeVertexNormals()
 function onRoad(c:Course,d:number){
  const i=c.nearest(d).i
  return i>=10&&i<=15&&!c.tunnel(d)
@@ -253,9 +246,9 @@ export function streets(b:Batch,a:number,end:number){
    const k=Math.floor(d/4)+side
    if(k%3===0){
     const x=side*(31+Math.abs(k%4)),size=1.7+Math.abs(k%5)*.28
-    b.pole('base',d,x,h+1.6,.21,3.2,0x55422d)
-    b.place(crown,'base',d,x,h+3.85,size,size*1.4,size,k%2?0x405737:0x5a6937,k)
-    b.place(crown,'base',d+1,x+1,h+3.7,size*.74,size*.91,size*.8,0x52663a,k)
+    const wide=size*3.5,tall=size*3.35,turn=k*2.4
+    b.place(model('trunk'),'column',d,x,h,wide,tall,wide,0x6a5846,turn)
+    b.place(model('leaves'),'leaf',d,x,h,wide,tall,wide,[0xe2e4d2,0xd3d6b4,0xbccab6][k/3%3|0],turn)
    }
   }
  }

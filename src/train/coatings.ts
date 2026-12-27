@@ -283,7 +283,9 @@ const shading=`
       vec3 specColor=mix(vec3(1.0),diffuseColor.rgb,.18)*vec3(.90,.963,1.0);
       float strength=clamp(.22+dot(totalDiffuse,vec3(.22,.56,.22))*1.08,.22,1.0);
       float trimSpark=1.0-smoothstep(.017,.115,abs(cabinY-2.126+.047*bounce.x));
-      outgoingLight+=strength*glaze*(.092*trimBand+.32*ledBand+.18*trimSpark)*specColor*(1.0-.65*pillar);
+      outgoingLight+=strength*glaze*(.092*trimBand+.32*ledBand+.18*trimSpark)*specColor*(1.0-.65*pillar)*(1.0-railSky);
+      // Under the open sky the lacquer mirrors it instead of the station lamps.
+      outgoingLight+=totalSpecular*railSky*.45;
       // Low-clearance car roofs carry flush service covers and their seals.
       if((railProfile==1.0||railProfile==2.0)&&vCar.y>railSize.w-.157&&abs(localN.y)>.52){
         float stripe=1.0-smoothstep(.776,.804,abs(vCar.x));
@@ -362,7 +364,9 @@ const glazing=`
     float bars=.25+.75*smoothstep(.11,.28,fract(wz/4.2));
     float edgeSky=smoothstep(1.53,4.93,wy);
     float ambient=clamp(.39+length(totalSpecular)*2.83,.39,1.0);
-    outgoingLight+=ambient*cold*(.042*columns+.043*litSign*bars+.23*lamp*bars+.018*edgeSky);
+    outgoingLight+=ambient*cold*(.042*columns+.043*litSign*bars+.23*lamp*bars+.018*edgeSky)*(1.0-railSky);
+    outgoingLight+=totalSpecular*cold*railSky*(windscreen?1.5:.7);
+    diffuseColor.a=min(.95,diffuseColor.a+railSky*min(.3,dot(totalSpecular,vec3(.3))));
   } else if(!windscreen&&abs(n.x)>.66) {
     // Planar reflection of the opposite wall, seats, and real cabin strip lights.
     float toWall=(2.0*railSize.x-.138)/max(.015,abs(r.x));
@@ -451,6 +455,7 @@ export function makeCoatings(spec:TrainSpec,atlas:Texture,display:Texture) {
   const benchLength=bays.y-spec.doorWidth-.222
   const pitch=benchLength/Math.max(1,Math.round(benchLength/.457))
   const motion=new Vector4()
+  const sky={value:0}
   const depth=new MeshDepthMaterial()
   depth.customProgramCacheKey=()=> 'rail-depth'
   depth.onBeforeCompile=shader=>{
@@ -480,6 +485,7 @@ export function makeCoatings(spec:TrainSpec,atlas:Texture,display:Texture) {
       shader.uniforms.railProfile={value:profile}
       shader.uniforms.railPitch={value:pitch}
       shader.uniforms.railMotion={value:motion}
+      shader.uniforms.railSky=sky
       shader.uniforms.railDarkText={value:spec.code==='G'}
       shader.vertexShader=motionUniforms+varyings+shader.vertexShader.replace('#include <begin_vertex>',deformation+`
         vRail=railFinish/vec4(255.0,255.0,32.0,1.0);
@@ -506,6 +512,7 @@ export function makeCoatings(spec:TrainSpec,atlas:Texture,display:Texture) {
         uniform vec4 railMotion;
         uniform vec2 railDoors;
         uniform vec3 railSeat;
+        uniform float railSky;
         uniform float railCloth;
         uniform float railProfile;
         uniform float railPitch;
@@ -520,10 +527,10 @@ export function makeCoatings(spec:TrainSpec,atlas:Texture,display:Texture) {
           float deckGlow=0.0;
         `)
         .replace('#include <metalnessmap_fragment>','')
-        .replace('#include <opaque_fragment>',(key==='body'?shading:key==='glass'?glazing:labels)+'\n#include <opaque_fragment>')
+        .replace('#include <opaque_fragment>',(key==='body'?shading:key==='glass'?glazing:labels)+'\n#include <opaque_fragment>'+(key==='body'?'\nif(coat>3.5&&coat<4.5&&abs(vCarNormal.y)>.9)gl_FragColor.a=railProfile==4.0||railProfile==1.0?.62:.72;':''))
     }
   }
-  return {coatings,doors,bays,motion,depth,dispose:()=>{
+  return {coatings,doors,bays,motion,sky,depth,dispose:()=>{
     depth.dispose()
     grain.dispose()
     atlas.dispose()

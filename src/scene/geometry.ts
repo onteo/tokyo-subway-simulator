@@ -31,6 +31,7 @@ export class Batch{
   private meshes=new Map<string,Buffer>()
   private ownGeometry:T.BufferGeometry[]=[]
   private instances:T.InstancedMesh[]=[]
+  private fine:T.InstancedMesh[]=[]
   private translation=0
   private signs?:Set<string>
   ownSign(key:string){
@@ -117,9 +118,10 @@ export class Batch{
     for(const {shape,material,instances} of this.collections.values()){
       const mesh=new T.InstancedMesh(shape,material,instances.length)
       mesh.receiveShadow=material instanceof T.MeshStandardMaterial
-      mesh.castShadow=mesh.receiveShadow&&!material.transparent
+      mesh.castShadow=mesh.receiveShadow&&!material.transparent&&!shape.userData.flush
       instances.forEach(([m,c],idx)=>{mesh.setMatrixAt(idx,m);mesh.setColorAt(idx,c)})
       mesh.computeBoundingSphere()
+      if(shape.userData.fine)this.fine.push(mesh)
       this.instances.push(mesh)
       this.group.add(mesh)
     }
@@ -142,6 +144,8 @@ export class Batch{
     this.meshes.clear();this.frames.clear()
     return this
   }
+  /** Small fittings are drawn only while they are more than a pixel or two. */
+  closeUp(on:boolean){for(const mesh of this.fine)mesh.visible=on}
   /** Translate all of a gate's leaves along their local Z axes. */
   slide(distance:number){
     const delta=distance-this.translation

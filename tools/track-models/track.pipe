@@ -1,0 +1,14 @@
+# Track parts the game repeats every 0.625 m. Metres, x across the track,
+# y along it, z up from the railhead.
+
+# Concrete sleeper: lower between the rails, chamfered shoulders.
+def cut_at(x, top, w) = [(x,-w,-0.262),(x,-w-0.002,top-0.035),(x,-w+0.022,top),(x,w-0.022,top),(x,w+0.002,top-0.035),(x,w,-0.262)]
+sleeper = loft([cut_at(-1.13,-0.154,0.106), cut_at(-0.46,-0.150,0.108), cut_at(-0.30,-0.171,0.092), cut_at(0.30,-0.171,0.092), cut_at(0.46,-0.150,0.108), cut_at(1.13,-0.154,0.106)]) | flat() | mat("concrete")
+
+# One rail seat: ribbed plate and two bent spring clips with their bolts,
+# centred on the rail.
+_plate = box(0.30, 0.165, 0.016, at=(0,0,-0.143)) | bevel(top_rim, 0.005)
+_clip = tube([(0.128,-0.045,-0.128),(0.092,-0.047,-0.099),(0.056,0,-0.118),(0.092,0.047,-0.099),(0.128,0.045,-0.128)], 0.0105, segs=3)
+_bolt = cyl(0.017, 0.045, at=(0.100,0,-0.117), segs=5)
+_side = join(_clip, _bolt)
+seat = join(_plate, _side, _side | rot(0,0,180)) | flat() | mat("steel")

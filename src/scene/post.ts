@@ -45,13 +45,61 @@ void main(){
   float depth=log2(1.+min(50.,z(vUv)))/6.;
   gl_FragColor=vec4(ao,depth,0.,1.);
 }`
+// Reflections in level, polished floors: walk along the mirrored view ray
+// through the depth buffer at half resolution and pick up the lit frame.
+const mirror=`
+uniform sampler2D frame,zMap;
+uniform vec2 planes,lens,px;
+uniform vec3 up;
+varying vec2 vUv;
+float h(vec2 p){return fract(52.982*(fract(dot(p,vec2(.06711056,.00583715)))));}
+float z(vec2 p){
+  float v=textureLod(zMap,p,0.).x;
+  return planes.x*planes.y/(planes.y-v*(planes.y-planes.x));
+}
+vec2 spot(vec3 p){return .5+.5*p.xy/(-p.z*lens);}
+void main(){
+  gl_FragColor=vec4(0.);
+  float gloss=1.-texture2D(frame,vUv).a;
+  if(gloss<.04)return;
+  float depth=z(vUv);
+  if(depth>42.)return;
+  vec3 at=vec3((vUv*2.-1.)*lens*depth,-depth),eye=normalize(at);
+  float facing=-dot(eye,up);
+  if(facing<.015)return;
+  vec3 ray=reflect(eye,up);
+  at+=up*(.004+depth*.0012);
+  float jitter=h(floor(vUv/px)),before=0.,len=.05+.012*depth,far=len*(.4+jitter);
+  vec2 uv=vUv;float found=0.;
+  for(int i=0;i<30;i++){
+    vec3 p=at+ray*far;
+    if(p.z>-planes.x)break;
+    uv=spot(p);
+    if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;
+    float gap=-p.z-z(uv);
+    if(gap>0.&&gap<.12+(far-before)*1.35){
+      float near=before,end=far;
+      for(int j=0;j<5;j++){
+        float mid=(near+end)*.5;vec3 q=at+ray*mid;uv=spot(q);
+        if(-q.z-z(uv)>0.)end=mid;else near=mid;
+      }
+      far=end;found=1.;break;
+    }
+    before=far;len*=1.17;far+=len;
+  }
+  if(found<.5)return;
+  vec2 rim=smoothstep(vec2(0.),vec2(.09),uv)*smoothstep(vec2(0.),vec2(.09),1.-uv);
+  float fresnel=.045+.955*pow(1.-facing,5.);
+  float w=gloss*fresnel*rim.x*rim.y*(1.-smoothstep(24.,42.,depth))*(1.-smoothstep(9.,24.,far));
+  gl_FragColor=vec4(min(texture2D(frame,uv).rgb,vec3(5.))*w,w);
+}`
 const post=`
 uniform sampler2D frame;
-uniform sampler2D halo;
+uniform sampler2D halo,wide,mirrorMap;
 uniform sampler2D occlusionMap;
 uniform vec2 px;
 uniform float exposure;
-uniform float fx;
+uniform float fx,trace;
 varying vec2 vUv;
 float h(vec2 p){return fract(52.982*(fract(dot(p,vec2(.06711056,.00583715)))));}
 // Only average contact light, never the underlying colours. Depth in
@@ -71,6 +119,26 @@ float filterAO(vec2 tc){
   }
   return sum/weight;
 }
+// Undo the slight softness of the resolved frame. Work on relative luminance
+// and limit the step, so lamps and thin wires do not grow halos.
+float crisp(vec3 here,vec2 tc){
+  const vec3 k=vec3(.2126,.7152,.0722);
+  float c=dot(here,k);
+  float n=dot(texture2D(frame,tc+vec2(px.x,0.)).rgb,k),s=dot(texture2D(frame,tc-vec2(px.x,0.)).rgb,k);
+  float e=dot(texture2D(frame,tc+vec2(0.,px.y)).rgb,k),w=dot(texture2D(frame,tc-vec2(0.,px.y)).rgb,k);
+  float detail=(4.*c-min(n,2.)-min(s,2.)-min(e,2.)-min(w,2.))/(c+.25*(n+s+e+w)+.03);
+  return 1.+clamp(detail*.17,-.2,.2)*(1.-smoothstep(1.2,2.6,c));
+}
+// The half-size trace is noisy by one pixel. A small tent hides it and gives
+// the honed stone its slightly soft image.
+vec4 polished(vec2 tc){
+  vec4 sum=texture2D(mirrorMap,tc)*.2;
+  for(int i=0;i<4;i++){
+    float x=i<2?-1.:1.,y=i==0||i==2?-1.:1.;
+    sum+=texture2D(mirrorMap,tc+vec2(x,y)*px*1.7)*.12+texture2D(mirrorMap,tc+vec2(x*.35,y*2.1)*px*2.2)*.08;
+  }
+  return sum;
+}
 vec3 curve(vec3 x){
   // Filmic highlight roll-off with a low black toe and restrained saturation.
   x=max(x,vec3(0.));
@@ -81,9 +149,18 @@ void main(){
   vec2 v=(tc-.5);
   vec3 hdr=texture2D(frame,tc).rgb;
   vec3 glow=texture2D(halo,tc).rgb;
-  float ao=fx>.5?filterAO(tc):1.;
-  hdr=hdr*ao+glow*.201;
-  hdr*=exposure*(1.04-.76*dot(v,v));
+  if(fx>.5){
+    // Lamps and screens make their own light: contact shade must not dim them.
+    float lit=smoothstep(.85,1.9,dot(hdr,vec3(.2126,.7152,.0722)));
+    hdr*=crisp(hdr,tc)*mix(filterAO(tc),1.,lit);
+    glow+=texture2D(wide,tc).rgb*.55;
+  }
+  if(trace>.5){
+    vec4 m=polished(tc);
+    hdr=hdr*(1.-m.a)+m.rgb;
+  }
+  hdr+=glow*.201;
+  hdr*=exposure*(1.04-(fx>.5?.5:.76)*dot(v,v));
   hdr*=vec3(1.,1.008,1.025);
   vec3 c=curve(hdr);
   float l=dot(c,vec3(.2126,.7152,.0722));
@@ -122,6 +199,11 @@ export class Film {
   private a:T.WebGLRenderTarget
   private b:T.WebGLRenderTarget
   private ao:T.WebGLRenderTarget
+  private wide:T.WebGLRenderTarget
+  private soft:T.WebGLRenderTarget
+  private mirror:T.WebGLRenderTarget
+  private tracing:T.ShaderMaterial
+  trace=false
   private contact:T.ShaderMaterial
   private radiance?:T.WebGLCubeRenderTarget
   private probeCam?:T.CubeCamera
@@ -159,12 +241,18 @@ export class Film {
     this.b=this.a.clone()
     this.ao=new T.WebGLRenderTarget(16,16,{type,format:T.RGFormat,depthBuffer:false,
       minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+    this.wide=this.a.clone();this.soft=this.a.clone();this.mirror=this.a.clone()
+    this.tracing=new T.ShaderMaterial({vertexShader,fragmentShader:mirror,depthTest:false,depthWrite:false,uniforms:{
+      frame:{value:this.main.texture},zMap:{value:this.main.depthTexture},planes:{value:new T.Vector2()},
+      lens:{value:new T.Vector2()},px:{value:new T.Vector2()},up:{value:new T.Vector3()}
+    }})
     this.contact=new T.ShaderMaterial({vertexShader,fragmentShader:occlusion,depthTest:false,depthWrite:false,uniforms:{
       zMap:{value:this.main.depthTexture},px:{value:new T.Vector2()},planes:{value:new T.Vector2()},radius:{value:36}
     }})
     this.result=new T.ShaderMaterial({vertexShader,fragmentShader:post,depthTest:false,depthWrite:false,uniforms:{
       frame:{value:this.main.texture},halo:{value:this.a.texture},occlusionMap:{value:this.ao.texture},
-      exposure:{value:1},fx:{value:1},px:{value:new T.Vector2()}
+      wide:{value:this.wide.texture},mirrorMap:{value:this.mirror.texture},
+      exposure:{value:1},fx:{value:1},trace:{value:0},px:{value:new T.Vector2()}
     }})
     this.glow=new T.ShaderMaterial({vertexShader,fragmentShader:bright,depthTest:false,depthWrite:false,uniforms:{
       inputFrame:{value:this.main.texture},pixel:{value:new T.Vector2()}
@@ -174,13 +262,18 @@ export class Film {
     }})
     this.quad=new FullScreenQuad(this.result)
   }
-  resize(w:number,h:number,high:boolean,samples:number){
+  resize(w:number,h:number,quality:'auto'|'high'|'low',samples:number){
+    const high=quality!=='low'
     const msaa=Math.min(this.renderer.capabilities.maxSamples,samples)
     if(this.main.samples!==msaa){this.main.dispose();this.main.samples=msaa}
-    this.high=high
+    this.high=high;this.trace=quality==='high'&&this.hdr
     this.main.setSize(w,h)
     this.a.setSize(Math.max(1,w>>2),Math.max(1,h>>2));this.b.setSize(this.a.width,this.a.height)
     this.result.uniforms.px.value.set(1/w,1/h)
+    const far=(n:number)=>high?Math.max(1,n>>4):1
+    this.wide.setSize(far(w),far(h));this.soft.setSize(far(w),far(h))
+    this.mirror.setSize(this.trace?w>>1:1,this.trace?h>>1:1)
+    this.tracing.uniforms.px.value.set(1/this.mirror.width,1/this.mirror.height)
     this.ao.setSize(high?w:1,high?h:1)
     this.contact.uniforms.radius.value=h*.085
     this.contact.uniforms.px.value.set(1/w,1/h)
@@ -222,7 +315,7 @@ export class Film {
     try{return renderer.compileAsync(scene,camera)}
     finally{renderer.setRenderTarget(previous)}
   }
-  render(scene:T.Scene,camera:T.PerspectiveCamera){
+  render(scene:T.Scene,camera:T.PerspectiveCamera,up?:T.Vector3){
     const r=this.renderer
     r.info.reset()
     r.setRenderTarget(this.main)
@@ -237,18 +330,34 @@ export class Film {
       u.inputFrame.value=this.b.texture;u.delta.value.set(0,k/this.a.height)
       r.setRenderTarget(this.a);this.quad.render(r)
     }
+    if(this.high){
+      // A second, wider veil around lamps, taken from the finished small glow.
+      for(const [from,to,x,y] of [[this.a,this.soft,1,0],[this.soft,this.wide,0,1]] as const){
+        u.inputFrame.value=from.texture;u.delta.value.set(x*1.3/this.wide.width,y*1.3/this.wide.height)
+        r.setRenderTarget(to);this.quad.render(r)
+      }
+    }
+    if(this.trace&&up){
+      const m=this.tracing.uniforms
+      m.planes.value.set(camera.near,camera.far)
+      m.lens.value.y=Math.tan(camera.fov*Math.PI/360)/camera.zoom
+      m.lens.value.x=m.lens.value.y*camera.aspect
+      m.up.value.copy(up).transformDirection(camera.matrixWorldInverse)
+      r.setRenderTarget(this.mirror)
+      this.quad.material=this.tracing;this.quad.render(r)
+    }
     const v=this.result.uniforms
     if(this.high){
       this.contact.uniforms.planes.value.set(camera.near,camera.far)
       r.setRenderTarget(this.ao)
       this.quad.material=this.contact;this.quad.render(r)
     }
-    v.exposure.value=this.exposure;v.fx.value=Number(this.high)
+    v.exposure.value=this.exposure;v.fx.value=Number(this.high);v.trace.value=Number(this.trace&&!!up)
     r.setRenderTarget(null)
     this.quad.material=this.result;this.quad.render(r)
   }
   dispose(){
     this.radiance?.dispose();this.dissolve.dispose();this.probeBox.geometry.dispose()
-    for(const t of [this.main,this.a,this.b,this.ao,this.contact,this.result,this.glow,this.gauss,this.quad])t.dispose()
+    for(const t of [this.main,this.a,this.b,this.ao,this.wide,this.soft,this.mirror,this.tracing,this.contact,this.result,this.glow,this.gauss,this.quad])t.dispose()
   }
 }

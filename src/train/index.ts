@@ -29,6 +29,8 @@ export interface Train {
   /** Select the visible passenger interior without moving any axle or parent transform. */
   setInteriorCar:(index:number)=>void
   refreshLanguage:()=>void
+  /** 0 in tunnels and stations, 1 under the open sky. */
+  surroundings:(open:number)=>void
   update:(speedKmh:number,notch:number,leftDoor:number,rightDoor:number,timeSeconds:number,stationName:string,atStation?:boolean,lineSpeed?:number)=>void
   dispose:()=>void
 }
@@ -138,6 +140,7 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
     seated:seatedPlace(f),
     setInteriorCar,
     refreshLanguage:prints.refreshLanguage,
+    surroundings(open){materials.sky.value=open},
     update(speed,notch,left,right,time,next,atStation,lineSpeed){
       const l=clamp(left),r=clamp(right)
       materials.doors.set(l,r)

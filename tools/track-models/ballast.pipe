@@ -1,0 +1,34 @@
+# Crushed granite ballast: one 1.2 m tile that repeats without a seam.
+# Rendered from straight above under an even white sky, so the picture is the
+# colour of the stones times the light that reaches down between them.
+T = 1.2
+SPP = 96
+SIZE = 2048
+hues = [(0.62,0.605,0.585),(0.50,0.49,0.48),(0.70,0.685,0.66),(0.58,0.54,0.495),(0.43,0.425,0.42),(0.63,0.59,0.54)]
+def rock(k) = icosphere(1, 1) | deform(noise, amount=0.75, scale=0.8, seed=11+7*k, octaves=3) | scale(1, 0.80+0.05*(k%3), 0.62+0.06*(k%4)) | flat() | mat("concrete", color=hues[k], roughness=0.9)
+# Jittered grids stacked in layers. A stone near an edge gets a twin on the
+# opposite side.
+def wrap(v) = [v] + ([v+T] if v < 0.07-T/2 else []) + ([v-T] if v > T/2-0.07 else [])
+def px(i, n, s) = ((i % n)+0.5+0.8*(rand(i, seed=s+1)-0.5))/n*T-T/2
+def py(i, n, s) = (floor(i/n)+0.5+0.8*(rand(i, seed=s+2)-0.5))/n*T-T/2
+# [x, y, z, size, turns]
+def layer(n, k, s, z, lo, hi, keep) = [[x, y, z+0.012*rand(i, seed=s+3), lo+(hi-lo)*rand(i, seed=s+6), (360*rand(i, seed=s+7), 50*(rand(i, seed=s+8)-0.5), 360*rand(i, seed=s+9))]
+  for i in range(n*n) if floor(6*rand(i, seed=s+4)) == k and rand(i, seed=s+5) < keep for x in wrap(px(i,n,s)) for y in wrap(py(i,n,s))]
+def bed(k) = layer(34, k, 100, 0, 0.020, 0.030, 1) + layer(27, k, 200, 0.019, 0.023, 0.036, 0.93) + layer(23, k, 300, 0.038, 0.025, 0.038, 0.6)
+def lay(rock, all) = inst(rock, at=[(s[0],s[1],s[2]) for s in all], rot=[s[4] for s in all], scale=[(s[3],s[3],s[3]) for s in all])
+_r0 = rock(0)
+_r1 = rock(1)
+_r2 = rock(2)
+_r3 = rock(3)
+_r4 = rock(4)
+_r5 = rock(5)
+s0 = lay(_r0, bed(0))
+s1 = lay(_r1, bed(1))
+s2 = lay(_r2, bed(2))
+s3 = lay(_r3, bed(3))
+s4 = lay(_r4, bed(4))
+s5 = lay(_r5, bed(5))
+floor_ = box(1.44, 1.44, 0.01, at=(0,0,-0.02)) | mat("concrete", color=(0.13,0.12,0.11))
+world(color=(1,1,1), strength=1)
+camera(at=(0,0,5), look=(0,0,0), ortho=true)
+render(size=(SIZE,SIZE), spp=SPP, tonemap=none, ground=false, bounces=4)

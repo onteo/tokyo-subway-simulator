@@ -1,6 +1,8 @@
 import * as T from 'three'
+import {istanbul} from '../region.ts'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {random} from './geometry.ts'
+import {faceSun} from './sky.ts'
 import type {Preferences} from '../ui.ts'
 export const font='"Noto Sans JP Variable","Yu Gothic UI",sans-serif'
 export const latin='"Inter Variable",Arial,sans-serif'
@@ -13,7 +15,7 @@ export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D,w
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
   return tex
 }
-const names={cement:'concrete_wall_009',liner:'concrete_slab_wall_02',bed:'concrete_floor_03',stone:'gravel_floor',granite:'granite_tile_03',tile:'long_white_tiles',porcelain:'interior_tiles',grime:'metal_plate_02'}
+const names={cement:'concrete_wall_009',liner:'concrete_slab_wall_02',bed:'concrete_floor_03',stone:'track_ballast',granite:'granite_tile_03',tile:'long_white_tiles',porcelain:'interior_tiles',grime:'metal_plate_02'}
 const dim={cement:1.82,liner:2.1,bed:2.5,stone:1.7,granite:1.8,tile:1.27,porcelain:1.9,grime:2}
 export type LightMode='day'|'dusk'|'night'
 export function lightingMode(choice:Preferences['light']):LightMode{
@@ -105,6 +107,7 @@ export class Surfaces{
     }
     return this.copies.get(key)!
   }
+  paintedGloss(on:boolean){this.material('reflection').visible=on;this.material('reflection',true).visible=on}
   private tactile(){
     for(const bump of [true,false]){
       const texture=canvasMap(256,256,(c,w,h)=>{
@@ -132,11 +135,11 @@ export class Surfaces{
   async load(progress:(value:number)=>void,ginza=false){
     const loader=new T.TextureLoader()
     const hdr=new HDRLoader()
-    const step=()=>progress(++this.progress/(ginza?30:29))
+    const step=()=>progress(++this.progress/(29+Number(ginza)+Number(istanbul)))
     const environment=async(key:'stationEnv'|'sky'|'darkSky',name:string)=>{
       const map=this.keep(await hdr.loadAsync('./materials/'+name+'.hdr'))
       map.mapping=T.EquirectangularReflectionMapping
-      this[key]=map;step()
+      this[key]=key==='stationEnv'?map:faceSun(map);step()
     }
     const print=async()=>{
       const img=this.keep(await loader.loadAsync(new URLSearchParams(location.search).get('city')==='istanbul'?'./art/istanbul.png':'./art/posters.webp?v=2'))
@@ -172,6 +175,15 @@ export class Surfaces{
         }
         step()
       }):undefined,
+      istanbul?loader.loadAsync('./materials/track_leaves.webp').then(tex=>{
+        tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+        // Keep the soft normals of the whole crown on both sides of a card.
+        const leaf=new T.MeshStandardMaterial({map:this.keep(tex),vertexColors:true,alphaTest:.42,side:T.DoubleSide,roughness:.78})
+        leaf.onBeforeCompile=shader=>{
+          shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+        }
+        this.set('leaf',leaf);step()
+      }):undefined,
       environment('stationEnv','dresden_station_night'),environment('sky','kloofendal_38d_partly_cloudy_puresky'),
       environment('darkSky','qwantani_dusk_1_puresky'),print(),
       loader.loadAsync('./art/facades.png').then(tex=>{
@@ -191,6 +203,17 @@ export class Surfaces{
         }))
       })
     ])
+    // Polished stone leaves how strongly it mirrors in the unused alpha of the
+    // frame, where the traced reflections of the high preset read it.
+    const floor=this.material('granite')
+    floor.customProgramCacheKey=()=> 'polished-floor'
+    floor.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        #include <opaque_fragment>
+        float level=smoothstep(.9,.99,abs(dot(normalize(vNormal),viewMatrix[1].xyz)));
+        gl_FragColor.a=1.-level*clamp(1.12-1.15*roughnessFactor,.12,1.);
+      `)
+    }
     // The faces of instanced moulded parts are far smaller than one metre.
     // Sample in local object metres to avoid stretching a full concrete slab
     // over one clamp, sleeper or steel post.

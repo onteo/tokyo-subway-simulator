@@ -1,0 +1,12 @@
+# Street tree: trunk and limbs, and the places of the leaf cards around them.
+# About 1 unit high; the game scales and turns every copy.
+R = 0.27
+def ball(i, n) = [acos(1-1.72*(i+0.5)/n), 2.39996*i+0.7*rand(i, seed=4)]
+def tip(i, n, r) = [(0.98*r*sin(b[0])*cos(b[1]), 0.98*r*sin(b[0])*sin(b[1]), 0.655+1.06*r*cos(b[0])) for b in [ball(i, n)]][0]
+_trunk = tube([(0,0,-0.03),(0.004,0.002,0.02),(0.012,-0.006,0.22),(-0.004,0.006,0.42),(0.006,0,0.66)], [0.030,0.021,0.017,0.014,0.005], segs=6)
+def limb(i) = [tube([(0.004,0,0.33+0.035*i), (0.42*p[0],0.42*p[1],0.42+0.035*i), (0.86*p[0],0.86*p[1],0.86*p[2]+0.05)], [0.010,0.007,0.003], segs=3) for p in [tip(3*i+2, 17, R)]][0]
+wood = join(_trunk, [limb(i) for i in range(5)]) | smooth(60) | mat("wood")
+# Outer shell and a sparser heart, so no light shows straight through.
+_card = plane(0.235, 0.235)
+shell = inst(_card, at=[tip(i, 34, R) for i in range(34)], rot=[(34+degrees(ball(i,34)[0])*0.55+40*(rand(i,seed=7)-0.5), 0, degrees(ball(i,34)[1])+90+60*(rand(i,seed=8)-0.5)) for i in range(34)], scale=[(s,s,s) for i in range(34) for s in [0.86+0.36*rand(i,seed=9)]])
+heart = inst(_card, at=[tip(i, 9, 0.6*R) for i in range(9)], rot=[(90,0,40*i) for i in range(9)], scale=[(1.3,1.3,1.3) for i in range(9)])

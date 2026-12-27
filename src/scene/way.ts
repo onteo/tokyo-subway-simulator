@@ -1,6 +1,7 @@
 import {streets} from './highway.ts'
 import * as T from 'three'
 import {Batch,PI,random,tint,type ProfilePoint} from './geometry.ts'
+import {model} from './models.ts'
 import {canvasMap,latin,type Surfaces} from './materials.ts'
 import {clamp,smoothstep} from '../lines.ts'
 import {Course} from '../course.ts'
@@ -52,13 +53,17 @@ function rails(b:Batch,a:number,z:number,second:boolean){
     }
     b.sweep('grime',a,z,[[-.23,-.124],[.23,-.124]],0x9d8171,.91,2.3,x0)
     interval(a,z,1.25,d=>b.box('steel',d,x0(d),-.118,.466,.015,.023,0x4d413c))
-  }else b.sweep(stone?'stone':'bed',a,z,[[-width,-.32,.2],[-1.34,-.274,.64],[-1,-.264],[-.5,-.29],[0,-.28],[1.1,-.275],[1.5,-.28,.55],[width,-.32,.2]],stone?0xada9a5:0x9d9b99,stone?1.35:2.4,2.5,x0,pat)
+  }else b.sweep(stone?'stone':'bed',a,z,stone?
+    // Clean stones fill the cribs almost to the top of the sleepers and slope
+    // down past their ends.
+    [[-width,-.35,.55],[-1.58,-.215,.94],[-1.36,-.18],[-.6,-.186],[0,-.194],[.6,-.186],[1.36,-.18],[1.58,-.215,.94],[width,-.35,.55]]:
+    [[-width,-.32,.2],[-1.34,-.274,.64],[-1,-.264],[-.5,-.29],[0,-.28],[1.1,-.275],[1.5,-.28,.55],[width,-.32,.2]],stone?0xfffaf2:0x9d9b99,stone?1.2:2.4,2.5,x0,pat)
   if(!bridge)b.sweep('rubber',a,z,[[-1.77,-.42],[1.77,-.42]],0x252226,1,3,x0)
   for(const s of [-1,1]){
     const x=g*s
     b.sweep('grime',a,z,[[x-.07,-.15,.4],[x-.068,-.132],[x-.012,-.112],[x-.011,-.052],[x-.035,-.044],[x-.033,-.013],[x+.032,-.013],[x+.035,-.044],[x+.011,-.052],[x+.012,-.112],[x+.071,-.132],[x+.07,-.15,.4]],0xa88570,.65,2.2,x0)
     b.sweep('chrome',a,z,[[x-.034,-.02,.55],[x-.032,-.004],[x-.02,0],[x+.022,0],[x+.033,-.004],[x+.034,-.02,.52]],0xeceef2,1,2,x0)
-    b.sweep('rubber',a,z,[[x-.135,-.194,.25],[x,-.195,.06],[x+.135,-.194,.25]],0x392c22,1,2,x0)
+    if(!stone)b.sweep('rubber',a,z,[[x-.135,-.194,.25],[x,-.195,.06],[x+.135,-.194,.25]],0x392c22,1,2,x0)
   }
   if(c.line.code==='E'){
     b.sweep('steel',a,z,[[-.18,-.095],[-.145,-.074],[.145,-.074],[.18,-.095]],0xa9a8a1,1,2,x0)
@@ -66,14 +71,10 @@ function rails(b:Batch,a:number,z:number,second:boolean){
   const rng=random(Math.round(a*112))
   interval(a,z,.625,d=>{
     const x=x0(d)
-    b.box('sleeper',d,x,-.212,2.26,.124,.216,tint(bridge?0x553d32:ground?0x716862:0x544f4a,.53+rng()*.51))
+    if(bridge)b.box('sleeper',d,x,-.212,2.26,.124,.216,tint(0x553d32,.53+rng()*.51))
+    else b.place(model('sleeper'),'sleeper',d,x,0,1,1,1,tint(ground?0x8b867e:0x5d5955,.72+rng()*.36))
     if(second)return
-    for(const side of [-1,1]){
-      b.box('steel',d,x+side*g,-.144,.266,.018,.151,0x50382b)
-      for(const clip of [-1,1]){
-        b.box('base',d,x+side*g+clip*.092,-.119,.05,.044,.075,0x594336,0,.14)
-      }
-    }
+    for(const side of [-1,1])b.place(model('seat'),'steel',d,x+side*g,0,1,1,1,0x5b4638)
   })
   if(t.wire){
     if(c.line.code==='M1A'&&m.i===14&&Math.abs((a+z)/2-m.d)<=m.half)return

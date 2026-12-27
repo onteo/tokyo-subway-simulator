@@ -18,12 +18,16 @@ import {Skyline} from './cityscape.ts'
 import {Traffic} from './traffic.ts'
 import {Rivers} from './rivers.ts'
 import {StopLine} from './stopline.ts'
+import {skyLight,sunSide} from './sky.ts'
+import {istanbul} from '../region.ts'
 
-const worldUp=new T.Vector3(0,1,0)
+const worldUp=new T.Vector3(0,1,0),origin=new T.Vector3()
+const sunSpace=new T.Matrix4(),sunBack=new T.Matrix4()
 const len=60
 const viewSettings={passenger:65,cab:68,window:61,exterior:53,front:67,platform:73,road:65}
 const skyBlue=new T.Color(0x91b2ca),night=new T.Color(0x17283c),dusk=new T.Color(0xb38f88)
 const dark=new T.Color(0x060910),inside=new T.Color(0x101a23)
+const openAir=new T.Color(0xf6f1e4)
 const sunlit=new T.Color(0xfff4e5),sunset=new T.Color(0xffc8a0),moonlit=new T.Color(0x94b6ef)
 export class RailWorld {
   renderer:T.WebGLRenderer
@@ -60,6 +64,12 @@ export class RailWorld {
   private pmrem?:T.PMREMGenerator
   private env?:T.WebGLCubeRenderTarget
   private localEnv?:T.WebGLCubeRenderTarget
+  private skyEnv?:T.WebGLCubeRenderTarget
+  private skyFor=''
+  private shadowReach=0
+  private sunward=new T.Vector3()
+  private ahead=new T.Vector3()
+  private up=new T.Vector3()
   private reflectionAt=-1
   private shadowPlane=new T.PlaneGeometry()
   private contacts:T.Mesh[]=[]
@@ -241,7 +251,9 @@ export class RailWorld {
     const cap=quality==='high'?4200000:quality==='low'?960000:2500000
     const m=this.resolution.scale*Math.min(ratio,Math.sqrt(cap/(w*h)))
     const width=Math.round(w*m),height=Math.round(h*m)
-    this.renderer.setSize(width,height,false);this.film.resize(width,height,quality!=='low',quality==='low'?0:4)
+    this.renderer.setSize(width,height,false);this.film.resize(width,height,quality,quality==='low'?0:4)
+    // Traced reflections replace the painted light bands on the platforms.
+    this.kit.paintedGloss(!this.film.trace)
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
   }
   updateSettings(){
@@ -269,6 +281,8 @@ export class RailWorld {
         this.stations.set(s.index,station)
       }
     }
+    const sight=(prefs.quality==='high'?85:prefs.quality==='low'?26:50)+len*.5
+    for(const [i,b] of this.track)b.closeUp(Math.abs((i+.5)*len-this.eyeDistance)<sight)
     let budget=true
     for(const s of this.stations.values()){
       if(s.pending){
@@ -359,6 +373,43 @@ export class RailWorld {
       camera.rotateX(clamp(pitch+tilt-.0015*sim.accel,-1.46,1.46))
     }
   }
+  /** Outdoors the paint, glass and rails mirror the sky that is really above
+   * them. Only a line that leaves the tunnel pays for the extra radiance map. */
+  private openSky(){
+    if(prefs.quality==='low'||this.film.colorSpace!=='HDR'||!this.course.track.zones.some(z=>!z[1]))return
+    const key=this.day==='day'?'day':'dark'
+    if(this.skyFor===key)return this.skyEnv
+    this.skyFor=key
+    const map=skyLight(key==='day'?this.kit.sky:this.kit.darkSky)
+    this.skyEnv?.dispose()
+    this.skyEnv=this.pmrem!.fromEquirectangular(map)
+    map.dispose()
+    return this.skyEnv
+  }
+  /** Fit the sun's shadow to the view: tight under a station roof, wide and
+   * pushed ahead of the lens in the open. Move it in whole texels so the edges
+   * stay still while the train is running. */
+  private aimSun(x:number,y:number,z:number,outside:number){
+    const light=this.direct,cam=light.shadow.camera
+    const reach=Math.round(mix(16,prefs.quality==='high'?44:32,outside))
+    if(reach!==this.shadowReach){
+      this.shadowReach=reach
+      Object.assign(cam,{top:reach,bottom:-reach,left:-reach,right:reach,near:1,far:64+reach*1.5})
+      cam.updateProjectionMatrix()
+      light.shadow.normalBias=.014+reach*.0009
+      light.shadow.radius=mix(4.2,1.9,outside)
+    }
+    const low=this.day==='dusk'?9.5:14
+    this.sunward.set(mix(-12,17*sunSide.x,outside),mix(22,low,outside),mix(-12,17*sunSide.z,outside)).setLength(27.8+reach*.75*outside)
+    this.ahead.set(0,0,-1).applyQuaternion(this.camera.quaternion).setY(0).normalize().multiplyScalar(reach*.62*outside)
+    const target=light.target.position.set(x,y,z).add(this.ahead)
+    const texel=2*reach/light.shadow.mapSize.x
+    sunSpace.lookAt(this.sunward,origin,worldUp);sunBack.copy(sunSpace).transpose()
+    target.applyMatrix4(sunBack)
+    target.x=Math.round(target.x/texel)*texel;target.y=Math.round(target.y/texel)*texel
+    target.applyMatrix4(sunSpace)
+    light.position.copy(target).add(this.sunward)
+  }
   private lights(probes=true){
     const sim=this.sim,c=this.course,head=sim.position+c.halfTrain
     const camd=this.eyeDistance
@@ -378,16 +429,18 @@ export class RailWorld {
     }
     const skyMap=light==='day'?this.kit.sky:this.kit.darkSky
     this.scene.background=sky>0?skyMap:dark
-    this.scene.backgroundIntensity=(nightTime?.022:twilight?.72:.64)*sky
+    this.scene.backgroundIntensity=(nightTime?.022:twilight?.72:1.02)*sky
     this.scene.backgroundBlurriness=0
     this.scene.environment=this.env!.texture
     this.scene.environmentRotation.y=pt.yaw+PI*.25
     const exteriorLight=outside*sun
     this.scene.environmentIntensity=.065+.285*station+.36*exteriorLight
-    this.ambient.intensity=.091+.58*station+.99*exteriorLight
-    this.direct.position.set(pt.x-12,pt.y+22,pt.z-12)
-    this.direct.target.position.set(pt.x,pt.y,pt.z)
-    this.direct.intensity=.05+1.42*station+2.46*exteriorLight
+    this.ambient.intensity=.091+.64*station+(light==='day'?istanbul?.92:1.15:.86)*exteriorLight
+    // A clear day is a warm sun several times stronger than the blue sky, so
+    // sunlit and shaded sides separate. Overcast evenings keep the soft ratio.
+    this.aimSun(pt.x,pt.y,pt.z,outside)
+    this.ambient.color.set(0xe1edff).lerp(openAir,nightTime?0:outside)
+    this.direct.intensity=.05+1.42*station*(1-.8*exteriorLight)+(twilight?3.6:light==='day'?4.3:2.46)*exteriorLight
     this.direct.color.set(0xf2f8ff).lerp(twilight?sunset:nightTime?moonlit:sunlit,outside)
     const luminaire=(light:T.SpotLight,start:number,end:number,sy:number,ey:number)=>{
       const a=c.frame(start),b=c.frame(end)
@@ -409,21 +462,38 @@ export class RailWorld {
       const pos=c.place(dist,x,inStation?3.98:2.55)
       light.color.set(inStation?n%2?0xecf5ff:0xffedcb:0xbbd5ff)
       light.position.set(pos.x,pos.y,pos.z)
-      light.intensity=(inStation?17.8:3.1)*(c.tunnel(dist)?1:.42)*(1-smoothstep(9,15,Math.abs(dist-camd)))
+      // A lamp right over the cab roof would burn a white spot into the frame
+      // of the windscreen: point lights here pass through the roof.
+      const roof=this.mode==='cab'?mix(.22,1,smoothstep(1.2,5,Math.abs(dist-camd))):1
+      light.intensity=roof*(inStation?12.6:3.1)*(c.tunnel(dist)?1:.42)*(1-smoothstep(9,15,Math.abs(dist-camd)))
     }
     const centre=this.train.cars[this.listenerCar].position
     this.bounce.position.copy(centre).y+=this.train.floor+1.82
     this.bounce.intensity=.92+.84*station
     this.fog.color.copy(dark).lerp(inside,station*.65).lerp(nightTime?night:twilight?dusk:skyBlue,outside)
     this.fog.density=mix(.0175-.0057*station,nightTime?.0045:.00116,outside)
-    this.film.exposure=mix(.94-.17*station,nightTime?1.01:twilight?.81:.57,outside)
+    // Floors follow the gradient of the track, and so does their mirror plane.
+    const run=this.course.frame(camd+4)
+    this.up.set(-run.dx*(run.y-pt.y)/4,1,-run.dz*(run.y-pt.y)/4).normalize()
+    this.film.exposure=mix(.94-.17*station,nightTime?1.01:twilight?.81:.63,outside)
+    let base=this.env!
+    const open=outside>0?this.openSky():undefined
+    if(open){
+      const strength=nightTime?.035:twilight?.34:.62
+      this.scene.environment=this.film.blendProbe(base,open,outside,this.scene.environmentRotation.y)
+      if(outside>=1)base=open
+      this.scene.environmentIntensity=mix(this.scene.environmentIntensity,strength,outside)
+      this.scene.environmentRotation.y=0
+    }
+    this.train.surroundings(outside)
+    this.traffic?.surroundings(outside)
     if(probes&&station>.02&&prefs.quality!=='low'&&this.film.colorSpace==='HDR'){
       if(this.reflectionAt!==s.index)this.captureEnvironment(s.index,s.d)
       if(this.localEnv){
         const blend=smoothstep(.02,.96,station)
-        this.scene.environment=this.film.blendProbe(this.env!,this.localEnv,blend,this.scene.environmentRotation.y)
+        this.scene.environment=this.film.blendProbe(base,this.localEnv,blend,this.scene.environmentRotation.y)
         this.scene.environmentRotation.y=0
-        this.scene.environmentIntensity=mix(this.scene.environmentIntensity,.16+.52*station,blend)
+        this.scene.environmentIntensity=mix(this.scene.environmentIntensity,.16+.52*station,blend*(1-.5*exteriorLight))
       }
     }
   }
@@ -464,7 +534,7 @@ export class RailWorld {
     this.advance();this.locate();this.lights()
     this.traffic?.update(this.sim.position,this.sim.elapsed)
     this.stopLine.update(this.sim,this.eyeDistance,now)
-    this.film.render(this.scene,this.camera)
+    this.film.render(this.scene,this.camera,this.up)
 
   }
   dispose(){
@@ -475,7 +545,7 @@ export class RailWorld {
     this.track.clear();this.stations.clear()
     this.highway?.dispose();this.city.dispose();this.rivers.dispose();this.stopLine.dispose();this.traffic?.dispose();this.train?.dispose();this.env?.dispose();this.pmrem?.dispose()
     this.direct.shadow.dispose();this.lamp.shadow.dispose()
-    this.localEnv?.dispose();this.shadowPlane.dispose()
+    this.localEnv?.dispose();this.skyEnv?.dispose();this.shadowPlane.dispose()
     this.kit.dispose();this.film.dispose();this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.scene.clear()
