@@ -163,6 +163,51 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
       return surface(x,mix(a,b,v))
     },m.detailed?n:Math.max(2,Math.ceil(n/2)),k)
   }
+  /** One window with rounded corners: painted corners flush with the mask, a
+   * rolled aluminium lip, the rubber seal and the glass. They all follow one
+   * outline, so every layer keeps its width and depth round the corner. */
+  function roundedWindow(x0:number,x1:number,y0:number,y1:number,r:number){
+    // An even number of steps puts a vertex on the diagonal of every corner.
+    const turn=m.detailed?10:6,long=m.detailed?14:7,tall=4
+    // Counterclockwise from the lower end of the right-hand edge.
+    const edges=[[x1-r,y0+r,x1-r,y1-r,tall],[x1-r,y1-r,x0+r,y1-r,long],[x0+r,y1-r,x0+r,y0+r,tall],[x0+r,y0+r,x1-r,y0+r,long]]
+    const count=2*(tall+long)+4*turn
+    const rim=(u:number,inset:number):[number,number]=>{
+      let at=u*count
+      for(let k=0;k<4;k++){
+        const [ax,ay,bx,by,n]=edges[k],last=k===3
+        const straight=at<=n,arc=clamp((at-n)/turn)
+        if(straight||at<=n+turn||last){
+          const t=straight?at/n:1,angle=(k+(straight?0:arc))*Math.PI/2
+          return [mix(ax,bx,t)+(r-inset)*Math.cos(angle),mix(ay,by,t)+(r-inset)*Math.sin(angle)]
+        }
+        at-=n+turn
+      }
+      return [x1,y0+r]
+    }
+    const ring=(mat:Finish,color:number,i0:number,d0:number,i1:number,d1:number)=>
+      m.patch(mat,color,(u,v)=>S(mix(d0,d1,v))(...rim(u,mix(i0,i1,v))),count,1)
+    for(const dx of sides)for(const dy of sides){
+      const cx=dx>0?x1-r:x0+r,cy=dy>0?y1-r:y0+r
+      m.patch(paint,body,(u,v)=>{
+        const angle=(dx*dy>0?1-u:u)*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle)
+        const reach=mix(r,(r+.002)/Math.max(c,s),v)
+        return S()(cx+dx*reach*c,cy+dy*reach*s)
+      },turn,1)
+    }
+    ring(trim,0x707577,-.006,.002,.009,.006)
+    ring(rubber,undercoat,.007,.006,.015,.009)
+    ring(rubber,undercoat,.015,.009,.026,-.001)
+    // The glass ends under the seal. Its columns crowd towards the round corners.
+    const q=.021,w=r-q,columns=2*turn+long
+    m.patch(pane,0x142537,(u,v)=>{
+      const n=u*columns,left=n<turn,right=n>columns-turn
+      const angle=clamp((left?n:right?columns-n:turn)/turn)*Math.PI/2
+      const run=w*(1-Math.cos(angle)),drop=w*(1-Math.sin(angle))
+      const x=left?x0+q+run:right?x1-q-run:mix(x0+r,x1-r,(n-turn)/long)
+      return S()(x,mix(y0+q+drop,y1-q-drop,v))
+    },columns,4)
+  }
   const lowerColor=c==='E'?band:c==='I'?band:body
   const topColor=c==='G'?band:c==='I'?band:c==='E'?band:body
   const rimColor=c==='I'||c==='T'||c==='Y'||c==='F'||c==='Z'?band:body
@@ -221,17 +266,10 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     strip(paint,mask,left,a,y0,raisedHead,0,3,3)
     strip(paint,mask,v,right,y0,raisedHead,0,3,3)
     if(c==='M1A'){
-      // Rolled aluminium corner and the inset rubber glazing seal.
-      for(const dx of sides)for(const dy of sides){
-        const x=dx>0?v:a,y=dy>0?raisedHead(x):y0(x)
-        const r=edge?.064:.104
-        for(const [radius,depth,finish,color] of [[r,.016,trim,0x171e22],[r+.017,.02,paint,body]] as const){
-          m.patch(finish,color,(u,t)=>{
-            const angle=u*Math.PI/2,scale=mix(radius,(r+.017)/Math.max(Math.cos(angle),Math.sin(angle)),t)
-            return S(depth)(x+dx*(scale*Math.cos(angle)-r-.017),y+dy*(scale*Math.sin(angle)-r-.017))
-          },8,1)
-        }
-      }
+      roundedWindow(a,v,y0(a),raisedHead(a),edge?.081:.121)
+      // Short anti-glare sun visor behind the front window.
+      if(i===1)strip(rubber,0x122027,a+.023,v-.023,raisedHead(a)-.074,raisedHead(a)-.024,-.035,12)
+      continue
     }
     const seal=.023
     for(const [margin,fg] of [[0,0x707577],[.009,undercoat]] as const){
