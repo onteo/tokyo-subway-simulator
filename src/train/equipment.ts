@@ -2,6 +2,7 @@ import type { TrainSpec } from './fleet'
 import { CoachMesh, alloy, chrome, enamel, flatAt, paint, rubber, sideAt, sides, tint, trim, type Finish, type V } from './geometry'
 import type {CarSpace} from './shell'
 import {outerPlan,slab,sweep,bayEnd} from './ends'
+import {paris} from '../region.ts'
 const frame=0x3d4446
 const dark=0x1d2225
 const steel=0x62696b
@@ -66,6 +67,16 @@ function bogie(m:CoachMesh,f:TrainSpec,z:number){
       m.rod(trim,steel,p(-.078),p(-.048),r+.017,n,r+.006,false)
       m.rod(rubber,0x252728,p(.069),p(.084),r*.778,n)
       m.rod(trim,frame,p(.077),p(.198),r*.433,10)
+      if(paris){
+        // Rubber tyres run outside the steel wheels, and small flat wheels bear on the guide bars.
+        const t=(offset:number):V=>[x+d*offset,.49,zz]
+        m.rod(rubber,0x141617,t(.1),t(.37),.49,n)
+        m.rod(trim,0x5d6366,t(.37),t(.378),.3,n)
+        m.rod(trim,0x2a2e30,t(.378),t(.384),.12,10)
+        const gz=zz+end*.72
+        m.rod(rubber,0x16181a,[x+d*.42,.2,gz],[x+d*.42,.36,gz],.19,12)
+        m.rod(trim,0x666c6f,[x+d*.42,.36,gz],[x+d*.42,.37,gz],.1,10)
+      }
       m.box(enamel,0x4c5051,[x+d*.167,r,zz],[.196,.204,.349])
       m.rod(trim,steel,p(.225),p(.278),.115,9)
       if(m.detailed){

@@ -194,8 +194,8 @@ function* decals(spec:TrainSpec,destination:string,service:string,stops:readonly
     destinationBoard()
     texture.needsUpdate=true
   }
-  draw(c,A.number,ist?'#fff':spec.code==='G'?cHex(spec.body):'#192329',()=>{
-    text(c,spec.number,241,107,139,ist?'#151a23':spec.code==='G'?'#141516':'#eeeedd',700,433)
+  draw(c,A.number,ist?'#fff':paris?'#0c0f12':spec.code==='G'?cHex(spec.body):'#192329',()=>{
+    text(c,spec.number,241,107,139,ist?'#151a23':paris?'#f2f4f1':spec.code==='G'?'#141516':'#eeeedd',700,433)
   })
   draw(c,A.emblem,'#f2f5f2',()=>{
     if(cityMark){c.drawImage(cityMark,89,0,122,176,22,0,148,192);return}

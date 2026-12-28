@@ -38,7 +38,7 @@ function bandProfile(f:TrainSpec):[number,number,number][]{
   const a=f.band,b=f.accent
   switch(f.code){
     case 'M1A':return [[-.21,.364,b],[.465,.708,a]]
-    case 'G': return paris?[[.56,.72,a],[.78,1.97,0x171c21],[1.97,2.07,a]]:[[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
+    case 'G': return paris?[[.5,.72,a],[1.97,2.07,a]]:[[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
     case 'M': return []
     case 'H': return [[.56,.65,0xf0f5f6],[.65,.70,b],[.70,.746,a]]
     case 'T': return [[.37,.474,b],[.474,.605,a],[.605,.628,0xe6f0f1]]
@@ -141,6 +141,10 @@ function carDoor(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number,z:number,index:n
   const doorColor=f.code==='A'?f.band:f.body
   const liningColor='GHM'.includes(f.code)?0xe8e4dd:0xe1e1dc
   m.sheet(painted(f),f.body,S,z-D/2,top,z+D/2,eave)
+  if(paris){
+    m.sheet(paint,0x171c21,sideAt(o+side*.004),z-D/2,top,z+D/2,b+1.97)
+    m.sheet(paint,f.band,sideAt(o+side*.004),z-D/2,b+1.97,z+D/2,b+2.07)
+  }
   m.sheet(lining,cream,sideAt(i),z-D/2,top,z+D/2,eave)
   m.sheet(painted(f),f.body,S,z-D/2,b-.225,z+D/2,b)
   if(f.code==='M1A')m.sheet(paint,f.accent,sideAt(o+side*.003),z-D/2,b-.21,z+D/2,b)
@@ -181,6 +185,14 @@ function carDoor(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number,z:number,index:n
       m.sheet(paint,f.accent,S,lo,b+.013,hi,b+.364)
       m.sheet(paint,f.band,S,lo,b+.465,hi,b+.708)
     }else if(!'IAE'.includes(f.code))stripe(m,f,outer,lo+.003,hi-.003)
+    if(paris){
+      // Dark leaf round the glass, and the yellow strip down the meeting edge of each pane.
+      const S=sideAt(outer+side*.004),dark=0x171c21,y0=b+.76,y1=frameTop-.004,w0=center-ww/2,w1=center+ww/2
+      m.sheet(paint,dark,S,lo+.003,y0,w0,y1);m.sheet(paint,dark,S,w1,y0,hi-.003,y1)
+      m.sheet(paint,dark,S,w0,wy+wh/2,w1,y1);m.sheet(paint,dark,S,w0,y0,w1,wy-wh/2)
+      const edge=center-d*(ww/2-.03),far=edge-d*.055
+      m.sheet(paint,0xf4c400,sideAt(outer+side*.005),Math.min(edge,far),wy-wh/2+.06,Math.max(edge,far),wy+wh/2-.06)
+    }
     m.slide=[0,0]
   }
   const ledY=b+dh+.116
@@ -243,12 +255,15 @@ function crewSide(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number){
   const b=f.floor, z0=front,z1=cabBack, o=side*half,i=side*(half-.115)
   const size=Math.min(.704,(z1-z0)*.55),dc=z1-size/2-.09
   panel(m,{z0,z1:dc-size/2,bottom:b-.225,top:eave,wy:b+1.302,ww:Math.max(.07,dc-size/2-z0-.08),wh:.906,
-    radius:.055,outer:o,inner:i,skin:painted(f),color:f.body,inside:0xa7a491})
+    radius:.055,outer:o,inner:i,skin:painted(f),color:paris?0x2b3034:f.body,inside:0xa7a491})
   panel(m,{z0:dc-size/2,z1:dc+size/2,bottom:b-.038,top:b+1.85,wy:b+1.238,ww:size-.187,wh:.915,
-    radius:.048,outer:o-side*.013,inner:i,skin:painted(f),color:f.code==='A'?0xcccac1:f.body,inside:0xcac5b6})
-  m.sheet(painted(f),f.body,sideAt(o),z1-.091,b-.225,z1,eave)
-  m.sheet(painted(f),f.body,sideAt(o),dc-size/2,b-.225,dc+size/2,b-.038)
-  m.sheet(painted(f),f.body,sideAt(o),dc-size/2,b+1.85,dc+size/2,eave)
+    radius:.048,outer:o-side*.013,inner:i,skin:painted(f),color:f.code==='A'?0xcccac1:paris?0x2b3034:f.body,inside:0xcac5b6})
+  const grey=paris?0x2b3034:f.body
+  m.sheet(painted(f),grey,sideAt(o),z1-.091,b-.225,z1,eave)
+  m.sheet(painted(f),grey,sideAt(o),dc-size/2,b-.225,dc+size/2,b-.038)
+  m.sheet(painted(f),grey,sideAt(o),dc-size/2,b+1.85,dc+size/2,eave)
+  // Paris: the cab end is dark grey; white returns below the band behind the corner.
+  if(paris)m.sheet(paint,f.body,sideAt(o+side*.002),z0+.5,b-.2,z1,b+.5)
   m.sheet(desk,0xb4ae9d,sideAt(i),dc-size/2,b+1.85,z1,eave)
   m.sheet(desk,0xb4ae9d,sideAt(i),dc+size/2,b,z1,b+1.85)
   m.ring(trim,0x515658,sideAt(o+side*.006),dc,b+.904,size+.022,1.904,.019,.013,sideAt(o-side*.014))
@@ -299,7 +314,13 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
       }else panel(m,{z0:a,z1:v,bottom:b-.225,top:eave,wy,ww:porthole?.73:width,wh:porthole?.73:.916,radius:porthole?.359:.054,
         outer:o,inner:i,skin:finish,color:f.body,inside:['G','M'].includes(f.code)?paris?0xecece9:0xf0e6df:0xe7e9e6})
       stripe(m,f,o,a,v)
-      if(f.code==='I'||f.code==='E'||f.code==='A'||paris){
+      if(paris){
+        const S=sideAt(o+side*.004),dark=0x171c21,lo=b+.76,hi=b+1.97
+        if(width>.15){
+          m.sheet(paint,dark,S,a,lo,mid-width/2,hi);m.sheet(paint,dark,S,mid+width/2,lo,v,hi)
+          m.sheet(paint,dark,S,mid-width/2,lo,mid+width/2,wy-.458);m.sheet(paint,dark,S,mid-width/2,wy+.458,mid+width/2,hi)
+        }else m.sheet(paint,dark,S,a,lo,v,hi)
+      }else if(f.code==='I'||f.code==='E'||f.code==='A'){
         const S=sideAt(o+side*.004)
         const color=f.code==='A'?0x85817f:f.band
         for(const d of sides){
