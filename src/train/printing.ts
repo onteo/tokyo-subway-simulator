@@ -191,7 +191,6 @@ function* decals(spec:TrainSpec,destination:string,service:string,stops:readonly
   })
   draw(c,A.operator,'#f8faf7',()=>{
     if(cityMark){
-      c.drawImage(cityMark,89,0,122,176,4,17,26,94)
       text(c,'HALİÇ KENT METROSU',209,68,57,'#003675',800,338);return
     }
     drawOperator(c,code,65,64,55)

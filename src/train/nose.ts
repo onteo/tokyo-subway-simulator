@@ -407,13 +407,14 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   signCard(placard.destination,dx,displayY,dw,c==='G'?.209:.239)
   const sx=split?.517:.704*w
   signCard(placard.service,sx,displayY,split?.317:.354,c==='G'?.173:.196)
-  if(c==='G')signCard(placard.number,(l+r)/2,b+.177,.388,.127)
+  if(c==='G')signCard(placard.number,(l+r)/2,b+.177,.388,.127,.011)
   else if(c==='M')signCard(placard.number,(l+r)/2,b+.858,.391,.127)
   else if(c==='E')signCard(placard.number,-.285,b+.829,.455,.122)
   else if(c==='I'||c==='A')signCard(placard.number,-.83,b+1.769,.434,.103)
-  else if(c==='S')signCard(placard.number,.912,b+.677,.382,.101)
+  else if(c==='S')signCard(placard.number,.912,b+.677,.382,.101,.014)
   else if(c==='N')signCard(placard.number,(l+r)/2,displayY,.486,.161)
-  else signCard(placard.number,(l+r)/2,b+(c==='C'?.327:c==='T'?.355:.539),.422,.12)
+  // Numbers on bare paint sit just above the stripes, or contact shading darkens round them.
+  else signCard(placard.number,(l+r)/2,b+(c==='C'?.327:c==='T'?.355:.539),.422,.12,c==='T'?.031:c==='C'?.018:.014)
   if(c==='A'||c==='I')signCard(placard.emblem,-.552,b+1.768,.104,.104)
   if(c==='E')signCard(placard.emblem,.737,b+.414,.14,.14)
   if(c==='S')signCard(placard.emblem,.937,b+.418,.18,.18)
