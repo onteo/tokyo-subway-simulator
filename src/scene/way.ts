@@ -1,3 +1,4 @@
+import {roadway,seine} from './seine-layout.ts'
 import {boulevard} from './boulevard.ts'
 import {streets} from './highway.ts'
 import * as T from 'three'
@@ -247,22 +248,35 @@ function viaduct(b:Batch,a:number,z:number){
     interval(a,z,2.4,d=>b.box('steel',d,x0(d)+edge,1.02,.05,.5,.05,0x6b7073))
   }
   if(c.line.code==='L6'){
-    // The Seine bridges carry the metro on iron columns above a road deck.
+    // The Seine bridges carry the metro on iron columns above a road deck, itself on
+    // slender steel arches between stone piers.
     interval(a,z,6,d=>{
-      if(!c.track.water?.some(([q,r])=>d>q-40&&d<r+40))return
-      const gap=gapAt(c,d)
-      b.box('base',d,gap/2,-6.63,gap+21,.5,6.05,0x8d8c86)
-      b.box('base',d,gap/2,-6.34,gap+8.4,.09,6.05,0x4e5052)
+      const road=roadway(c,d)
+      if(road===undefined)return
+      const gap=gapAt(c,d),y=road-c.frame(d).y,wet=c.track.water!.some(([q,r])=>d>q+2&&d<r-2)
+      b.box('base',d,gap/2,y-.3,gap+21,.5,6.05,0x8d8c86)
+      b.box('base',d,gap/2,y-.01,gap+8.4,.09,6.05,0xa19c8f)
+      for(const x of [-7.4,gap+7.4])b.box('base',d,x,y-.02,5.6,.08,6.05,0x47494b)
       for(const x of [-10.4,gap+10.4]){
-        b.box('cement',d,x,-5.93,.26,.9,6.05,0xb9b6aa)
-        b.box('steel',d,x,-5.42,.3,.1,6.05,0x3f5a52)
+        b.box('cement',d,x,y+.4,.26,.9,6.05,0xb9b6aa)
+        b.box('steel',d,x,y+.91,.3,.1,6.05,0x3f5a52)
+        if(wet)b.box('paint',d,x,y-.86,.34,.9,6.05,0x4a625a)
       }
+      const foot=y+.04,h=-1.33-foot
       for(const x of [-1.9,gap+1.9]){
-        b.box('paint',d,x,-3.88,.3,5.1,.3,0x3f5a52)
-        b.box('paint',d,x,-1.5,.62,.34,.62,0x38504a)
-        b.box('paint',d,x,-6.2,.52,.36,.52,0x38504a)
+        b.box('paint',d,x,foot+h/2,.3,h,.3,0x4d655c)
+        b.box('paint',d,x,-1.5,.62,.34,.62,0x435a52)
+        b.box('paint',d,x,foot+.18,.52,.36,.52,0x435a52)
       }
-      b.box('paint',d,gap/2,-1.52,gap+4.2,.3,.36,0x3f5a52)
+      b.box('paint',d,gap/2,-1.52,gap+4.2,.3,.36,0x4d655c)
+      if(wet&&Math.round(d/6)%8===0){
+        const top=y-.5,bottom=seine.water-1-c.frame(d).y
+        if(top>bottom+1){
+          b.box('cement',d,gap/2,(top+bottom)/2,gap+22,top-bottom,3.4,0xc4bba6)
+          b.box('cement',d,gap/2,top-.25,gap+22.6,.5,4,0xd6cdb8)
+          for(const x of [-11,gap+11])b.pole('cement',d,x,(top+bottom)/2-.6,1.7,top-bottom-1.2,0xbdb49f)
+        }
+      }
     })
     return
   }

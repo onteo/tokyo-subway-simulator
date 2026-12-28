@@ -9,7 +9,9 @@ import {Batch,random,PI,tint} from './geometry.ts'
 import {streetReach} from './highway.ts'
 import {canvasMap,type LightMode, type Surfaces} from './materials.ts'
 import type {Course} from '../course.ts'
+import {crossings,gardens,kept,seine,towerAlong,type Crossing} from './seine-layout.ts'
 import {clamp} from '../lines.ts'
+import {paris} from '../region.ts'
 
 type Block=[x:number,z:number,w:number,l:number,angle:number,height:number]
 const tile=176
@@ -34,8 +36,11 @@ const panes=[
   {x:[[46,107],[113,171],[188,242],[249,305],[324,377],[383,440],[458,512],[520,579]],y:[[42,128],[219,305],[399,485],[581,623]]},
   {x:[[7,59],[66,118],[125,177],[185,242],[249,311],[318,372],[379,431],[439,496],[505,557],[565,620]],y:[[23,116],[152,244],[278,369],[403,498],[533,621]]}
 ]
-function windowLight(n:number){
-  const rng=random(n+8191),layout=panes[n]
+// The drawn fronts of Paris: three storeys by three bays, and ribbon windows on the last sheet.
+const parisPanes=[0,1,2,3].map(n=>n<3?{x:[[70,139],[279,348],[488,557]],y:[[36,174],[245,383],[454,592]]}
+  :{x:Array.from({length:9},(_,k)=>[k*69.7+4,k*69.7+66]),y:[[45,133],[254,342],[463,551]]})
+function windowLight(n:number,paris:boolean){
+  const rng=random(n+8191),layout=(paris?parisPanes:panes)[n]
   // These sheets are uploaded once. Back them with a CPU canvas to keep
   // four deferred gradient draws off the first visible skyline frame.
   const map=canvasMap(1024,1024,p=>{
@@ -49,6 +54,11 @@ function windowLight(n:number){
             occupied=rng()<(n>1?.39:.57)
             tone=n>1?(rng()<.31?'#ffda94':'#c5dfef'):(rng()<.28?'#e4eff8':'#ffd28a')
           }
+          if(paris){
+            // Homes: about a third are lit, nearly all by warm lamps, some behind curtains.
+            occupied=rng()<(n===3?.24:.36)
+            tone=['#ffc67a','#ffb968','#ffd9a0','#ffcf8c','#f4e6cf'][rng()*5|0]
+          }
           if(!occupied)continue
           const height=b-a
           const shade=rng()>.78?rng()*.57*height:0
@@ -57,11 +67,19 @@ function windowLight(n:number){
           p.globalAlpha=.47+rng()*.5
           p.fillStyle=glow;p.fillRect(l,a+shade,r-l,height-shade)
           p.fillStyle=tone+'63';p.fillRect(l,a,r-l,shade)
-          if(n<2&&rng()>.32){
+          if(!paris&&n<2&&rng()>.32){
             for(let j=0;j<6;j++){p.fillStyle='#44271044';p.fillRect(l+j*(r-l)/6,a,3,height)}
           }
-          if(n>=2&&shade<4){p.fillStyle='#fcfffc';p.fillRect(l+7,a+14,r-l-14,3)}
-          if(i%3===1&&rng()>.58){p.fillStyle='#151921b3';p.fillRect(l+3,b-height*.27,(r-l)*.53,height*.27)}
+          if(!paris&&n>=2&&shade<4){p.fillStyle='#fcfffc';p.fillRect(l+7,a+14,r-l-14,3)}
+          if(paris&&n<3){
+            // Sash bars and the iron balconet stand dark against the light.
+            p.globalAlpha=.8;p.fillStyle='#0d0b08'
+            p.fillRect((l+r)/2-2,a,4,height)
+            for(const v of [.3,.64])p.fillRect(l,a+height*v,r-l,3)
+            p.globalAlpha=.6;p.fillRect(l,b-36,r-l,36)
+            continue
+          }
+          if(!paris&&i%3===1&&rng()>.58){p.fillStyle='#151921b3';p.fillRect(l+3,b-height*.27,(r-l)*.53,height*.27)}
         }
       }
       p.restore()
@@ -79,7 +97,7 @@ function facade(kit:Surfaces,n:number,mode:LightMode){
   // emissive intensity changes between dusk and night.
   const other='facade'+n+(night?'dusk':'night')
   const shared=kit.has(other)?(kit.material(other) as T.MeshStandardMaterial).emissiveMap:null
-  const lit=day?undefined:shared??kit.keep(windowLight(n))
+  const lit=day?undefined:shared??kit.keep(windowLight(n,paris))
   const mat=new T.MeshStandardMaterial({map:tex,roughness:n===3?.27:.78,metalness:n===3?.26:.03})
   if(lit){mat.emissiveMap=lit;mat.emissive.set(0xfff8ec);mat.emissiveIntensity=night?1.62:.42}
   // The four regions differ only by uniforms. Share the GL program.
@@ -118,6 +136,44 @@ function facade(kit:Surfaces,n:number,mode:LightMode){
     `)
   }
   return kit.set(id,mat)
+}
+/** Zinc mansard of a Paris roof: standing seams, and a dormer over every second bay. */
+function mansard(kit:Surfaces){
+  if(kit.has('mansard'))return 'mansard'
+  const map=kit.keep(canvasMap(512,256,(p,w,h)=>{
+    const rng=random(77)
+    p.fillStyle='#aeb4b8';p.fillRect(0,0,w,h)
+    for(let x=0;x<w;x+=18){
+      const v=rng()
+      p.fillStyle=`rgba(${v<.5?'50,58,66':'232,236,238'},${.05+rng()*.13})`;p.fillRect(x,0,18,h)
+      p.fillStyle='rgba(40,46,52,.42)';p.fillRect(x,0,2,h);p.fillStyle='rgba(255,255,255,.3)';p.fillRect(x+2,0,2,h)
+    }
+    for(let k=0;k<30;k++){
+      const x=rng()*w,g=p.createLinearGradient(0,0,0,h)
+      g.addColorStop(0,'rgba(60,62,60,.22)');g.addColorStop(1,'rgba(60,62,60,0)');p.fillStyle=g;p.fillRect(x,0,3+rng()*12,h)
+    }
+    for(const x of [64,234,404]){
+      p.fillStyle='rgba(30,34,38,.35)';p.fillRect(x+50,54,12,h-54)
+      p.fillStyle='#d9d1bd';p.fillRect(x-4,44,58,h-44)
+      p.fillStyle='#7d858b';p.beginPath();p.moveTo(x-12,48);p.lineTo(x+25,20);p.lineTo(x+62,48);p.fill()
+      p.fillStyle='#2b363f';p.fillRect(x+6,72,38,h-92)
+      p.fillStyle='#ece7da';p.fillRect(x+23,72,4,h-92);p.fillRect(x+6,140,38,4)
+    }
+    p.fillStyle='rgba(30,34,38,.4)';p.fillRect(0,h-10,w,10)
+  }))
+  map.wrapS=T.RepeatWrapping
+  const mat=new T.MeshStandardMaterial({map,roughness:.62,metalness:.12})
+  mat.customProgramCacheKey=()=>'mansard'
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      #ifdef USE_INSTANCING
+        // One sheet spans three bays, eleven metres. The top is bare zinc.
+        float broad=abs(normal.x)>.4?length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz);
+        vMapUv=abs(normal.y)>.5?vec2(uv.x*.02+.02,.97):vec2(uv.x*max(1.,floor(broad/11.+.45)),uv.y);
+      #endif`)
+  }
+  return kit.set('mansard',mat)
 }
 // How strongly the corner between a wall and the ground is shaded, and the
 // depth of a building's foot below the street strip beside the line.
@@ -165,6 +221,7 @@ function contact(kit:Surfaces){
 }
 export class Skyline{
   private all=new Map<string,Block[]>()
+  private rivers:Crossing[]=[]
   private land?:ReturnType<typeof embankments>
   private distant:[...Block,number][]=[]
   private horizon?:Batch
@@ -185,24 +242,27 @@ export class Skyline{
     this.envelope=new Clearance(this.c)
     if(this.c.line.code==='M1A'||this.c.line.code==='L6'){
       // Paris: even ranks of six and seven storey blocks, and none standing in the Seine.
-      const seine=this.c.line.code==='L6'
       const rng=random(3401)
+      this.rivers=crossings(this.c)
+      const put=(block:Block,near:boolean)=>{
+        if(!near){this.distant.push([...block,0]);return}
+        const id=key(Math.floor(block[0]/tile),Math.floor(block[1]/tile))
+        if(!this.all.has(id))this.all.set(id,[])
+        this.all.get(id)!.push(block)
+      }
       for(let d=0;d<this.c.length;d+=27){
         if(this.c.tunnel(d)&&this.c.tunnel(d+350)&&this.c.tunnel(d-350))continue
-        if(seine&&this.c.track.water?.some(([q,r])=>d>q-36&&d<r+36))continue
         const i=this.c.nearest(d).i
-        for(const side of [-1,1])for(const row of seine?[34,58,84,112,148,194,242,315,419,534]:[48,79,111,148,194,242,315,419,534,720]){
-          if(rng()<(seine?.1:i>=16?.56:.16))continue
+        for(const side of [-1,1])for(const row of paris?[34,58,84,112,148,194,242,315,419,534]:[48,79,111,148,194,242,315,419,534,720]){
+          if(rng()<(paris?.1:i>=16?.56:.16))continue
           const p=this.c.place(d+6*rng(),side*(row+rng()*6))
-          const h=seine?19+Math.floor(3*rng())*3:i>=16?6+10*rng():9+Math.floor(7*rng())*3+(rng()<.05?38:0)
-          const block:Block=[Math.round(p.x),Math.round(p.z),seine?20+rng()*8:15+rng()*10,13+rng()*10,Math.round(-p.yaw*1000),h]
-          const id=key(Math.floor(block[0]/tile),Math.floor(block[1]/tile))
-          if(row<300){
-            if(!this.all.has(id))this.all.set(id,[])
-            this.all.get(id)!.push(block)
-          }else this.distant.push([...block,0])
+          const h=paris?19+Math.floor(3*rng())*3:i>=16?6+10*rng():9+Math.floor(7*rng())*3+(rng()<.05?38:0)
+          const block:Block=[Math.round(p.x),Math.round(p.z),paris?20+rng()*8:15+rng()*10,13+rng()*10,Math.round(-p.yaw*1000),h]
+          if(this.rivers.some(q=>kept(q,block[0],block[1],30)))continue
+          put(block,row<300)
         }
       }
+      for(const q of this.rivers)this.riverFronts(q,rng,put)
       return
     }
     const [all,sky]=await Promise.all([cached??=parse().catch(e=>{cached=undefined;throw e}),unzip('./data/sky.bin')])
@@ -210,6 +270,27 @@ export class Skyline{
     if(this.c.line.code==='T'){
       for(const building of riverBuildings(await riverData()))this.distant.push([...building,1])
     }
+  }
+  /** The houses that face the Seine from behind its quays, those around the gardens of the tower,
+   *  and the far ranks where the river turns out of sight. */
+  private riverFronts(q:Crossing,rng:()=>number,put:(block:Block,near:boolean)=>void){
+    const cs=Math.cos(q.yaw),sn=Math.sin(q.yaw)
+    const add=(along:number,across:number,w:number,l:number)=>{
+      const x=q.x+along*cs-across*sn,z=q.z-along*sn-across*cs
+      const block:Block=[Math.round(x),Math.round(z),w,l,Math.round(-q.yaw*1000),19+Math.floor(3*rng())*3]
+      // Leave the line's own corridor open wherever it runs above the ground.
+      const d=this.alongside(x,z),p=this.c.frame(d)
+      if(!this.c.tunnel(d)&&Math.hypot(p.x-x,p.z-z)<27)return
+      put(block,Math.abs(along)<340&&Math.abs(across)<q.half+260)
+    }
+    for(const bank of [-1,1])for(let a=-seine.length+12;a<seine.length;a+=24.4){
+      const green=q.tower?.bank===bank&&Math.abs(a*q.tower.side-towerAlong)<gardens.half+14
+      if(Math.abs(a)<27||green||rng()<.05)continue
+      add(a,bank*(q.half+seine.back+11.5+rng()*.8),23.6,19+rng()*3)
+    }
+    for(const end of [-1,1])for(let o=-q.half-30;o<=q.half+30;o+=24.4)add(end*(seine.length+60),o,20,24)
+    if(q.tower)for(const u of [-1,1])for(let o=seine.back+38;o<gardens.deep;o+=24.4)
+      add(q.tower.side*towerAlong+u*(gardens.half+16),q.tower.bank*(q.half+o),19+rng()*2,23.6)
   }
   prepare(mode:LightMode){
     if(!this.all.size)return
@@ -219,6 +300,7 @@ export class Skyline{
     }
     const sample=new Batch(this.c,this.kit,'Facade materials')
     for(let n=0;n<4;n++)sample.block(facade(this.kit,n,mode),0,0,0,1,1,1)
+    if(paris)sample.block(mansard(this.kit),0,0,0,1,1,1)
     // The approach to a cutting can be the first instanced concrete wall.
     // Its shader differs from the swept tunnel lining. Include it in the
     // existing hidden compilation sample, before the first visible section.
@@ -276,6 +358,7 @@ export class Skyline{
       const bottom=Math.max(ground-extension,this.envelope.floor(x,y,w,l,azimuth*.001))
       const high=ground+h
       if(high>bottom+.18)b.block(id,x,(high+bottom)*.5,y,w,high-bottom,l,paint,-azimuth*.001)
+      if(paris)b.block(mansard(this.kit),x,high+1.4,y,w-1.2,2.8,l-1.2,0xb4bbc0,-azimuth*.001)
     }
     this.scene.add(b.finish().group)
     this.horizon.group.traverse(o=>{o.castShadow=false;o.receiveShadow=false})
@@ -285,11 +368,10 @@ export class Skyline{
     const p=this.c.frame(d)
     const i=Math.floor(p.x/tile),j=Math.floor(p.z/tile)
     const active=!this.c.tunnel(d)||!this.c.tunnel(d+335)||!this.c.tunnel(d-335)
-    const aboveWater=this.c.track.water?.some(([a,b])=>a-225<d&&d<b+220)
     if(active)this.distanceBlocks(p.x,p.z,mode)
     if(this.horizon)this.horizon.group.visible=active
     if(this.floor){
-      this.floor.position.set(p.x,aboveWater?Math.min(-5,p.y-10):p.y-8.4,p.z)
+      this.floor.position.set(p.x,this.ground(d,p.y),p.z)
       floorLevel.value=this.floor.position.y
     }
     const k=key(i,j)+mode+active
@@ -301,7 +383,7 @@ export class Skyline{
     this.last=k
     const need=new Set<string>()
     if(active){
-      this.floor!.position.set(p.x,aboveWater?Math.min(-5,p.y-10):p.y-8.4,p.z)
+      this.floor!.position.set(p.x,this.ground(d,p.y),p.z)
       for(let a=i-3;a<=i+3;a++)for(let z=j-3;z<=j+3;z++){
         const id=key(a,z)
         need.add(id)
@@ -312,8 +394,7 @@ export class Skyline{
         if(buildings)for(const [x,y,w,l,yaw,height] of buildings){
           const area=w*l
           const h=height||Math.min(72,Math.round((area>160?2+rng()*Math.sqrt(area)/4:1+rng()*2)*3.1))
-          const seine=this.c.line.code==='L6'
-          const type=seine?(rng()<.07?3:rng()*3|0):h<=8?0:h<16?1:h<34?2:3
+          const type=paris?(rng()<.025?3:rng()*3|0):h<=8?0:h<16?1:h<34?2:3
           const at=this.alongside(x,y),datum=this.c.surfaceLevel(at)-.4
           const low=this.envelope.floor(x,y,w+.2,l+.23,yaw*.001)
           const depth=Math.min(54,datum-low)
@@ -324,12 +405,12 @@ export class Skyline{
           b.block(facade(this.kit,type,mode),x,(top+bottom)*.5,y,w,top-bottom,l,paint,-yaw*.001)
           this.settle(b,x,y,w,l,-yaw*.001,clamp(2.4+h*.13,3,6),at)
           b.block('base',x,h+datum,y,w+.2,.27,l+.23,0x808381,-yaw*.001)
-          if(seine&&type<3){
+          if(paris&&type<3){
             // Zinc mansard set back behind the cornice, and the brick chimney stacks of the party walls.
-            b.block('base',x,h+datum+1.5,y,w-1.5,2.8,l-1.5,[0x6f777e,0x7b8389,0x666e75][rng()*3|0],-yaw*.001)
+            b.block(mansard(this.kit),x,h+datum+1.5,y,w-1.2,2.9,l-1.2,[0xb9c0c5,0xcdd2d4,0xa6aeb4][rng()*3|0],-yaw*.001)
             b.block('base',x,h+datum+3,y,w-4.4,.3,l-4.4,0x5d656b,-yaw*.001)
             const turn=-yaw*.001,cos=Math.cos(turn),sin=Math.sin(turn)
-            for(const u of [-1,1]){const off=u*(w*.5-.7);b.block('base',x+cos*off,h+datum+3.3,y-sin*off,.7,1.5,2.2,0x9a6a54,turn)}
+            for(const u of [-1,1]){const off=u*(w*.5-.7);b.block('base',x+cos*off,h+datum+3.3,y-sin*off,.7,1.5,2.2,[0x8b7464,0xa89a84,0x7d6a5e][rng()*3|0],turn)}
             continue
           }
           if(w>4&&l>5)b.block('base',x,h+datum+.8,y,Math.min(4,w*.33),1.6,Math.min(4,l*.52),0x9b9e9e,-yaw*.001)
@@ -339,6 +420,15 @@ export class Skyline{
     }
     if(this.floor)this.floor.visible=active
     for(const [key,b] of this.built)if(!need.has(key)){b.dispose();this.built.delete(key)}
+  }
+  /** The wide floor: under the river bed near water, elsewhere below the rails. In Paris the
+   * streets are level, so it never rises above them. */
+  private ground(d:number,y:number){
+    if(this.c.line.code==='L6'){
+      if(this.rivers.some(q=>d>q.from-760&&d<q.to+760))return seine.water-1.6
+      return Math.min(y-8.4,this.c.surfaceLevel(d)-.35)
+    }
+    return this.c.track.water?.some(([a,b])=>a-225<d&&d<b+220)?Math.min(-5,y-10):y-8.4
   }
   /** Distance along the line of the mapped track vertex nearest a building. */
   private alongside(x:number,y:number){

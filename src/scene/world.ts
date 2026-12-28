@@ -119,8 +119,9 @@ export class RailWorld {
     }
     this.city=new Skyline(this.scene,this.kit,this.course)
     if(this.outside&&this.course.line.code==='M1A')this.highway=new Highway(this.scene,this.course)
-    if(this.outside&&this.course.line.code==='L6')this.tower=new Eiffel(this.scene,this.course)
     this.rivers=new Rivers(this.course,this.kit,this.scene)
+    const beside=this.rivers.seine?.crossings.find(q=>q.tower)
+    if(this.outside&&beside)this.tower=new Eiffel(this.scene,this.kit,beside)
     this.scene.fog=this.fog
     this.direct.castShadow=true
     this.direct.shadow.mapSize.set(2048,2048)
@@ -447,7 +448,7 @@ export class RailWorld {
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
   }
   private prepareSky(mode:LightMode){
-    this.tower?.glow(mode==='night'?.9:mode==='dusk'?.3:0)
+    this.tower?.glow(mode)
     const sky=mode==='day'?this.kit.sky:this.kit.darkSky
     if(!this.closed&&this.outside&&this.env)this.kit.daylight.prepare(mode,sky,()=>new T.PMREMGenerator(this.renderer),this.env)
   }
@@ -542,7 +543,9 @@ export class RailWorld {
     this.highway?.update(d,this.sim.elapsed+(platform?.timetable.elapsed??0))
     if(this.outside&&this.loaded&&!platform&&!this.sim.stopped)this.city.primeApproach(d,this.day,this.renderer)
     this.city.update(d,this.day)
-    this.rivers.update(d,this.sim.elapsed+(platform?.timetable.elapsed??0),this.day,platform?0:this.sim.speed)
+    const elapsed=this.sim.elapsed+(platform?.timetable.elapsed??0),plain=prefs.quality==='low'
+    if(this.tower)this.rivers.seine?.gild(...this.tower.update(d,elapsed,this.day,this.renderer.domElement.height,this.reduced.matches,plain))
+    this.rivers.update(d,elapsed,this.day,platform?0:this.sim.speed,plain)
   }
   private locate(){
     if(this.platform){

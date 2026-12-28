@@ -1,124 +1,135 @@
 import * as T from 'three'
-import type {Course} from '../course.ts'
+import {airShader,skyOutput} from './daylight.ts'
+import type {LightMode,Surfaces} from './materials.ts'
+import {random} from './geometry.ts'
+import {seine,towerAcross,towerAlong,type Crossing} from './seine-layout.ts'
 
-/** The left bank beside the Pont de Bir-Hakeim: the tower (modelled in Bob, see tools/paris-models),
- *  its lawns, the stone quays of the Seine with their trees, and a few boats.
- *  The river here is drawn straight, so the tower is set back on the bank at about its true distance. */
-const stone=0xcdc3ab,lawn=0x52733d,path=0xc9b993,leaf=[0x3d5a2c,0x4a6a33,0x35502a,0x5a7437]
+/** The Eiffel Tower beside the Pont de Bir-Hakeim (modelled in Bob, see tools/paris-models).
+ *  By day it is painted iron. After dark projectors inside the legs light it gold from within, a
+ *  pair of beams turns at the top, and for a while thousands of small lamps flash all over it. */
+const beamLength=1150,turnTime=48,lantern=289
+export const sparkleSeconds=75
+/** Do the small lamps flash? They do for the first five minutes of every hour of the night, as in
+ *  Paris, and besides once for each train that comes to the river, or few would ever see them. */
+export function sparkling(mode:LightMode,minute:number,sinceArrival:number){
+  return mode==='night'&&(minute<5||sinceArrival>=2&&sinceArrival<sparkleSeconds)
+}
 export class Eiffel{
   private group=new T.Group()
-  private iron=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,emissive:0xffab3d,emissiveIntensity:0})
-  private matte=new T.MeshLambertMaterial()
-  private lamps=new T.MeshBasicMaterial({color:0xffd9a0,transparent:true,opacity:0})
+  private iron:T.MeshLambertMaterial
+  private beam:T.ShaderMaterial
+  private lamps:T.ShaderMaterial
+  private shared={gold:{value:0},flicker:{value:0},clock:{value:0},yaw:{value:0}}
+  private points?:T.Points
+  private count=0
+  private rays:T.Mesh
   private released=false
-  constructor(private scene:T.Scene,c:Course){
-    scene.add(this.group)
-    const passy=c.stations.find(s=>s.stop.code==='L605'),bir=c.stations.find(s=>s.stop.code==='L606')
-    const river=passy&&bir&&c.track.water?.find(([a,b])=>a>Math.min(passy.d,bir.d)&&b<Math.max(passy.d,bir.d))
-    if(!passy||!bir||!river)return
-    // Distances grow towards Bir-Hakeim on the way to Nation, and fall on the way back.
-    const s=bir.d>passy.d?1:-1,left=s>0?river[1]:river[0],right=s>0?river[0]:river[1]
-    const ground=Math.min(1.4,Math.min(c.frame(river[0]).y,c.frame(river[1]).y)-2.85)+.52
-    // The tower is upstream, on the left of a train bound for Nation.
-    const side=this.upstream(c,passy.d,bir.d,left+s*210)
-    const boxes:[T.Matrix4,number][]=[],crowns:[T.Matrix4,number][]=[],glow:T.Matrix4[]=[],o=new T.Object3D()
-    const put=(list:[T.Matrix4,number][],d:number,lateral:number,y:number,w:number,h:number,l:number,color:number)=>{
-      const f=c.place(d,lateral)
-      o.position.set(f.x,y,f.z);o.rotation.set(0,f.yaw,0);o.scale.set(w,h,l);o.updateMatrix()
-      list.push([o.matrix.clone(),color])
+  private arrived=-Infinity
+  private inView=false
+  private flash=0
+  private last?:number
+  private scene:T.Scene
+  private place:Crossing
+  constructor(scene:T.Scene,kit:Surfaces,place:Crossing){
+    this.scene=scene;this.place=place
+    const {keyDirection,airScatter}=kit.daylight.uniforms,defines=kit.daylight.defines
+    const {side,bank}=place.tower!
+    const cs=Math.cos(place.yaw),sn=Math.sin(place.yaw),a=side*towerAlong,o=bank*towerAcross(place.half)
+    this.group.name='Eiffel Tower'
+    this.group.position.set(place.x+a*cs-o*sn,seine.street,place.z-a*sn-o*cs)
+    this.group.rotation.y=place.yaw+.2
+    this.shared.yaw.value=this.group.rotation.y
+    this.iron=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
+    this.iron.customProgramCacheKey=()=>'eiffel-iron'
+    this.iron.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,this.shared,{keyDirection,airScatter})
+      shader.vertexShader='varying vec3 vIron;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvIron=position;')
+      shader.fragmentShader=airShader+'varying vec3 vIron;uniform float gold;uniform float flicker;uniform float yaw;\n'+shader.fragmentShader
+        .replace('#include <color_fragment>',`
+          #include <color_fragment>
+          // Three coats of bronze brown, the palest at the top, over the shades baked in the model.
+          float tone=dot(diffuseColor.rgb,vec3(.33));
+          vec3 coat=mix(vec3(.255,.158,.088),vec3(.33,.226,.142),smoothstep(20.,290.,vIron.y));
+          diffuseColor.rgb=coat*(.42+1.5*tone);`)
+        .replace('#include <emissivemap_fragment>',`
+          vec3 world=inverseTransformDirection(normal,viewMatrix);
+          vec3 own=vec3(cos(yaw)*world.x-sin(yaw)*world.z,world.y,sin(yaw)*world.x+cos(yaw)*world.z);
+          float h=vIron.y;
+          // The axis of the leg this member belongs to: the projectors stand inside, aimed up it.
+          float centre=(3.2+51.*exp(-max(h,0.)/94.))*(1.-smoothstep(185.,205.,h));
+          vec2 inward=sign(vIron.xz)*centre-vIron.xz;
+          float within=dot(own.xz,normalize(inward+vec2(1e-4)));
+          float rise=fract(h/14.3);
+          float shine=.17+.95*max(within,0.)+.42*max(-own.y,0.);
+          shine*=.52+.80*exp(-rise*2.7);
+          // The galleries are lit from below and by their own lamps.
+          shine+=.75*exp(-pow((h-55.)/3.4,2.))+.7*exp(-pow((h-114.)/2.8,2.))+1.1*exp(-pow((h-277.)/3.,2.))+1.6*exp(-pow((h-${lantern}.)/4.5,2.));
+          shine*=1.-.72*smoothstep(299.,304.,h);
+          totalEmissiveRadiance+=gold*shine*(.80-.14*flicker)*mix(vec3(1.72,.80,.20),vec3(1.9,1.12,.42),clamp(shine*.6-.2,0.,1.));`)
+        .replace('#include <fog_fragment>',`
+          vec3 sight=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz);
+          float veil=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*mix(.42,.22,smoothstep(0.,260.,vIron.y)));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,airColour(fogColor,sight),veil);`)
     }
-    let seed=77
-    const rng=()=>(seed=seed*16807%2147483647)/2147483647
-    for(const [edge,out] of [[left,s],[right,-s]] as const){
-      // Quay wall with its coping, a lower towpath, and plane trees along the upper quay.
-      for(let x=-1050;x<1050;x+=60){
-        if(Math.abs(x)<9)continue
-        put(boxes,edge+out*1.6,x+30,ground+1.9,60.4,5.6,3.2,stone)
-        put(boxes,edge+out*1.4,x+30,ground+4.85,60.4,.38,3.9,0xe3dccb)
-        put(boxes,edge-out*2.6,x+30,ground-.2,60.4,1.2,5.4,0xb5ad99)
-        put(boxes,edge+out*19,x+30,ground+2.2,60.4,5,32,0x8f8f86)
-        // Weathering: darker runs below the coping and at the waterline.
-        for(let k=0;k<5;k++){
-          const w=2+rng()*7
-          put(boxes,edge-out*.02,x+rng()*58,ground+1.2+rng()*3,w,.9+rng()*2.6,.06,[0xa39b86,0x8f8876,0xb8ae93,0x7d7868][k%4])
-        }
-        put(boxes,edge-out*.03,x+30,ground-.55,60.4,.7,.06,0x6f705f)
-      }
-      for(let x=-1040;x<1040;x+=13){
-        if(Math.abs(x)<16)continue
-        const r=3.4+rng()*1.6,d=edge+out*(9+rng()*2)
-        put(boxes,d,x,ground+6.8,.42,4.4,.42,0x4a3d32)
-        put(crowns,d,x,ground+10.4+rng(),r,r*1.15,r,leaf[rng()*4|0])
-        if(x%39<13){
-          put(boxes,edge+out*4.4,x+6,ground+7.2,.16,4.6,.16,0x2c3531)
-          put(boxes,edge+out*4.4,x+6,ground+9.7,.5,.62,.5,0x2c3531)
-          o.position.copy(c.place(edge+out*4.4,x+6) as unknown as T.Vector3);o.position.y=ground+9.7;o.rotation.set(0,0,0);o.scale.setScalar(.9);o.updateMatrix()
-          glow.push(o.matrix.clone())
-        }
-      }
+    this.beam=new T.ShaderMaterial({name:'Eiffel beam',transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+      defines,uniforms:this.shared,vertexShader:`
+      uniform float clock;
+      varying vec2 vRay;varying float vGlance;
+      void main(){
+        float turn=clock*${(2*Math.PI/turnTime).toFixed(5)}+position.z*3.14159265;
+        vec3 way=normalize(vec3(cos(turn),.012,sin(turn)));
+        vec3 from=(modelMatrix*vec4(0.,${lantern}.,0.,1.)).xyz;
+        vec3 at=from+way*position.x*${beamLength}.;
+        vec3 sight=normalize(at-cameraPosition);
+        vec3 across=cross(way,sight);
+        vGlance=max(0.,-dot(way,normalize(from-cameraPosition)));
+        at+=across/max(length(across),.05)*position.y*(1.1+position.x*21.);
+        vRay=position.xy;
+        gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
+      }`,fragmentShader:`
+      uniform float gold;
+      ${skyOutput}
+      varying vec2 vRay;varying float vGlance;
+      void main(){
+        float core=1.-vRay.y*vRay.y;
+        float fade=exp(-vRay.x*4.2)*(1.-vRay.x)*core*core;
+        gl_FragColor=vec4(vec3(.80,.90,1.)*fade*gold*(.17+.55*pow(vGlance,6.)),1.);
+      }`})
+    const ribbon=new T.BufferGeometry(),p:number[]=[],index:number[]=[],parts=14
+    for(const k of [0,1])for(let i=0;i<=parts;i++){
+      const n=p.length/3
+      for(const s of [-1,0,1])p.push((i/parts)**1.6,s,k)
+      if(i)index.push(n-3,n-2,n,n,n-2,n+1,n-2,n-1,n+1,n+1,n-1,n+2)
     }
-    // Sightseeing boats and moored barges.
-    const boat=(d:number,x:number,length:number,hull:number,cabin:number)=>{
-      put(boxes,d,x,ground-.1,length,1.5,6.4,hull)
-      put(boxes,d,x,ground+1.5,length*.78,1.7,5.4,0xe9ece8)
-      put(boxes,d,x,ground+2.5,length*.8,.22,5.8,cabin)
-      for(let k=0;k<Math.floor(length/3.2);k++)put(boxes,d,x-length*.37+k*3.2,ground+1.55,2.1,.9,5.5,0x27323a)
-    }
-    const width=Math.abs(left-right)
-    boat(left-s*width*.3,side*150,44,0xf2f1ea,0xc9402e);boat(left-s*width*.62,-side*210,38,0xf2f1ea,0x2f6f8f)
-    boat(left-s*11,side*330,36,0x2d3b3f,0x7a8a3b);boat(right+s*11,side*90,30,0x3c2f2a,0x9a5b3a)
-    boat(right+s*11,-side*260,34,0x26343c,0xc8a03c);boat(left-s*width*.45,side*520,40,0xf2f1ea,0x38707a)
-    // The Pont d'Iéna in front of the tower: a low stone bridge on four piers.
-    const middle=(left+right)/2
-    put(boxes,middle,side*470,ground+5.1,15,1.5,width+10,0xd6cdb6)
-    for(const u of [-1,1])put(boxes,middle,side*470+u*7.3,ground+6.3,.5,1,width+10,0xe2dac6)
-    for(let k=1;k<=4;k++)put(boxes,right+s*width*k/5,side*470,ground+1.6,17,6,4.6,0xc4bba3)
-    // Where the river turns out of sight, the far quays and their houses close the view.
-    for(const u of [-1,1]){
-      put(boxes,middle,u*1075,ground+2,50,5.4,width+140,stone)
-      for(let k=0;k<Math.ceil((width+140)/26);k++){
-        const d=right-s*70+s*k*26,tall=19+Math.floor(rng()*3)*3
-        put(boxes,d,u*(1092+rng()*5),ground+4.7+tall/2,20,tall,24.5,[0xe6d9bd,0xdccdaa,0xe9dfc8,0xd5c9b0][k%4])
-        put(boxes,d,u*(1093+rng()*4),ground+4.7+tall+1.4,16.5,2.8,24.5,0x70777d)
-        const r=4.4+rng()*1.5
-        put(crowns,d+s*6,u*1058,ground+10.5,r,r*1.15,r,leaf[k%4])
-      }
-    }
-    // The Champ de Mars: lawns either side of a gravel walk, ranks of trees, and the gardens by the river.
-    const at=left+s*215,axis=side*560
-    put(boxes,at,axis,ground+2.4,260,5,260,path)
-    for(const u of [-1,1])put(boxes,at+u*78,axis,ground+4.95,236,.2,62,lawn)
-    for(const u of [-1,1])for(let k=0;k<22;k++)for(const row of [118,132]){
-      const r=4+rng()*1.6
-      put(boxes,at+u*row,axis-126+k*12,ground+7.6,.5,5.4,.5,0x4a3d32)
-      put(crowns,at+u*row,axis-126+k*12,ground+12+rng(),r,r*1.2,r,leaf[rng()*4|0])
-    }
-    this.instances(new T.BoxGeometry(),boxes,this.matte)
-    this.instances(new T.IcosahedronGeometry(1,1),crowns,this.matte)
-    const bulbs=new T.InstancedMesh(new T.SphereGeometry(.5,8,6),this.lamps,glow.length)
-    glow.forEach((m,i)=>bulbs.setMatrixAt(i,m))
-    bulbs.frustumCulled=false;this.group.add(bulbs)
-    const foot=c.place(at,axis)
-    void this.tower(foot.x,ground+4.9,foot.z,foot.yaw+.6)
+    ribbon.setAttribute('position',new T.Float32BufferAttribute(p,3));ribbon.setIndex(index)
+    this.rays=new T.Mesh(ribbon,this.beam)
+    this.rays.frustumCulled=false;this.rays.renderOrder=902;this.rays.visible=false
+    this.lamps=new T.ShaderMaterial({name:'Eiffel lamps',transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      defines,uniforms:{...this.shared,view:{value:720},calm:{value:0}},vertexShader:`
+      attribute float seed;
+      uniform float clock;uniform float flicker;uniform float view;uniform float calm;
+      varying float vLight;
+      void main(){
+        vec4 at=modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*at;
+        float beat=fract(clock*mix(.75+.7*fract(seed*7.31),.10,calm)+seed*31.7);
+        float on=mix(exp(-beat*7.),.35*(.5-.5*cos(beat*6.2832)),calm);
+        float size=view*projectionMatrix[1][1]*2.6/max(1.,-at.z);
+        float drawn=clamp(size,3.2,14.);
+        gl_PointSize=drawn;
+        vLight=flicker*on*min(1.,size*size/(drawn*drawn)+.4);
+        if(vLight<.02)gl_Position=vec4(2.,2.,2.,1.);
+      }`,fragmentShader:`
+      varying float vLight;
+      void main(){
+        vec2 q=gl_PointCoord*2.-1.;
+        float d=dot(q,q);
+        gl_FragColor=vec4(vec3(1.,.96,.88)*vLight*(9.*exp(-d*9.)+1.1*exp(-d*2.4))*step(d,1.),1.);
+      }`})
+    this.group.add(this.rays);scene.add(this.group)
+    void this.load()
   }
-  /** Which side of the track the tower is on, from where three stations sit on the map. */
-  private upstream(c:Course,passy:number,bir:number,d:number){
-    const map=(code:string)=>c.stations.find(s=>s.stop.code===code)!.stop
-    const a=map('L605'),b=map('L606'),fa=c.frame(passy),fb=c.frame(bir)
-    // Map and scene may be turned against each other, but one keeps the handedness of the other.
-    const mx=b.x-a.x,my=b.y-a.y,sx=fb.x-fa.x,sz=fb.z-fa.z,n=mx*mx+my*my
-    const p=(sx*mx+sz*my)/n,q=(sz*mx-sx*my)/n,u=-2600-a.x,v=-935-a.y
-    const x=fa.x+p*u-q*v,z=fa.z+q*u+p*v
-    const one=c.place(d,1),two=c.place(d,-1)
-    return Math.hypot(one.x-x,one.z-z)<Math.hypot(two.x-x,two.z-z)?1:-1
-  }
-  private instances(geometry:T.BufferGeometry,list:[T.Matrix4,number][],material:T.Material){
-    const mesh=new T.InstancedMesh(geometry,material,list.length),color=new T.Color()
-    list.forEach(([m,hex],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,color.setHex(hex))})
-    mesh.frustumCulled=false
-    this.group.add(mesh)
-  }
-  private async tower(x:number,y:number,z:number,yaw:number){
+  private async load(){
     const data=await (await fetch('./models/eiffel.bin')).arrayBuffer()
     if(this.released)return
     const [vertices,indices]=new Uint32Array(data,0,2),box=new Float32Array(data,8,6)
@@ -131,18 +142,48 @@ export class Eiffel{
     geometry.setAttribute('color',new T.BufferAttribute(colours,3,true))
     geometry.setIndex(new T.BufferAttribute(new Uint32Array(data,start,indices),1))
     const mesh=new T.Mesh(geometry,this.iron)
-    mesh.position.set(x,y,z);mesh.rotation.y=yaw;mesh.frustumCulled=false
     this.group.add(mesh)
+    // The flashing lamps sit on the ironwork itself, evenly up its height.
+    const rng=random(1889),spots:number[]=[],seeds:number[]=[],wanted=2200
+    for(let tries=0;seeds.length<wanted&&tries<90000;tries++){
+      const i=Math.floor(rng()*vertices)*3,h=positions[i+1]
+      if(h<3||h>296)continue
+      const share=(5+60*Math.exp(-h/70))/65
+      if(rng()>.12+share*.9)continue
+      spots.push(positions[i]*1.012,h,positions[i+2]*1.012);seeds.push(rng())
+    }
+    const dots=new T.BufferGeometry()
+    dots.setAttribute('position',new T.Float32BufferAttribute(spots,3));dots.setAttribute('seed',new T.Float32BufferAttribute(seeds,1))
+    this.points=new T.Points(dots,this.lamps)
+    this.points.frustumCulled=false;this.points.renderOrder=903;this.points.visible=false
+    this.count=seeds.length
+    this.group.add(this.points)
   }
-  /** Floodlit in gold after dark, with the quay lamps lit. */
-  glow(amount:number){
-    this.iron.emissiveIntensity=amount
-    this.lamps.opacity=Math.min(1,amount*1.4)
+  /** Projectors at dusk and at night, by the light of day none. */
+  glow(mode:LightMode){
+    this.shared.gold.value=mode==='night'?1:mode==='dusk'?.5:0
+    this.rays.visible=mode!=='day'
+  }
+  /** Returns the gold and the flicker the river should mirror. */
+  update(d:number,time:number,mode:LightMode,height:number,calm:boolean,plain:boolean):[number,number]{
+    const near=d>this.place.from-420&&d<this.place.to+700
+    if(near&&!this.inView)this.arrived=time
+    this.inView=near
+    const on=near&&sparkling(mode,new Date().getMinutes(),time-this.arrived)
+    const step=Math.min(.2,Math.max(0,time-(this.last??time)));this.last=time
+    this.flash=Math.min(1,Math.max(0,this.flash+(on?step/1.2:-step/1.6)))
+    this.shared.flicker.value=this.flash;this.shared.clock.value=time%(turnTime*200)
+    this.lamps.uniforms.view.value=height*.5;this.lamps.uniforms.calm.value=Number(calm)
+    if(this.points){
+      this.points.visible=this.flash>0
+      this.points.geometry.setDrawRange(0,plain?this.count>>1:this.count)
+    }
+    return [this.shared.gold.value,this.flash]
   }
   dispose(){
     this.released=true
     this.scene.remove(this.group)
-    this.group.traverse(m=>{if(m instanceof T.Mesh)m.geometry.dispose()})
-    this.iron.dispose();this.matte.dispose();this.lamps.dispose()
+    this.group.traverse(m=>{if(m instanceof T.Mesh||m instanceof T.Points)m.geometry.dispose()})
+    this.iron.dispose();this.beam.dispose();this.lamps.dispose()
   }
 }

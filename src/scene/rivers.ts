@@ -7,6 +7,7 @@ import type {LightMode,Surfaces} from './materials.ts'
 
 import {airShader,skyOutput} from './daylight.ts'
 import {spans} from './bridges.ts'
+import {Seine} from './seine.ts'
 
 /** Bridge landmarks at surveyed river crossings. Members use a repeating
  * Warren truss module, sized to the real rail corridor in metres. */
@@ -168,12 +169,16 @@ function waterLevel(c:Course,a:number,z:number){return Math.min(1.4,Math.min(c.f
 /** Level land behind the water's edge, which covers the lower street strip:
  * its top, and its near and far distance from the middle of the river. */
 export function embankments(c:Course){
+  // The quays of the Seine are level with the streets behind them.
+  if(c.line.code==='L6')return []
   return (c.track.water??[]).filter(([a,z])=>!arakawa(c,(a+z)/2)).map(([a,z])=>
     ({middle:c.frame((a+z)/2),top:waterLevel(c,a,z)+.515,near:(z-a)/2+1,far:(z-a)/2+31}))
 }
 export class Rivers{
   private material:T.ShaderMaterial
   private mapped?:Riverside
+  /** Paris has its own water and stone banks. */
+  readonly seine?:Seine
   private lights?:T.DataTexture
   private previousD?:number
   private district?:Awaited<ReturnType<typeof riverData>>
@@ -193,6 +198,7 @@ export class Rivers{
       ...T.UniformsUtils.clone(T.UniformsLib.fog),phase:{value:0},travel:{value:0},skyRotation,radiance,keyDirection,airScatter,periods,
       cityLights:{value:null},byCity:{value:false}
     }})
+    if(c.line.code==='L6'){this.seine=new Seine(c,kit,scene);return}
     for(const [a,z] of c.track.water??[]){
       if(arakawa(c,(a+z)/2))continue
       this.sections.push([a,z])
@@ -241,7 +247,8 @@ export class Rivers{
     this.material.uniforms.cityLights.value=this.lights=bankLights(this.district)
     this.material.uniforms.byCity.value=true
   }
-  update(d:number,time:number,mode:LightMode,speed:number){
+  update(d:number,time:number,mode:LightMode,speed:number,plain=false){
+    this.seine?.update(d,time,mode,speed,plain)
     this.mapped?.update(this.c.frame(d).x,mode==='day'?.9:mode==='dusk'?.36:.029)
     this.material.uniforms.phase.value=time%2056
     const step=Math.abs(d-(this.previousD??d))
@@ -268,7 +275,7 @@ export class Rivers{
     this.disposed=true
     this.lights?.dispose()
     this.district=undefined
-    this.mapped?.dispose()
+    this.mapped?.dispose();this.seine?.dispose()
     this.material.dispose()
     for(const water of this.meshes){water.removeFromParent();water.geometry.dispose()}
     for(const b of this.banks)b.dispose()
