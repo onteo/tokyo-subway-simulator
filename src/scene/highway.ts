@@ -221,13 +221,15 @@ export class Highway{
  }
 }
 
+// The verge carries on under the first row of houses, so they stand on it.
+export const streetReach=66
 export function streets(b:Batch,a:number,end:number){
  const c=b.course
  for(let t=a;t<end;t+=4){
   const len=Math.min(4,end-t),d=t+len*.5
   const h=c.surfaceLevel(d)-c.frame(d).y
   for(const side of [-1,1]){
-   b.box('base',d,side*22,h-.32,32,.52,len+1.4,0x74735e)
+   b.box('base',d,side*(3+streetReach*.5),h-.32,streetReach-6,.52,len*(1+streetReach*Math.abs(c.curvature(d)))+1.4,0x74735e)
    if(onRoad(c,d)){
     for(const edge of [17.22,27.72])b.box('paint',d,side*edge,h+.124,.115,.019,len+.36,0xeee8cf)
     b.box('steel',d,side*28.35,h+.72,.126,.29,len+.44,0x989b98)

@@ -2,10 +2,14 @@ import {airShader} from './daylight.ts'
 import * as T from 'three'
 import {unzip} from '../city.ts'
 import {Clearance} from './clearance.ts'
+import {gapAt} from './way.ts'
+import {embankments} from './rivers.ts'
 import {riverData,riverBuildings} from './riverside.ts'
 import {Batch,random,PI,tint} from './geometry.ts'
+import {streetReach} from './highway.ts'
 import {canvasMap,type LightMode, type Surfaces} from './materials.ts'
 import type {Course} from '../course.ts'
+import {clamp} from '../lines.ts'
 
 type Block=[x:number,z:number,w:number,l:number,angle:number,height:number]
 const tile=176
@@ -79,17 +83,20 @@ function facade(kit:Surfaces,n:number,mode:LightMode){
   const mat=new T.MeshStandardMaterial({map:tex,roughness:n===3?.27:.78,metalness:n===3?.26:.03})
   if(lit){mat.emissiveMap=lit;mat.emissive.set(0xfff8ec);mat.emissiveIntensity=night?1.62:.42}
   // The four regions differ only by uniforms. Share the GL program.
-  mat.customProgramCacheKey=()=> 'city-uv3'
+  mat.customProgramCacheKey=()=> 'city-uv4'
   mat.onBeforeCompile=shader=>{
     shader.uniforms.keyDirection=kit.daylight.uniforms.keyDirection
     shader.uniforms.airScatter=kit.daylight.uniforms.airScatter
     shader.uniforms.region={value:new T.Vector2((n%2)*.5,n<2?.5:0)}
+    shader.uniforms.floorLevel=floorLevel
     shader.uniforms.moduleSize={value:new T.Vector2(n===3?18:11,n===3?18.5:10)}
-    shader.vertexShader='uniform vec2 moduleSize;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+    shader.vertexShader='uniform vec2 moduleSize;\nuniform float floorLevel;\nvarying float vFoot;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
       #include <uv_vertex>
       #ifdef USE_INSTANCING
         vec2 scale=vec2(abs(normal.x)>.4 ? length(instanceMatrix[2].xyz) : length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
         vMapUv=uv*max(vec2(1.),floor(scale/moduleSize+.45));
+        float storey=length(instanceMatrix[1].xyz),foot=instanceMatrix[3].y-.5*storey+${sunk};
+        vFoot=instanceMatrix[3].y+position.y*storey-max(foot,floorLevel);
         vec2 buildingSeed=fract(instanceMatrix[3].xz*vec2(.17317,.0912));
         if(buildingSeed.y>.5)vMapUv.x=-vMapUv.x;
         #ifdef USE_EMISSIVEMAP
@@ -97,10 +104,11 @@ function facade(kit:Surfaces,n:number,mode:LightMode){
         #endif
       #endif
     `)
-    shader.fragmentShader=airShader+'\nuniform vec2 region;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader=airShader+'\nuniform vec2 region;\nvarying float vFoot;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 uvRect=region+.003+fract(vMapUv)*.494;
       vec4 building=textureGrad(map,uvRect,dFdx(vMapUv)*.494,dFdy(vMapUv)*.494);
       diffuseColor*=building;
+      diffuseColor.rgb*=1.-${cornerShade}*exp(-.62*max(vFoot,0.));
     `).replace('#include <fog_fragment>',`
       #ifdef USE_FOG
         vec3 ray=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz);
@@ -111,8 +119,53 @@ function facade(kit:Surfaces,n:number,mode:LightMode){
   }
   return kit.set(id,mat)
 }
+// How strongly the corner between a wall and the ground is shaded, and the
+// depth of a building's foot below the street strip beside the line.
+const cornerShade=.62,sunk=.34
+const plinth=tint(0x696665,1-cornerShade)
+const plan=new T.Matrix4(),mark=new T.Color()
+// The wide floor travels with the train. Where it is higher than the street,
+// or where no street strip reaches a building, it is the visible ground.
+const floorLevel={value:-1e4}
+const footprint=new T.PlaneGeometry().rotateX(-PI/2)
+/** Soft contact shade on the ground around a building's plan rectangle.
+ * It depends on neither shadow maps nor ambient occlusion, which both end
+ * short of the first row of houses. The unit rectangle carries the plan size
+ * in its matrix. Red marks a street strip, green is the reach in metres. */
+function contact(kit:Surfaces){
+  if(kit.has('footing'))return 'footing'
+  const {keyDirection,airScatter}=kit.daylight.uniforms
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:true,
+    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+    uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),keyDirection,airScatter,floorLevel},
+    vertexShader:`
+      uniform float floorLevel;
+      varying vec2 vSpot;varying vec3 vRay;
+      flat varying vec3 vPlan;
+      void main(){
+        vec2 size=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
+        float reach=instanceColor.g;
+        vSpot=position.xz*(size+2.*reach);
+        vPlan=vec3(size*.5,reach);
+        vec4 at=instanceMatrix*vec4(vSpot.x/size.x,0.,vSpot.y/size.y,1.);
+        at.y=max(at.y-(1.-instanceColor.r)*1e4,floorLevel+.035);
+        vRay=at.xyz-cameraPosition;
+        gl_Position=projectionMatrix*viewMatrix*at;
+      }`,
+    fragmentShader:airShader+`
+      uniform vec3 fogColor;uniform float fogDensity;
+      varying vec2 vSpot;varying vec3 vRay;
+      flat varying vec3 vPlan;
+      void main(){
+        float edge=max(0.,1.-length(max(abs(vSpot)-vPlan.xy,0.))/vPlan.z);
+        float veil=1.-exp(-fogDensity*fogDensity*dot(vRay,vRay));
+        gl_FragColor=vec4(airColour(fogColor,normalize(vRay))*veil,${cornerShade}*edge*edge);
+      }`})
+  return kit.set('footing',mat)
+}
 export class Skyline{
   private all=new Map<string,Block[]>()
+  private land?:ReturnType<typeof embankments>
   private distant:[...Block,number][]=[]
   private horizon?:Batch
   private farKey=''
@@ -167,6 +220,7 @@ export class Skyline{
     // Its shader differs from the swept tunnel lining. Include it in the
     // existing hidden compilation sample, before the first visible section.
     if(this.kit.has('cement'))sample.block('cement',0,0,0,1,1,1)
+    sample.add(footprint,contact(this.kit),plan.identity(),mark.setRGB(1,1,0))
     sample.group.visible=false
     this.scene.add(sample.finish().group)
     return sample
@@ -233,6 +287,7 @@ export class Skyline{
     if(this.horizon)this.horizon.group.visible=active
     if(this.floor){
       this.floor.position.set(p.x,aboveWater?Math.min(-5,p.y-10):p.y-8.4,p.z)
+      floorLevel.value=this.floor.position.y
     }
     const k=key(i,j)+mode+active
     if(k===this.last)return
@@ -255,14 +310,15 @@ export class Skyline{
           const area=w*l
           const h=height||Math.min(72,Math.round((area>160?2+rng()*Math.sqrt(area)/4:1+rng()*2)*3.1))
           const type=h<=8?0:h<16?1:h<34?2:3
-          const datum=this.ground(x,y)
+          const at=this.alongside(x,y),datum=this.c.surfaceLevel(at)-.4
           const low=this.envelope.floor(x,y,w+.2,l+.23,yaw*.001)
           const depth=Math.min(54,datum-low)
           const paint=tint([0xd2d6d3,0xffeddf,0xcec8b9,0xe9ded4][rng()*4|0],.57+rng()*.47)
           const bottom=Math.max(datum,low),top=h+datum
           if(top<bottom+.2)continue
-          if(depth>0)b.block('base',x,datum+.015-depth*.5,y,w-.03,depth+.03,l-.03,0x696665,-yaw*.001)
+          if(depth>0)b.block('base',x,datum+.015-depth*.5,y,w-.03,depth+.03,l-.03,plinth,-yaw*.001)
           b.block(facade(this.kit,type,mode),x,(top+bottom)*.5,y,w,top-bottom,l,paint,-yaw*.001)
+          this.settle(b,x,y,w,l,-yaw*.001,clamp(2.4+h*.13,3,6),at)
           b.block('base',x,h+datum,y,w+.2,.27,l+.23,0x808381,-yaw*.001)
           if(w>4&&l>5)b.block('base',x,h+datum+.8,y,Math.min(4,w*.33),1.6,Math.min(4,l*.52),0x9b9e9e,-yaw*.001)
         }
@@ -272,13 +328,46 @@ export class Skyline{
     if(this.floor)this.floor.visible=active
     for(const [key,b] of this.built)if(!need.has(key)){b.dispose();this.built.delete(key)}
   }
-  private ground(x:number,y:number){
+  /** Distance along the line of the mapped track vertex nearest a building. */
+  private alongside(x:number,y:number){
     let best=Infinity,nearest=0
     for(const p of this.c.track.path){
       const r=(p[0]-x)**2+(p[1]-y)**2
       if(r<best){best=r;nearest=p[2]}
     }
-    return this.c.surfaceLevel(nearest)-.4
+    return nearest
+  }
+  /** Lay the contact shade on the ground a building stands on: the street
+   * strip beside the line with its gradient, or else the travelling floor. */
+  private settle(b:Batch,x:number,y:number,w:number,l:number,yaw:number,reach:number,d:number){
+    const c=this.c,cs=Math.cos(yaw),sn=Math.sin(yaw)
+    let p=c.frame(d)
+    for(let n=0;n<2;n++){d+=(x-p.x)*p.dx+(y-p.z)*p.dz;p=c.frame(d)}
+    const across=(p.dx*(y-p.z)-p.dz*(x-p.x))*c.opposingSide
+    const half=(Math.abs(cs*p.dz+sn*p.dx)*w+Math.abs(sn*p.dz-cs*p.dx)*l)*.5
+    const strip=c.line.code==='M1A'?streetReach:27.8+(across>0?gapAt(c,d):0)
+    const paved=!c.tunnel(d)&&Math.abs(across)-half<strip&&!c.track.water?.some(([q,r])=>d>q-10&&d<r+10)
+    const slope=(c.surfaceLevel(d+15)-c.surfaceLevel(d-15))/30
+    plan.set(
+      w*cs,0,l*sn,x,
+      w*slope*(cs*p.dx-sn*p.dz),1,l*slope*(sn*p.dx+cs*p.dz),c.surfaceLevel(d)-.015,
+      -w*sn,0,l*cs,y,
+      0,0,0,1)
+    b.add(footprint,contact(this.kit),plan,mark.setRGB(Number(paved),reach,0))
+    // An embankment covers the street strip. Shade the part of the building
+    // on it, fading out before the land drops back to the street.
+    for(const {middle:m,top,near,far} of this.land??=embankments(c)){
+      if(Math.abs((y-m.z)*m.dx-(x-m.x)*m.dz)>1000)continue
+      const offset=(x-m.x)*m.dx+(y-m.z)*m.dz,bank=Math.sign(offset)
+      const wide=Math.abs(cs*m.dx-sn*m.dz)>.7071,size=wide?w:l
+      const from=Math.max(Math.abs(offset)-size*.5,near),to=Math.min(Math.abs(offset)+size*.5,far-reach)
+      if(to<from+.5)continue
+      const ax=wide?cs:sn,ay=wide?-sn:cs
+      const shift=((from+to)*.5-Math.abs(offset))*bank*Math.sign(ax*m.dx+ay*m.dz)
+      const ww=wide?to-from:w,ll=wide?l:to-from
+      plan.set(ww*cs,0,ll*sn,x+ax*shift,0,1,0,top+.04,-ww*sn,0,ll*cs,y+ay*shift,0,0,0,1)
+      b.add(footprint,contact(this.kit),plan,mark.setRGB(1,reach,0))
+    }
   }
   dispose(){
     this.horizon?.dispose()

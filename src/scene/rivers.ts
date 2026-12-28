@@ -164,6 +164,13 @@ void main(){
   float fog=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
   gl_FragColor=vec4(skyColour(mix(light,airColour(fogColor,-eye),fog)),1.);
 }`
+function waterLevel(c:Course,a:number,z:number){return Math.min(1.4,Math.min(c.frame(a).y,c.frame(z).y)-2.85)}
+/** Level land behind the water's edge, which covers the lower street strip:
+ * its top, and its near and far distance from the middle of the river. */
+export function embankments(c:Course){
+  return (c.track.water??[]).filter(([a,z])=>!arakawa(c,(a+z)/2)).map(([a,z])=>
+    ({middle:c.frame((a+z)/2),top:waterLevel(c,a,z)+.515,near:(z-a)/2+1,far:(z-a)/2+31}))
+}
 export class Rivers{
   private material:T.ShaderMaterial
   private mapped?:Riverside
@@ -190,8 +197,7 @@ export class Rivers{
       if(arakawa(c,(a+z)/2))continue
       this.sections.push([a,z])
       const p=c.frame((a+z)/2)
-      const low=Math.min(c.frame(a).y,c.frame(z).y)
-      const height=Math.min(1.4,low-2.85)
+      const height=waterLevel(c,a,z)
       const water=new T.Mesh(new T.PlaneGeometry(2160,z-a),this.material)
       water.rotation.set(-PI/2,p.yaw,0,'YXZ')
       water.position.set(p.x,height,p.z)

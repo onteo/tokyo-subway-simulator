@@ -65,10 +65,10 @@ export class Surfaces{
     this.tactile()
   }
   keep<M extends T.Texture>(tex:M):M{if(this.released)tex.dispose();else this.textures.add(tex);return tex}
-  set(key:string,m:Mat){
+  set(key:string,m:Mat|T.ShaderMaterial){
     m.side=T.DoubleSide;m.forceSinglePass=true;m.name=key
     if(this.released)m.dispose()
-    else this.items.set(key,m)
+    else this.items.set(key,m as Mat)
     return key
   }
   has(key:string){return this.items.has(key)}
