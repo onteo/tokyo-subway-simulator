@@ -227,7 +227,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
       oedoPocket(m,S,d,b,low,band,rear)
     }
     strip(alloy,0xdadbd6,-w,w,x=>low(x)-.029,low,.01,54)
-  }else strip(c==='I'?paint:skin,lowerColor,-w,w,base,low,0,42,3)
+  }else strip(c==='I'?paint:skin,lowerColor,-w,w,paris?b+.2:base,low,0,42,3)
   strip(c==='I'||c==='E'?paint:skin,topColor,-w,w,top,cap,0,44,2)
   for(const d of sides){
     strip(c==='I'?paint:skin,rimColor,d*w,d*h,base,cap,0,10,8)
@@ -318,11 +318,11 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     m.patch(paint,0x47484a,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.47)},24,1)
     m.patch(paint,0x3b3c3e,(u,v)=>{
       const x=mix(-w,w,u)
-      return S(mix(out,foot,v))(x,mix(b+.47,b+.14,v))
+      return S(mix(out,foot,v))(x,mix(b+.47,b+.2,v))
     },24,3)
-    m.patch(paint,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.1,v))(x,mix(b+.14,b+.1,v))},24,1)
+    m.patch(paint,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.3,v))(x,b+.2)},24,1)
     for(const d of sides)m.patch(paint,0x343537,(u,v)=>{
-      const y=mix(b+.47,b+.14,v)
+      const y=mix(b+.47,b+.2,v)
       return S(mix(mix(out,foot,v),0,u))(d*w,y)
     },1,3)
     // The lower third of the windscreen is blacked out; the destination glows there.

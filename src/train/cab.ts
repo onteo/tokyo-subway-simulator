@@ -1,3 +1,4 @@
+import {paris} from '../region.ts'
 import {Vector3,Group,Raycaster,type Camera,type Vector2} from 'three'
 import {emergency,fullPower} from '../mascon.ts'
 import type { TrainSpec } from './fleet'
@@ -216,6 +217,8 @@ export function driverCab(m:CoachMesh,f:TrainSpec,g:CarSpace,unoccupied=false){
     cable.push([left+d*(.076+.007*Math.cos(t*98)),b+.904-.19*Math.sin(Math.PI*t)+.007*Math.sin(t*98),intercomZ+.044-t*.091])
   }
   m.tube(rubber,0x111819,cable,.005,4)
+  // Paris: the glass leans back over the desk, leaving no room for a header.
+  if(paris)return
   // Ceiling header and a sliding sun-screen cassette above the windscreen.
   const y=g.ceiling-.125
   m.box(desk,ivory,[0,y,z+.622],[g.half*1.691,.228,.194])

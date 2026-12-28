@@ -39,7 +39,7 @@ function bandProfile(f:TrainSpec):[number,number,number][]{
   const a=f.band,b=f.accent
   switch(f.code){
     case 'M1A':return [[-.21,.364,b],[.465,.708,a]]
-    case 'G': return paris?[[.5,.72,a],[1.97,2.07,a]]:[[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
+    case 'G': return paris?[[.5,.72,a],[2.17,2.27,a]]:[[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
     case 'M': return []
     case 'H': return [[.56,.65,0xf0f5f6],[.65,.70,b],[.70,.746,a]]
     case 'T': return [[.37,.474,b],[.474,.605,a],[.605,.628,0xe6f0f1]]
@@ -143,8 +143,8 @@ function carDoor(m:CoachMesh,f:TrainSpec,g:CarSpace,side:number,z:number,index:n
   const liningColor='GHM'.includes(f.code)?0xe8e4dd:0xe1e1dc
   m.sheet(painted(f),f.body,S,z-D/2,top,z+D/2,eave)
   if(paris){
-    m.sheet(paint,0x171c21,sideAt(o+side*.004),z-D/2,top,z+D/2,b+1.97)
-    m.sheet(paint,f.band,sideAt(o+side*.004),z-D/2,b+1.97,z+D/2,b+2.07)
+    m.sheet(paint,0x171c21,sideAt(o+side*.004),z-D/2,top,z+D/2,b+2.17)
+    m.sheet(paint,f.band,sideAt(o+side*.004),z-D/2,b+2.17,z+D/2,b+2.27)
   }
   m.sheet(lining,cream,sideAt(i),z-D/2,top,z+D/2,eave)
   m.sheet(painted(f),f.body,S,z-D/2,b-.225,z+D/2,b)
@@ -317,7 +317,7 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
         outer:o,inner:i,skin:finish,color:f.body,inside:['G','M'].includes(f.code)?paris?0xecece9:0xf0e6df:0xe7e9e6})
       stripe(m,f,o,a,v)
       if(paris){
-        const S=sideAt(o+side*.004),dark=0x171c21,lo=b+.76,hi=b+1.97
+        const S=sideAt(o+side*.004),dark=0x171c21,lo=b+.76,hi=b+2.17
         if(width>.15){
           m.sheet(paint,dark,S,a,lo,mid-width/2,hi);m.sheet(paint,dark,S,mid+width/2,lo,v,hi)
           m.sheet(paint,dark,S,mid-width/2,lo,mid+width/2,wy-tall/2);m.sheet(paint,dark,S,mid-width/2,wy+tall/2,mid+width/2,hi)
@@ -383,7 +383,7 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
 
 export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const {eave,half,front,back,ceiling}=g
-  const color=f.code==='G'?paris?0x777e82:0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
+  const color=f.code==='G'?paris?0xdcdfdb:0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
   const crown=f.height-eave
   const cap=(a:number,z:number):V=>[half*Math.sin(a),eave+crown*Math.pow(Math.max(0,Math.cos(a)),.58),z]
   if(g.round){roundedRoof(m,f,g,color,cab);return}
