@@ -389,6 +389,8 @@ const labels=`
     outgoingLight=railDarkText?vec3(.011,.009,.008):diffuseColor.rgb*.31+totalDiffuse*.53+totalSpecular*.27;
   } else {
     outgoingLight=diffuseColor.rgb*.78+totalDiffuse*.43+totalSpecular*.17;
+    // The M1 disk is a printed sticker: it takes the station's light and gives none of its own.
+    if(vRail.w>11.5)outgoingLight=diffuseColor.rgb*.05+totalDiffuse*.9+totalSpecular*.03;
     if(vRail.w>11.5 && (vMapUv.x>.5 || vMapUv.y<.94))
       outgoingLight=vMapUv.y>.94 && vMapUv.x<.734 ? vec3(.012) : vec3(.005,.032,.149);
   }

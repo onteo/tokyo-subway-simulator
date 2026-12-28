@@ -42,7 +42,7 @@ const words:Record<string,string>={
   // Settings
   'Volume':'Ses düzeyi','Sound':'Ses','Graphics':'Grafik','Auto':'Otomatik','High':'Yüksek','Low':'Düşük','Outdoor lighting':'Dış ışık',
   'Tokyo time':'Tokyo saati','İstanbul time':'İstanbul saati','Day':'Gündüz','Dusk':'Akşam','Night':'Gece','Camera shake':'Kamera sarsıntısı',
-  'Brake assist in Drive mode':'Sürüşte fren yardımı','Data sources and licenses':'Veri kaynakları ve lisanslar',
+  'Brake assist in Drive mode':'Sürüşte fren yardımı','Data sources and licenses':'Veri kaynakları ve lisanslar','Open source licenses':'Açık kaynak lisansları',
   'Brake assist slows the train before curves and stations. You still control departures, power and doors.':
     'Fren yardımı, virajlardan ve istasyonlardan önce treni yavaşlatır. Kalkış, güç ve kapılar yine sende.',
   'Stopping line in Drive mode':'Sürüşte duruş çizgisi',
@@ -318,7 +318,7 @@ const words:Record<string,string>={
   'Belgrad Forest':'Belgrad Ormanı','Princes’ Islands':'Adalar','Lake Küçükçekmece':'Küçükçekmece Gölü'
 }
 const patterns:[RegExp,string][]=[
-  [/^(.+) Line$/,'$1 Hattı'],[/^(.+) Series$/,'$1 Serisi'],[/^(.+) Station$/,'$1 İstasyonu'],
+  [/^(.+) Line$/,'$1 Hattı'],[/^(.+) Branch$/,'$1 Kolu'],[/^(.+) Series$/,'$1 Serisi'],[/^(.+) Station$/,'$1 İstasyonu'],
   [/^(Underground|Surface|Viaduct)( · .+)?$/,'']
 ]
 export function turkish(en:string):string{

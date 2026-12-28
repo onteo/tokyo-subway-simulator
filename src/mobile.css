@@ -3,6 +3,21 @@ html{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 /* safe-area.css keeps the map and the controls clear of the notch and the Dynamic Island.
    Below, the map runs on to the bottom edge of the glass and its cards are lifted instead. */
 #app #hub{inset:var(--safe-top) var(--safe-right) 0 var(--safe-left)}
+/* Held upright, the map runs up behind the top bar and the status bar. The bar is a
+   blurred, tinted pane that clears towards the top, and sits just under the Dynamic Island. */
+@media(orientation:portrait){
+  :root{--bar-lift:max(0px,calc(var(--safe-top) - 16px));--bar:calc(var(--top) + var(--bar-lift))}
+  #app #hub{top:0}
+  #app #geography{inset:0}
+  #app #topbar{position:absolute;inset:0 0 auto;box-sizing:border-box;height:var(--bar);padding-top:var(--bar-lift);background:none;border-bottom:0;box-shadow:none}
+  #app #topbar:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(to top,#0e131bb8,#0e131b52 60%,#0e131b00);
+    -webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);
+    -webkit-mask-image:linear-gradient(to top,#000 45%,#0000);mask-image:linear-gradient(to top,#000 45%,#0000)}
+  #app #geography :is(#panel-anchor,#map-flags){margin-top:var(--bar)}
+  /* In the cab the trip card sits just under a Dynamic Island. Lower cutouts and plain status bars leave no room to give. */
+  html #game #heads-up{top:calc(var(--safe-top) - clamp(0px,(var(--safe-top) - 44px)*.8,14px))}
+}
 /* The view tabs sit just above the home indicator. */
 #game #heads-up .drive-bottom{bottom:calc(max(10px,var(--safe-bottom) - 12px) - var(--safe-bottom))}
 /* The membership page covers the whole glass and pads its own contents. */

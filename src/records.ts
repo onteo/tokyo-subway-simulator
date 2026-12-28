@@ -5,7 +5,7 @@ import {freeRun} from './trip-links.ts'
 
 export const recordKey='ts:records:v1'
 // One city's book must never overwrite the other's.
-const keyFor=(net:Network)=>net.M1A?'ts:records:istanbul:v1':recordKey
+export const keyFor=(net:Network)=>net.M1A?'ts:records:istanbul:v1':net.L6?'ts:records:paris:v1':recordKey
 export const historyLimit=50
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>
 type Section={from:number;to:number;service:string}
@@ -123,6 +123,39 @@ function encode(data:Records){
     return [code,{ride,drive,legs}]
   }))
   return JSON.stringify({version:1,lines,recent:data.recent})
+}
+
+const earlier=(x:Entry,y:Entry)=>x.at-y.at||x.order-y.order||y.score-x.score||Math.abs(x.error)-Math.abs(y.error)
+/** Joins two saved books, as when the same player has ridden on two devices. Counts take the
+ *  larger side, so joining the same book twice changes nothing. The result is in a fixed order:
+ *  `mergeSaved(net,a,null)` is the canonical form of `a`. Null when there is nothing to keep. */
+export function mergeSaved(net:Network,a:string|null,b:string|null):string|null{
+  const out=empty(net),sides=[decode(net,a),decode(net,b)]
+  for(const code of playable(net)){
+    const stats=out.lines[code],legs=new Map<string,Leg>(),marks=new Map<Leg,Entry[]>()
+    for(const side of sides){
+      const source=side.lines[code]
+      for(const mode of ['ride','drive'] as const)source[mode].forEach((v,i)=>stats[mode][i]|=v)
+      for(const leg of source.legs){
+        const key=[leg.from,leg.to,leg.service].join('/')
+        let mine=legs.get(key)
+        if(!mine)legs.set(key,mine={...totals(),from:leg.from,to:leg.to,service:leg.service})
+        mine.rides=Math.max(mine.rides,leg.rides);mine.drives=Math.max(mine.drives,leg.drives)
+        mine.metres=Math.max(mine.metres,leg.metres)
+        for(const field of ['manual','assisted'] as const)
+          for(const mark of [leg[field].score,leg[field].error])if(mark)marks.set(mine,[...marks.get(mine)??[],mark])
+      }
+    }
+    // Ties go to the earlier stop whichever device is read first.
+    for(const [leg,list] of marks)for(const mark of list.sort(earlier))improve(leg[mark.assisted?'assisted':'manual'],mark)
+    stats.legs=[...legs.values()].sort((x,y)=>x.from-y.from||x.to-y.to||(x.service<y.service?-1:x.service>y.service?1:0))
+  }
+  const seen=new Set<string>()
+  out.recent=sides.flatMap(side=>side.recent).filter(e=>{
+    const key=[e.at,e.code,e.from,e.to,e.service,e.score,e.error].join('/')
+    return !seen.has(key)&&!!seen.add(key)
+  }).sort((x,y)=>earlier(y,x)).slice(0,historyLimit)
+  return out.recent.length||playable(net).some(code=>out.lines[code].legs.length)?encode(out):null
 }
 
 export class RecordBook {

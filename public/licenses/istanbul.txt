@@ -1,8 +1,6 @@
 İstanbul • M1A
-Independent, unofficial adaptation by onteo of Tokyo Subway Simulator.
-Source and original credits: https://github.com/oneplus7profan-jpg/tokyo-subway-simulator
-Fork: https://github.com/onteo/tokyo-subway-simulator
-See also the original licenses and attribution in this directory.
+Independent, unofficial simulation.
+See also the licenses and attribution in this directory.
 
 Route order, interchange and station types: Metro İstanbul
 https://www.metro.istanbul/Hatlarimiz/HatDetay?hat=M1A

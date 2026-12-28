@@ -91,7 +91,7 @@ export class Game {
     let counted=0
     this.sim.events=name=>{
       this.audio.event(name,this.sim)
-      if(name==='depart')this.voice.next(this.sim.target.stop)
+      if(name==='depart')this.voice.next(this.sim.target.stop,this.sim.current.stop)
       else if(name==='approach')this.voice.approach(this.sim.target.stop)
       else if(name==='opened')this.voice.arrived(this.sim.current.stop)
       if(name==='arrival'){

@@ -31,7 +31,8 @@ export class Announcer {
     this.out = new GainNode(ctx, { gain:0 })
     high.connect(low).connect(squeeze).connect(this.out).connect(ctx.destination)
     this.entry = high
-    this.chime = clip(ctx, 'voice/chime.mp3', this.abort.signal)
+    // İstanbul has its own five-note chime.
+    this.chime = clip(ctx, line === 'M1A' ? 'voice/M1A/chime.mp3' : 'voice/chime.mp3', this.abort.signal)
     this.chime.catch(() => {})
   }
   private entry?:AudioNode
@@ -40,32 +41,54 @@ export class Announcer {
   level(volume:number, inside:boolean) {
     if (this.out && this.ctx) this.out.gain.setTargetAtTime(volume * (inside ? .85 : .18), this.ctx.currentTime, .08)
   }
-  /** After departure: the next station, with interchanges and the English part. */
-  next(stop:Stop) { this.named = ''; this.say(stop.code, true, 3.5) }
+  private notice = ''
+  /** After departure: the next station, with interchanges and the English part.
+   *  On the M1A the route is read first on leaving Yenikapı, and now and then a
+   *  courtesy notice follows the station, never the same one twice running. */
+  next(stop:Stop, from?:Stop) {
+    this.named = ''
+    const files = [stop.code]
+    let extra = ''
+    if (this.line === 'M1A' && from) {
+      if (from.code === 'M1A01') files.unshift('route')
+      else if (Math.random() < .3) extra = this.notice = this.notice === 'doors' ? 'priority' : this.notice === 'priority' ? 'doors' : Math.random() < .5 ? 'doors' : 'priority'
+    }
+    this.say(files, true, 3.5, extra)
+  }
   /** On the approach, after a chime: the station's name. */
-  approach(stop:Stop) { this.say(stop.code + '-n', true, 0) }
+  approach(stop:Stop) { this.say([stop.code + '-n'], true, 0) }
   /** As the doors open: the station's name again. */
   arrived(stop:Stop) {
     // Once a stop: reopening the doors at the same platform says nothing more.
     if (this.named === stop.code) return
-    this.named = stop.code; this.say(stop.code + '-n', false, .2)
+    this.named = stop.code; this.say([stop.code + '-n'], false, .2)
   }
-  private say(file:string, bell:boolean, after:number) {
+  /** Plays the clips one after another, each behind the chime when `bell` is set.
+   *  `extra` is added only after a short station call, so it ends well before the next platform. */
+  private say(files:string[], bell:boolean, after:number, extra = '') {
     const { ctx, entry } = this
     if (!ctx || !entry || !this.chime) return
     this.silence()
-    const voice = clip(ctx, `voice/${this.line}/${file}.mp3`, this.abort.signal)
-    voice.catch(() => {})
+    const load = (file:string) => {
+      const voice = clip(ctx, `voice/${this.line}/${file}.mp3`, this.abort.signal)
+      voice.catch(() => {})
+      return voice
+    }
+    const voices = files.map(load), more = extra ? load(extra) : undefined
     this.timer = window.setTimeout(async () => {
       try {
-        const [tone, words] = await Promise.all([this.chime!, voice])
+        const tone = await this.chime!, clips = await Promise.all(voices)
+        if (more && clips.every(words => words.duration < 6)) clips.push(await more)
         if (this.abort.signal.aborted || ctx.state === 'closed') return
         let at = ctx.currentTime + .05
-        for (const buffer of bell ? [tone, words] : [words]) {
-          const source = new AudioBufferSourceNode(ctx, { buffer })
-          source.connect(entry); source.start(at)
-          this.playing.push(source)
-          at += buffer.duration + .25
+        for (const words of clips) {
+          for (const buffer of bell ? [tone, words] : [words]) {
+            const source = new AudioBufferSourceNode(ctx, { buffer })
+            source.connect(entry); source.start(at)
+            this.playing.push(source)
+            at += buffer.duration + .25
+          }
+          at += .9
         }
       } catch (error) {
         if (!this.abort.signal.aborted) console.warn('Announcement unavailable', error instanceof Error ? error.message : error)
