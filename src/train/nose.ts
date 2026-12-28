@@ -397,9 +397,10 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     m.round(chrome,0x686867,S(.024),-.105,cy,1.413,.342,.098)
     m.round(rubber,0x101419,S(.032),-.105,cy,1.371,.31,.086)
     signCard(placard.destination,-.105,cy,1.284,.268,.046)
-    m.round(paint,0xd91414,S(.031),.84,cy,.292,.292,.145)
-    signCard(placard.service,.84,cy,.294,.294,.045)
-    signCard(placard.number,.84,cy-.218,.34,.141,.043)
+    // The line badge and the number below it are stickers, almost flush with the paint.
+    m.round(paint,0xd91414,S(.006),.84,cy,.292,.292,.145)
+    signCard(placard.service,.84,cy,.294,.294,.011)
+    signCard(placard.number,.84,cy-.218,.34,.141,.011)
     signCard(placard.number,-.846,b-.034,.352,.164,.04)
     signCard(placard.emblem,0,b+.292,.348,.339,.036)
   }else{
