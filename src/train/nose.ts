@@ -1,3 +1,4 @@
+import {paris} from '../region.ts'
 import type { TrainSpec } from './fleet'
 import {
   CoachMesh, decal, alloy, chrome, clamp, gel, glassNote, glyph, ink, led, light, mix, opal, unlitOpal, paint, pane, rubber, sides,
@@ -16,7 +17,7 @@ interface FaceStyle {
 const oval:FaceStyle={width:.926,curve:.207,rake:.058,seams:[-.114,.446]}
 const styles:Record<string,FaceStyle>={
   M1A:{width:.983,curve:.223,rake:.025,seams:[-.66,.66]},
-  G:{width:.997,curve:.256,rake:.013,seams:[-.067,.514]},
+  G:paris?{width:.997,curve:.163,rake:.043,seams:[-.067,.514]}:{width:.997,curve:.256,rake:.013,seams:[-.067,.514]},
   M:{width:.966,curve:.202,rake:.09,seams:[-.085,.509]},
   H:{width:.988,curve:.20,rake:.055,seams:[-.059,.474]},
   T:{width:.93,curve:.14,rake:.058,seams:[-.107,.449]},
@@ -209,9 +210,9 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     },columns,4)
   }
   const lowerColor=c==='E'?band:c==='I'?band:body
-  const topColor=c==='G'?band:c==='I'?band:c==='E'?band:body
+  const topColor=c==='G'?paris?body:band:c==='I'?band:c==='E'?band:body
   const rimColor=c==='I'||c==='T'||c==='Y'||c==='F'||c==='Z'?band:body
-  const mask=c==='M1A'?body:c==='G'?0x241d22:c==='H'?0x14212d:maskBlack
+  const mask=c==='M1A'?body:c==='G'?paris?0x162127:0x241d22:c==='H'?0x14212d:maskBlack
   if(c==='E'){
     // Clear the coupling head and two optical wells before closing the fascia.
     const cut=.394
@@ -461,6 +462,10 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     if(c==='M1A'){
       roundLamp(d*.681,b+.65,.108,!rear,.085)
       roundLamp(d*1.012,b+.65,.068,rear,.072)
+    }else if(c==='G'&&paris){
+      m.round(rubber,0x212c32,S(.038),x*.69,b+.264,.446,.196,.047)
+      roundLamp(x*.634,b+.264,.071,!rear,.076)
+      roundLamp(x*.772,b+.264,.056,rear,.078)
     }else if(c==='G'){
       m.round(rubber,0x24252a,S(.026),.083*d,g.eave+.138,.202,.208,.084)
       if(!rear)roundLamp(.084*d,g.eave+.138,.071,true,.085)

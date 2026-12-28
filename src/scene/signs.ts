@@ -9,6 +9,10 @@ const text=(c:Ctx,t:string,x:number,y:number,size:number,col:string,w:number,ali
     const words:Record<string,string>={'出口':'ÇIKIŞ','のりかえ':'Aktarma','改札口':'Turnikeler','先発':'İlk tren','各駅停車':'M1A','号車　優先席':'Vagon • Öncelikli','停':'DUR'}
     t=words[t]??t.replace(' 方面',' yönü').replace('・',' · ')
   }
+  if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='paris'){
+    const words:Record<string,string>={'出口':'SORTIE','のりかえ':'Correspondance','改札口':'Accès','先発':'Prochain','各駅停車':'6','号車　優先席':'Voiture • Prioritaire','停':'ARRÊT'}
+    t=words[t]??t.replace(/^(.*) 方面$/,'Direction $1').replace('・',' · ')
+  }
   c.fillStyle=col;c.font=weight+' '+size+'px '+(en?latin:font)
   c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y,w)
 }
@@ -67,10 +71,13 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
   }
   const lowerNumbers=['T','F','Y','N','Z','Mb'].includes(line.code)
   const number=st.platform??((c.dir===1)===lowerNumbers?'1':'2')
-  const metro=line.code==='M1A'
+  const metro=line.code==='M1A',seine=line.code==='L6',enamel='#14308a'
+  // Paris: white lettering on a blue enamel plate with a thin white frame.
+  const plate=(p:Ctx,w:number,h:number,gap=14)=>{p.fillStyle=enamel;p.fillRect(0,0,w,h);p.strokeStyle='#f4f4ee';p.lineWidth=7;p.strokeRect(gap,gap,w-gap*2,h-gap*2)}
   // M1B shares the platforms from Yenikapı to Otogar.
   const services=st.i<=7?['M1A','M1B']:['M1A']
   const name=make('name',1536,320,(p,w,h)=>{
+    if(seine){plate(p,w,h);fit(p,st.stop.name,w/2,h/2+8,190,w-150,'#fff',700,latin);return}
     if(metro){
       // White enamel board with the red band, as on the M1 platforms.
       p.fillStyle='#f5f5f1';p.fillRect(0,0,w,h)
@@ -105,6 +112,11 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     sideLabel(next,side,true);sideLabel(prev,-side,false)
   })
   const pole=make('column',256,1024,(p,w,h)=>{
+    if(seine){
+      plate(p,w,h,10)
+      p.save();p.translate(w/2+6,h/2);p.rotate(-Math.PI/2);fit(p,st.stop.name,0,0,140,h-90,'#fff',700,latin);p.restore()
+      return
+    }
     if(metro){
       p.fillStyle='#f5f5f1';p.fillRect(0,0,w,h)
       p.fillStyle=metroRed;p.fillRect(0,0,w,44)
@@ -123,6 +135,13 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     p.fillStyle=line.color;p.fillRect(0,989,w,35)
   },.71)
   const direction=(id:string,number:string,next:Stop|undefined,last:Stop)=>make(id,1280,256,(p,w,h)=>{
+    if(seine){
+      plate(p,w,h)
+      disc(p,line,138,h/2,78,'6')
+      text(p,'Direction',262,82,54,'#cfd9f5',380,'left',520,true)
+      fit(p,last.name,262+(w-320)/2,164,104,w-330,'#fff',700,latin)
+      return
+    }
     if(metro){
       // Navy station board hung above the platform.
       p.fillStyle='#17224f';p.fillRect(0,0,w,h)

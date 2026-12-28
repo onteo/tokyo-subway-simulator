@@ -333,7 +333,7 @@ export class Hud {
     this.put('ideal',String(Math.round(sim.reference)))
     this.put('braking',tr('制動距離','Braking')+' '+Math.round(sim.brakingDistance)+' m')
     this.put('time-rate',rate+'×')
-    this.put('watch',jst(this.clock+sim.elapsed*1000-(sim.course.line.code==='M1A'?21600000:0)))
+    this.put('watch',jst(this.clock+sim.elapsed*1000-(sim.course.line.code==='M1A'?21600000:sim.course.line.code==='L6'?28800000:0)))
     const state=$('#state-pill')
     const alight=$('#alight')
     const closed=!sim.canAlight

@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {istanbul,paris} from './region.ts'
 /** Local, prefiltered OpenFreeMap vector tiles. See public/data/README.md for licences. */
 import {cityPages} from './city-tiles.ts'
 
@@ -8,11 +8,12 @@ export async function unzip(file:string){
   return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 type Tile={x:number;y:number;size:number;read:()=>Int16Array;paths?:Map<number,Path2D>}
-const scale=6378137*Math.cos((istanbul?41.01:35.68)*Math.PI/180)
-const originX=scale*(Math.PI+(istanbul?28.9:139.75)*Math.PI/180)
-const originY=scale*(Math.PI-Math.asinh(Math.tan((istanbul?41.01:35.68)*Math.PI/180)))
+const lat0=istanbul?41.01:paris?48.85:35.68,lon0=istanbul?28.9:paris?2.33:139.75
+const scale=6378137*Math.cos(lat0*Math.PI/180)
+const originX=scale*(Math.PI+lon0*Math.PI/180)
+const originY=scale*(Math.PI-Math.asinh(Math.tan(lat0*Math.PI/180)))
 async function loadTiles(z:number){
-  const pages=cityPages(new Uint8Array(await unzip('./data/'+(istanbul?'istanbul':'city')+z+'-delta.bin')))
+  const pages=cityPages(new Uint8Array(await unzip('./data/'+(istanbul?'istanbul':paris?'paris':'city')+z+'-delta.bin')))
   const size=2*Math.PI*scale/(1<<z)
   return pages.map(tile=>{
     if(tile.z!==z)throw Error('Invalid city tile')

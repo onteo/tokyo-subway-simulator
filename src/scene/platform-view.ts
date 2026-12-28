@@ -88,7 +88,7 @@ export class PlatformView {
   private service(train:Train,lane:PlatformLane){
     const {type,stopIndices}=lane.current.service
     this.station.labels.setService({type,destination:lane.destination,pass:lane.through},lane===this.timetable.far)
-    train.setService(lane.destination.name,lane===this.timetable.far?'34':this.course.line.code==='M1A'?'M1A':'21S',
+    train.setService(lane.destination.name,lane===this.timetable.far?'34':this.course.line.code==='M1A'?'M1A':this.course.line.code==='L6'?'06':'21S',
       {type,calls:stopIndices.map(i=>lane.line.stops[i])})
   }
   private place(train:Train,lane:PlatformLane,dir:Dir,contacts?:Mesh[]){

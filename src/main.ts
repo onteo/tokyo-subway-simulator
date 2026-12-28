@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {istanbul,paris} from './region.ts'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/noto-sans-jp'
 import '@fontsource/barlow-condensed/600.css'
@@ -38,6 +38,7 @@ import {linkBase} from './public-address.ts'
 import {tripShare} from './share.ts'
 import {linkOptions,mapLinks,sendTrip} from './share-ui.ts'
 import {RecordBook} from './records.ts'
+import {cloudStore,watchCloud} from './cloud-save.ts'
 import {openRecords} from './record-panel.ts'
 import {followDisplay,toggleFullscreen} from './display.ts'
 
@@ -53,8 +54,8 @@ async function requestFeed(request?:Promise<Response|null>):Promise<Feed|undefin
 }
 async function init(){
   const splash=showSplash()
-  const ist=istanbul?await import('./istanbul.ts'):null
-  const cover='./art/m1a.jpg?v=541d'
+  const ist=istanbul?await import('./istanbul.ts'):paris?await import('./paris.ts').then(m=>({istanbulNetwork:m.parisNetwork,istanbulStart:m.parisStart,istanbulFeed:m.parisFeed})):null
+  const cover=paris?'./art/l6.jpg':'./art/m1a.jpg?v=541d'
   applyDocumentLanguage()
   const initialFeed=ist||pages?undefined:requestFeed()
   const net=ist?await ist.istanbulNetwork():await loadNetwork()
@@ -65,7 +66,8 @@ async function init(){
   const params=new URLSearchParams(location.search)
   const initial=readTrip(net,location.search)
   if(ist&&!initial.preset)initial.plan=ist.istanbulStart(params)
-  const records=new RecordBook(net)
+  const records=new RecordBook(net,cloudStore(net))
+  watchCloud(net)
   let journey=initial.plan
   let pendingSelection=false
   let active:Game|undefined
@@ -111,7 +113,7 @@ async function init(){
     document.fonts.ready.then(()=>map.invalidate())
   }
   function clock(){
-    const now=jst(Date.now()-(ist?21600000:0))
+    const now=jst(Date.now()-(paris?28800000:ist?21600000:0))
     $('#jst').innerHTML=clockText(now)
   }
   function sync(){
@@ -283,7 +285,7 @@ async function init(){
   }
   function clickStation(p:Pick){
     const name=p.line.stops[p.index].name
-    if(ist&&p.line===net.M1A){chooseStation(p.line,p.index);return}
+    if(ist&&p.line===(net.M1A??net.L6)){chooseStation(p.line,p.index);return}
     const choices=optionsAt(net,name)
     if(choices.length===1||map.solo){chooseStation(p.line,p.index);return}
     modal(tr(name+'駅',place(name)+' Station'),`<h3>${tr('乗車する路線','Choose a line')}</h3>${choices.map(({line,index,st})=>

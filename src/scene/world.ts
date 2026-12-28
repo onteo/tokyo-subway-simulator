@@ -17,6 +17,7 @@ import {daylight} from './daylight.ts'
 import {Adaptation,metering,roofShadow} from './adaptation.ts'
 import {ResolutionPolicy} from './adaptive.ts'
 import {Highway} from './highway.ts'
+import {Eiffel} from './eiffel.ts'
 import {Skyline} from './cityscape.ts'
 import {Traffic} from './traffic.ts'
 import {Rivers} from './rivers.ts'
@@ -49,6 +50,7 @@ export class RailWorld {
   private core=-999
   private nextPreparation=0
   private highway?:Highway
+  private tower?:Eiffel
   private city:Skyline
   private rivers:Rivers
   private stopLine=new StopLine()
@@ -117,6 +119,7 @@ export class RailWorld {
     }
     this.city=new Skyline(this.scene,this.kit,this.course)
     if(this.outside&&this.course.line.code==='M1A')this.highway=new Highway(this.scene,this.course)
+    if(this.outside&&this.course.line.code==='L6')this.tower=new Eiffel(this.scene,this.course)
     this.rivers=new Rivers(this.course,this.kit,this.scene)
     this.scene.fog=this.fog
     this.direct.castShadow=true
@@ -263,7 +266,7 @@ export class RailWorld {
   }
   private trainPlan():Parameters<typeof makeTrain>{
     const sim=this.sim
-    return [this.course.line.code,sim.destination,sim.plan.train?.number??(this.course.line.code==='M1A'?'M1A':'21S'),this.course.line.stops,
+    return [this.course.line.code,sim.destination,sim.plan.train?.number??(this.course.line.code==='M1A'?'M1A':this.course.line.code==='L6'?'06':'21S'),this.course.line.stops,
       {calls:sim.calls.map(st=>st.stop),type:sim.service}]
   }
   private buildTrain(train=makeTrain(...this.trainPlan())){
@@ -444,6 +447,7 @@ export class RailWorld {
     this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
   }
   private prepareSky(mode:LightMode){
+    this.tower?.glow(mode==='night'?.9:mode==='dusk'?.3:0)
     const sky=mode==='day'?this.kit.sky:this.kit.darkSky
     if(!this.closed&&this.outside&&this.env)this.kit.daylight.prepare(mode,sky,()=>new T.PMREMGenerator(this.renderer),this.env)
   }
@@ -828,7 +832,7 @@ export class RailWorld {
     for(const b of this.track.values())b.dispose()
     for(const b of this.stations.values())b.dispose()
     this.track.clear();this.stations.clear()
-    this.highway?.dispose();this.city.dispose();this.rivers.dispose();this.stopLine.dispose();this.traffic?.dispose();this.train?.dispose();this.env?.dispose();this.pmrem?.dispose()
+    this.highway?.dispose();this.tower?.dispose();this.city.dispose();this.rivers.dispose();this.stopLine.dispose();this.traffic?.dispose();this.train?.dispose();this.env?.dispose();this.pmrem?.dispose()
     this.direct.shadow.dispose();this.lamp.shadow.dispose()
     this.localEnv?.dispose();this.shadowPlane.dispose()
     this.kit.dispose();this.film.dispose()

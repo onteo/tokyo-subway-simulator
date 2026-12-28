@@ -26,19 +26,23 @@ export interface TrainSpec {
   number:string
 }
 
+import {paris} from '../region.ts'
+
 const fleet:Record<string,TrainSpec>={}
 const silver=0xc8d0d4
 function car(code:string, series:string, number:string, count:number, length:number, width:number,height:number,floor:number,gauge:number,
              doorCount:number,doorWidth:number,body:number,band:number,accent:number,seat:number,back:number,deck:number,grip:number){
   // The same door stations are used on every car, including the two end cars.
-  const pitch=code==='M1A'?8.22:code==='E'?5.11:code==='S'?4.82:doorCount===4?4.72:length===18?6:5.18
+  const pitch=code==='M1A'?8.22:code==='G'&&paris?4.76:code==='E'?5.11:code==='S'?4.82:doorCount===4?4.72:length===18?6:5.18
   const doors=Array.from({length:doorCount},(_,i)=>(i-(doorCount-1)/2)*pitch)
   const wire=code==='M'||code==='G'?0:code==='E'?3.60:4.60
   fleet[code]={code,series,number,count,length,width,height,floor,gauge,wire,doors,doorWidth,body,band,accent,seat,back,deck,grip}
 }
 
 car('M1A','ABB','541',4,23.2,2.65,3.58,.96,1.435,3,1.42,0xd2d4d7,0xff8709,0x0087d5,0x17224f,0x17224f,0x8c8f8c,0x8b8e8d)
-car('G','1000','1025',6,16,2.598,3.465,1.06,1.435,3,1.30,0xffbf17,0xb12828,0xfcf8e9,0xd99334,0xe5a341,0xd9bd97,0xf1ebe1)
+// In Paris the same bodyshell family stands in for the rubber-tyred MP 89 of line 6.
+if(paris)car('G','MP 89','048',5,15.1,2.46,3.49,.94,1.435,3,1.34,0xe1e5e2,0x069e91,0x12857d,0x2364a4,0x2d76b2,0x79766c,0x207a99)
+else car('G','1000','1025',6,16,2.598,3.465,1.06,1.435,3,1.30,0xffbf17,0xb12828,0xfcf8e9,0xd99334,0xe5a341,0xd9bd97,0xf1ebe1)
 car('M','2000','2026',6,18,2.78,3.48,1.065,1.435,3,1.40,0xe00d27,0xf3f3ed,0x61212a,0x343338,0xd72146,0xb16a74,0x282326)
 car('H','13000','13111',7,20,2.78,3.585,1.14,1.067,4,1.30,silver,0xbccbd4,0x7b9aab,0x4c596e,0x617284,0x38476b,0xf0edeb)
 car('T','15000','15001',10,20,2.80,3.635,1.14,1.067,4,1.80,silver,0x079edc,0x143c76,0x21448d,0x294fa5,0x827f76,0xece7db)
@@ -53,7 +57,7 @@ car('S','10-300','10-450',10,20,2.77,3.64,1.13,1.372,4,1.30,silver,0x7ebc31,0x28
 car('E','12-600','12-691',8,16.5,2.49,3.138,.80,1.435,3,1.30,silver,0xb82c61,0xd87192,0x972b53,0xb63968,0x444b60,0xefede2)
 
 export function getTrainSpec(code:string):TrainSpec {
-  const spec=fleet[code==='Mb'?'M':code]
+  const spec=fleet[code==='Mb'?'M':code==='L6'?'G':code]
   if(!spec) throw new RangeError('Unknown metro line '+code)
   return {...spec,doors:spec.doors.slice()}
 }

@@ -69,6 +69,15 @@ function text(c:Ctx,s:string,x:number,y:number,size:number,ink='#fff',weight=700
       'ご注意':'DİKKAT','ドアにご注意':'Kapılara dikkat','優先席':'Öncelikli','非常通報器':'ACİL ÇAĞRI','車 内 の ご 案 内':'YOLCU BİLGİSİ','ご乗車ありがとうございます':'İyi yolculuklar','乗 務 員 室':'KABİN','かけこみ乗車は':'Kapılara','おやめください':'yaslanmayınız','ただいま':'Durak','つぎは':'Sıradaki','各駅停車':'M1A'}
     s=local[s]??s.replace(' 行き',' yönü').replace('左側のドア','Sol kapı').replace('右側のドア','Sağ kapı').replace('駅のご案内','DURAKLAR')
   }
+  if(paris){
+    const local:Record<string,string>={
+      'POINT & CALL':'CONTRÔLE','Check doors and route':'Vérifier portes et voie','CAR NUMBER':'N° VOITURE',
+      'CHECK DOORS':'VÉRIFIER LES PORTES','CHECK GAUGES & ROUTE':'VÉRIFIER LES CADRANS',
+      'FWD     OFF     REV':'AV       0       AR','STOP    ACK    START':'ARRÊT   ACQ   DÉPART',
+      'STOP        RUN':'ARRÊT      MARCHE','Lights':'Éclairage','Headlights':'Phares','Markers':'Feux','PA':'Sono',
+      'ご注意':'ATTENTION','ドアにご注意':'Attention aux portes','優先席':'Prioritaire','非常通報器':'ALARME','車 内 の ご 案 内':'INFORMATIONS','ご乗車ありがとうございます':'Bon voyage','乗 務 員 室':'CABINE','かけこみ乗車は':'Ne pas gêner','おやめください':'la fermeture','ただいま':'Station','つぎは':'Prochain arrêt','各駅停車':'6'}
+    s=local[s]??s.replace(/^(.*) 行き$/,'Direction $1').replace('左側のドア','Portes à gauche').replace('右側のドア','Portes à droite').replace('駅のご案内','STATIONS').replace(/^(\d+)号車$/,'Voiture $1')
+  }
   c.fillStyle=ink
   c.font=weight+' '+size+'px "Bahnschrift", "Inter Variable", "Noto Sans JP Variable", "Noto Sans JP", "Meiryo", sans-serif'
   c.fillText(s,x,y,width)
@@ -105,6 +114,8 @@ function matrix(c:Ctx,w:number,h:number){
   for(let i=0;i<w;i+=5)c.fillRect(i,0,1.1,h)
 }
 const linePalette:Record<string,string>={M1A:'#d82a36',G:'#ff9c19',M:'#ea1634',H:'#a5b6c6',T:'#009bd7',C:'#00a870',Y:'#c8a556',F:'#9e5b30',Z:'#8f77b8',N:'#00a6a0',A:'#e85a65',I:'#1681c8',S:'#75b73d',E:'#c42e6c'}
+import {poster} from '../paris-posters.ts'
+const paris=typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='paris'
 const ist=typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'
 const adsPath=ist?'./art/istanbul.png':'./art/car-ads.webp?v=2'
 let cityMark:HTMLImageElement|undefined
@@ -129,7 +140,8 @@ export function preloadTrainAds():Promise<void>{
 }
 function carriageAds(ctx:Ctx,texture:CanvasTexture){
   const paint=(art:HTMLImageElement)=>{
-    if(!ist)ctx.drawImage(art,0,512,2048,2048)
+    if(paris)for(let i=0;i<8;i++){ctx.save();ctx.translate(i%2*1024,512+Math.floor(i/2)*512);poster(ctx,i,1024,512);ctx.restore()}
+    else if(!ist)ctx.drawImage(art,0,512,2048,2048)
     else for(let i=0;i<8;i++){
       const k=(i+(i>=4?1:0))%4,x=i%2*1024,y=512+Math.floor(i/2)*512,size=art.width/2
       const colors=['#38160c','#066294','#126338','#541253']
@@ -248,7 +260,7 @@ function* decals(spec:TrainSpec,destination:string,service:string,stops:readonly
     text(c,'Call Button',112,276,27,'#1e2735')
   })
   draw(c,A.caution,'#fde517',()=>{
-    for(const [i,s] of [...(ist?'DİKKAT':'⚠引き込まれ注意')].entries())text(c,s,32,26+i*34,29,'#1b1e26')
+    for(const [i,s] of [...(ist?'DİKKAT':paris?'DANGER':'⚠引き込まれ注意')].entries())text(c,s,32,26+i*34,29,'#1b1e26')
   })
   draw(c,A.label,'#fcfbf3',()=>{
     block(c,0,0,480,55,'#283e5c')

@@ -27,13 +27,13 @@ function set(value:boolean){
   listeners.forEach(listener=>listener())
 }
 export const isPremium=()=>!gated||owned
-export const lineLocked=(code:string)=>!isPremium()&&code!=='M1A'&&!freeLines.has(code)
+export const lineLocked=(code:string)=>!isPremium()&&code!=='M1A'&&code!=='L6'&&!freeLines.has(code)
 export const featureLocked=(_feature:Feature)=>!isPremium()
 /** A free ride on M1A ends three stops on; Premium runs to the terminal. */
 export function fairJourney(plan:Journey):Journey{
   // A plan kept from before the purchase loses its short end.
   if(isPremium())return plan.last===undefined?plan:{...plan,last:undefined}
-  if(plan.line.code!=='M1A'||plan.train)return plan
+  if(plan.line.code!=='M1A'&&plan.line.code!=='L6'||plan.train)return plan
   const end=plan.dir>0?plan.line.stops.length-1:0,last=plan.start+plan.dir*trialStops
   return (plan.dir>0?last<end:last>end)?{...plan,last}:plan
 }

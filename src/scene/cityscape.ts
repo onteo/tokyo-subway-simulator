@@ -183,16 +183,19 @@ export class Skyline{
   async load(){
     if(!this.c.track.zones.some(z=>!z[1]))return
     this.envelope=new Clearance(this.c)
-    if(this.c.line.code==='M1A'){
+    if(this.c.line.code==='M1A'||this.c.line.code==='L6'){
+      // Paris: even ranks of six and seven storey blocks, and none standing in the Seine.
+      const seine=this.c.line.code==='L6'
       const rng=random(3401)
       for(let d=0;d<this.c.length;d+=27){
         if(this.c.tunnel(d)&&this.c.tunnel(d+350)&&this.c.tunnel(d-350))continue
+        if(seine&&this.c.track.water?.some(([q,r])=>d>q-36&&d<r+36))continue
         const i=this.c.nearest(d).i
-        for(const side of [-1,1])for(const row of [48,79,111,148,194,242,315,419,534,720]){
-          if(rng()<(i>=16?.56:.16))continue
+        for(const side of [-1,1])for(const row of seine?[34,58,84,112,148,194,242,315,419,534]:[48,79,111,148,194,242,315,419,534,720]){
+          if(rng()<(seine?.1:i>=16?.56:.16))continue
           const p=this.c.place(d+6*rng(),side*(row+rng()*6))
-          const h=i>=16?6+10*rng():9+Math.floor(7*rng())*3+(rng()<.05?38:0)
-          const block:Block=[Math.round(p.x),Math.round(p.z),15+rng()*10,13+rng()*10,Math.round(-p.yaw*1000),h]
+          const h=seine?19+Math.floor(3*rng())*3:i>=16?6+10*rng():9+Math.floor(7*rng())*3+(rng()<.05?38:0)
+          const block:Block=[Math.round(p.x),Math.round(p.z),seine?20+rng()*8:15+rng()*10,13+rng()*10,Math.round(-p.yaw*1000),h]
           const id=key(Math.floor(block[0]/tile),Math.floor(block[1]/tile))
           if(row<300){
             if(!this.all.has(id))this.all.set(id,[])
@@ -309,17 +312,26 @@ export class Skyline{
         if(buildings)for(const [x,y,w,l,yaw,height] of buildings){
           const area=w*l
           const h=height||Math.min(72,Math.round((area>160?2+rng()*Math.sqrt(area)/4:1+rng()*2)*3.1))
-          const type=h<=8?0:h<16?1:h<34?2:3
+          const seine=this.c.line.code==='L6'
+          const type=seine?(rng()<.07?3:rng()*3|0):h<=8?0:h<16?1:h<34?2:3
           const at=this.alongside(x,y),datum=this.c.surfaceLevel(at)-.4
           const low=this.envelope.floor(x,y,w+.2,l+.23,yaw*.001)
           const depth=Math.min(54,datum-low)
-          const paint=tint([0xd2d6d3,0xffeddf,0xcec8b9,0xe9ded4][rng()*4|0],.57+rng()*.47)
+          const paint=this.c.line.code==='L6'?tint([0xffffff,0xf6efe2,0xfff6e6,0xefe6d6][rng()*4|0],.84+rng()*.16):tint([0xd2d6d3,0xffeddf,0xcec8b9,0xe9ded4][rng()*4|0],.57+rng()*.47)
           const bottom=Math.max(datum,low),top=h+datum
           if(top<bottom+.2)continue
           if(depth>0)b.block('base',x,datum+.015-depth*.5,y,w-.03,depth+.03,l-.03,plinth,-yaw*.001)
           b.block(facade(this.kit,type,mode),x,(top+bottom)*.5,y,w,top-bottom,l,paint,-yaw*.001)
           this.settle(b,x,y,w,l,-yaw*.001,clamp(2.4+h*.13,3,6),at)
           b.block('base',x,h+datum,y,w+.2,.27,l+.23,0x808381,-yaw*.001)
+          if(seine&&type<3){
+            // Zinc mansard set back behind the cornice, and the brick chimney stacks of the party walls.
+            b.block('base',x,h+datum+1.5,y,w-1.5,2.8,l-1.5,[0x6f777e,0x7b8389,0x666e75][rng()*3|0],-yaw*.001)
+            b.block('base',x,h+datum+3,y,w-4.4,.3,l-4.4,0x5d656b,-yaw*.001)
+            const turn=-yaw*.001,cos=Math.cos(turn),sin=Math.sin(turn)
+            for(const u of [-1,1]){const off=u*(w*.5-.7);b.block('base',x+cos*off,h+datum+3.3,y-sin*off,.7,1.5,2.2,0x9a6a54,turn)}
+            continue
+          }
           if(w>4&&l>5)b.block('base',x,h+datum+.8,y,Math.min(4,w*.33),1.6,Math.min(4,l*.52),0x9b9e9e,-yaw*.001)
         }
         this.built.set(id,b.finish());this.scene.add(b.group)

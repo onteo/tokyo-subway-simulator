@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {abroad,cityLine,istanbul,paris} from './region.ts'
 import {lines,branches,isToei,mainCode,routeName,jp,jst,terminal,destIndex,type Network,type Journey,type Vehicle,type Feed,type Dir} from './lines.ts'
 import {departures,stationRun,serviceName} from './services.ts'
 import {icon,$,action,badge,escape,dataBadge,rowText,jstatus,prefs,operatorLabel,type Preferences} from './ui.ts'
@@ -23,7 +23,7 @@ export function modal(title:string,body:string,kind='',focus=true){
 export function lineList(net:Network,codes=branches,sel='',extra=false,records?:Records){
   const block=(display:string[])=>display.map(code=>{
     const l=net[code],label=displayLine(code)
-    const subtitle=extra||net.M1A?tr(label.en,label.name):stationName(l.stops[0])+' − '+stationName(l.stops.at(-1)!)
+    const subtitle=extra||(net.M1A||net.L6)?tr(label.en,label.name):stationName(l.stops[0])+' − '+stationName(l.stops.at(-1)!)
     const progress=records?.lines[code]&&coverage(records.lines[code])
     const status=progress?(progress.covered?
       tr(`踏破 ${progress.covered}/${progress.total} ・ 乗車 ${progress.ride} ・ 運転 ${progress.drive}`,
@@ -37,7 +37,7 @@ export function lineList(net:Network,codes=branches,sel='',extra=false,records?:
   }).join('')
   const head=codes.filter(c=>!isToei(c)),tail=codes.filter(c=>isToei(c))
   const link=records?`<button class="link-row records-link" data-do="records">${icon('Trophy',16)}${tr('走行記録を見る','View my trips')}${icon('ChevronRight',15)}</button>`:''
-  if(net.M1A)return codes.length?link+'<h3>'+local('İstanbul Metro')+'</h3>'+block(codes):''
+  if((net.M1A||net.L6))return codes.length?link+'<h3>'+(paris?'Paris Métro':local('İstanbul Metro'))+'</h3>'+block(codes):''
   return link+(head.length?operatorHeading('G')+block(head.sort((a,b)=>branches.indexOf(mainCode(a))-branches.indexOf(mainCode(b)))):'')+
     (tail.length?operatorHeading('A')+block(tail):'')
 }
@@ -49,11 +49,11 @@ export function stationRows(net:Network,code:string,indices:number[],current=-1)
   const l=net[code]
   return indices.map(i=>{
     const st=l.stops[i]
-    const links=(net.M1A?Object.keys(net):lines).filter(k=>k!==mainCode(code)&&net[k].stops.some(s=>s.name===st.name))
+    const links=((net.M1A||net.L6)?Object.keys(net):lines).filter(k=>k!==mainCode(code)&&net[k].stops.some(s=>s.name===st.name))
     const side=code==='E'&&st.code==='E28'?
       `<em>${i===0?tr('新宿西口側','via Shinjuku-nishiguchi'):tr('光が丘側','toward Hikarigaoka')}</em>`:''
     return `<button class="list-row station ${i===current?'here':''}" data-stop="${code},${i}">
-    ${badge(l,st.code,'num')}<span class="value"><strong>${stationName(st)}${side}</strong>${net.M1A?st.note?'<small>'+local(st.note)+'</small>':'':`<small lang="${tr('en','ja')}">${tr(st.en,st.name)}</small>`}</span>
+    ${badge(l,st.code,'num')}<span class="value"><strong>${stationName(st)}${side}</strong>${(net.M1A||net.L6)?st.note?'<small>'+local(st.note)+'</small>':'':`<small lang="${tr('en','ja')}">${tr(st.en,st.name)}</small>`}</span>
     <span class="transfers">${links.map(id=>badge(net[id],id,'mini')).join('')}</span>
     ${i===current?icon('Check',18):icon('ChevronRight',15)}</button>`
   }).join('')
@@ -67,14 +67,14 @@ function searchKey(value:string){
 export function search(net:Network,active:Journey){
   const branches=Object.keys(net)
   const title=tr('駅・路線を検索','Search stations and lines')
-  const hint=istanbul?'Şirinevler, M1A, Taksim':tr(`例　銀座、${displayCode('G09')}、Shibuya`,`Ginza, ${displayCode('G09')}, Shibuya`,`Ginza, ${displayCode('G09')}, Shibuya`)
+  const hint=paris?'Passy, 6, Nation':istanbul?'Şirinevler, M1A, Taksim':tr(`例　銀座、${displayCode('G09')}、Shibuya`,`Ginza, ${displayCode('G09')}, Shibuya`,`Ginza, ${displayCode('G09')}, Shibuya`)
   modal(title,`<div class="searchbox">${icon('Search',19)}<input id="query" type="search" autocomplete="off" spellcheck="false" placeholder="${hint}" aria-label="${tr('駅・路線の検索',title)}"></div><div id="matches"></div>`,'search',false)
   const field=$<HTMLInputElement>('#query')
   const list=$('#matches')
   function results(){
     const q=searchKey(field.value)
     if(!q){
-      list.innerHTML=`<h3>${tr('主な駅','Major stations')}</h3>${(istanbul?[['M1A',0],['M1A',7],['M1A',11],['M1A',14],['M1A',17]]:[['G',8],['M',16],['G',0],['M',7],['G',15],['G',18],['M',24],['E',23],['Z',13]]).map(([code,i])=>stationRows(net,String(code),[+i])).join('')}<h3>${tr('路線','Lines')}</h3>${lineList(net,branches,active.line.code,true)}`
+      list.innerHTML=`<h3>${tr('主な駅','Major stations')}</h3>${(paris?[['L6',0],['L6',3],['L6',5],['L6',11],['L6',18],['L6',27]]:istanbul?[['M1A',0],['M1A',7],['M1A',11],['M1A',14],['M1A',17]]:[['G',8],['M',16],['G',0],['M',7],['G',15],['G',18],['M',24],['E',23],['Z',13]]).map(([code,i])=>stationRows(net,String(code),[+i])).join('')}<h3>${tr('路線','Lines')}</h3>${lineList(net,branches,active.line.code,true)}`
       return
     }
     const matching=branches.filter(code=>{
@@ -113,7 +113,7 @@ export function search(net:Network,active:Journey){
 export function stationDialog(net:Network,plan:Journey){
   const line=plan.line
   const switcher=line.code==='M'||line.code==='Mb'?`<div class="pills"><button data-branch="M" aria-pressed="${line.code==='M'}">${tr('荻窪 − 池袋','Ogikubo – Ikebukuro')}</button><button data-branch="Mb" aria-pressed="${line.code==='Mb'}">${lineName('Mb')}</button></div>`:''
-  if(line.mapOnly)return modal(routeName(line)+' · '+displayLine(line.code).name,'<p class="note">'+local('Map only. Select a station to find it on the map. M1A is the playable line.','Yalnızca harita. Haritada bulmak için bir istasyon seç. Oynanabilir hat M1A’dır.')+'</p>'+stationRows(net,line.code,line.stops.map((_,i)=>i)),'stations')
+  if(line.mapOnly)return modal(routeName(line)+' · '+displayLine(line.code).name,'<p class="note">'+(paris?local('Map only. Select a station to find it on the map. Line 6 is the playable line.','Yalnızca harita. Haritada bulmak için bir istasyon seç. Oynanabilir hat 6. hattır.'):local('Map only. Select a station to find it on the map. M1A is the playable line.','Yalnızca harita. Haritada bulmak için bir istasyon seç. Oynanabilir hat M1A’dır.'))+'</p>'+stationRows(net,line.code,line.stops.map((_,i)=>i)),'stations')
   modal(routeName(line)+tr(' の出発駅',' · Starting station'),switcher+stationRows(net,line.code,line.stops.map((_,i)=>i),plan.start),'stations')
   $('.here')?.scrollIntoView({block:'center',behavior:'instant'})
 }
@@ -135,7 +135,7 @@ export function directions(plan:Journey){
 // The preview is a draft until the player confirms it. Selecting a departure
 // never edits a feed vehicle, or the train waiting behind the map.
 export function stoppingPattern(net:Network,initial:Journey,apply:(plan:Journey)=>void){
-  const examples:[string,number,string][]=net.M1A?[]:[['T',13,'rapid'],['S',0,'express'],['F',0,'express'],['A',6,'airport']]
+  const examples:[string,number,string][]=(net.M1A||net.L6)?[]:[['T',13,'rapid'],['S',0,'express'],['F',0,'express'],['A',6,'airport']]
   let draft=initial
   modal(tr('列車種別と停車駅','Service and stops'),`
     <div class="pattern-head"></div>
@@ -191,8 +191,8 @@ export function stoppingPattern(net:Network,initial:Journey,apply:(plan:Journey)
   render(true)
 }
 export function serviceDialog(net:Network,feed?:Feed,checking=false){
-  if(net.M1A)return modal(local('Service status'),`<div class="caption">${icon('Activity',16)}<span>${local('Simulation','Simülasyon')} · ${feed?.estimates.length??0} ${local('M1A trains','M1A treni')}</span><button data-do="refresh" aria-label="${local('Refresh')}">${icon('RefreshCw',16)}</button></div>
-   <p class="note">${local('Train positions are simulated. For real service updates, visit','Tren konumları simülasyondur. Gerçek sefer bilgisi için:')} <a href="https://www.metro.istanbul/" target="_blank" rel="noreferrer">Metro İstanbul</a>.</p>
+  if((net.M1A||net.L6))return modal(local('Service status'),`<div class="caption">${icon('Activity',16)}<span>${local('Simulation','Simülasyon')} · ${feed?.estimates.length??0} ${paris?local('line 6 trains','6. hat treni'):local('M1A trains','M1A treni')}</span><button data-do="refresh" aria-label="${local('Refresh')}">${icon('RefreshCw',16)}</button></div>
+   <p class="note">${local('Train positions are simulated. For real service updates, visit','Tren konumları simülasyondur. Gerçek sefer bilgisi için:')} ${paris?'<a href="https://www.ratp.fr/" target="_blank" rel="noreferrer">ratp.fr</a>':'<a href="https://www.metro.istanbul/" target="_blank" rel="noreferrer">Metro İstanbul</a>'}.</p>
    ${Object.values(net).map(l=>`<button class="list-row service" ${l.mapOnly?'data-line':'data-service'}="${l.code}">${badge(l)}<span class="value"><strong>${routeName(l)}</strong><small>${displayLine(l.code).name} · ${l.stops.length} ${local('stations','istasyon')}</small></span><span class="status ${l.mapOnly?'unknown':'normal'}"><i></i>${local(l.mapOnly?'Map only':'Playable')}</span></button>`).join('')}`,'status')
   const part=(codes:string[])=>codes.map(c=>{
     const line=net[c],status=feed?.lines[c]
@@ -239,9 +239,9 @@ export function trainDialog(net:Network,plan:Journey,ts:Vehicle[],filter?:string
     tr('公表本数や過去の運行統計から推定した列車です。実際の列車番号・位置とは異なります。','Estimates use service frequencies and historical statistics. Train numbers and positions differ from actual services.')
   const live=tr(operatorName('A')+' 4 路線　実データのみ','Live · '+operatorName('A')+' (4 lines)','Canlı · '+operatorName('A')+' (4 hat)')
   modal(tr('列車を選択','Train list'),`<div class="select-line"><select id="train-filter" aria-label="${tr('列車を路線で絞り込み','Filter trains by line')}">
-    ${net.M1A?'':'<option value="live">'+live+'</option>'}${(net.M1A?['M1A']:branches).map(k=>`<option value="${k}" ${code===k?'selected':''}>${displayCode(k)}${tr('　',' · ')}${routeName(net[k])}</option>`).join('')}
+    ${(net.M1A||net.L6)?'':'<option value="live">'+live+'</option>'}${((net.M1A||net.L6)?[cityLine]:branches).map(k=>`<option value="${k}" ${code===k?'selected':''}>${displayCode(k)}${tr('　',' · ')}${routeName(net[k])}</option>`).join('')}
     </select>${icon('ChevronDown',15)}<span>${trainCount(list.length)}</span></div>
-    <p class="note">${net.M1A?local('Simulated M1A services in both directions.','Her iki yönde simüle edilen M1A seferleri.'):text}</p>
+    <p class="note">${(net.M1A||net.L6)?(paris?local('Simulated line 6 services in both directions.','Her iki yönde simüle edilen 6. hat seferleri.'):local('Simulated M1A services in both directions.','Her iki yönde simüle edilen M1A seferleri.')):text}</p>
     ${trainRows(net,list.sort((a,b)=>a.from-b.from||b.dir-a.dir),plan.train)}`,'trains')
   $<HTMLSelectElement>('#train-filter').onchange=e=>trainDialog(net,plan,ts,(e.target as HTMLSelectElement).value)
 }
@@ -264,7 +264,7 @@ export function settings(){
     ${remindersAvailable?`<h3>${tr('乗務のお知らせ','Shift reminders','Vardiya hatırlatması')}</h3>${pills('reminders',toggle)}
     <p class="note" id="reminder-note">${tr('数日運転していないとき、次の乗務を通知でお知らせします。','A notification tells you your next shift is due when you have not driven for a few days.','Birkaç gün sefere çıkmadığınızda sıradaki vardiyanız bildirimle haber verilir.')}</p>`:''}
     <h3>${tr('グラフィック','Graphics')}</h3>${pills('quality',[['auto',tr('自動','Auto')],['high',tr('高画質','High')],['low',tr('軽量','Low')]])}
-    <h3>${tr('地上の光','Outdoor lighting')} <span id="light-state" role="status"></span></h3>${pills('light',[['real',istanbul?local('İstanbul time'):tr('東京の時刻','Tokyo time')],['day',tr('昼','Day')],['dusk',tr('夕方','Dusk')],['night',tr('夜','Night')]])}
+    <h3>${tr('地上の光','Outdoor lighting')} <span id="light-state" role="status"></span></h3>${pills('light',[['real',paris?local('Paris time','Paris saati'):istanbul?local('İstanbul time'):tr('東京の時刻','Tokyo time')],['day',tr('昼','Day')],['dusk',tr('夕方','Dusk')],['night',tr('夜','Night')]])}
     <h3>${tr('走行時の揺れ','Camera shake')}</h3>${pills('shake',toggle)}
     <button class="link-row" data-do="premium">${icon('Sparkles',17)}MetroShift Premium</button>
     <button class="link-row" data-do="help">${icon('CircleHelp',17)}${tr('遊び方と操作','How to play')}</button>
@@ -280,6 +280,7 @@ export function premiumDialog(reason:'line'|'menu',owned:boolean,price?:string,c
   const rows:[string,string,string,string][]=[
     ['Tokyo','',tr('2路線','2 lines','2 hat'),tr('13路線','13 lines','13 hat')],
     ['İstanbul M1A',tr('1回の乗車につき','Each ride','Her sürüşte'),tr('3駅','3 stops','3 durak'),tr('全線','Whole line','Tüm hat')],
+    [tr('パリ 6号線','Paris line 6','Paris 6. hat'),tr('1回の乗車につき','Each ride','Her sürüşte'),tr('3駅','3 stops','3 durak'),tr('全線','Whole line','Tüm hat')],
     [tr('夜と雨','Night and rain','Gece ve yağmur'),'','—',soon],
     [tr('特別な車両','Special trains','Özel trenler'),'','—',soon],
   ]
@@ -303,10 +304,10 @@ export function premiumDialog(reason:'line'|'menu',owned:boolean,price?:string,c
 }
 export function help(){
   const {power,brake}=driveKeys[prefs.powerKey]
-  if(istanbul){
+  if(abroad){
     const guide:[string,string,string][]=[
-      ['Network map','Red marks M1A. Choose a stop, then Ride or Drive. Other lines are available to explore on the map. My trips keeps your scores and the sections you have covered on this device.',
-        'Kırmızı hat M1A’dır. Bir durak seç, sonra Yolcu ol ya da Makinist ol. Diğer hatları haritada gezebilirsin. Yolculuklarım, puanlarını ve gittiğin aralıkları bu cihazda saklar.'],
+      ['Network map','Blue marks M1A. Choose a stop, then Ride or Drive. Other lines are available to explore on the map. My trips keeps your scores and the sections you have covered on this device.',
+        'Mavi hat M1A’dır. Bir durak seç, sonra Yolcu ol ya da Makinist ol. Diğer hatları haritada gezebilirsin. Yolculuklarım, puanlarını ve gittiğin aralıkları bu cihazda saklar.'],
       ['Views','1 Cab · 2 Interior · 3 Window · 4 Exterior · 5 Front · 6 Platform · 7 Road. Drag to look around. Use WASD to walk in Ride mode.',
         '1 Kabin · 2 İç mekân · 3 Pencere · 4 Dış · 5 Ön · 6 Peron · 7 Yol. Çevrene bakmak için sürükle. Yolcuyken W, A, S ve D ile yürü.'],
       ['Controls',`Space opens and closes doors, and reopens them while they are closing. Use ${power.label} for power, N to coast and ${brake.label} to brake, or pull the slider down for power and push it up to brake. Hold K for the horn. Stop at the marker, up to 4 m short or 2.5 m past it.`,
@@ -316,6 +317,11 @@ export function help(){
       ['Other keys','C switches modes, G opens the map, L shows the line profile, P pauses and H toggles the controls.',
         'C yolcu ve makinist arasında geçer, G haritayı açar, L hat profilini gösterir, P duraklatır, H göstergeleri gizler.']
     ]
+    // Paris has no road or platform camera, and its own line on the map.
+    if(paris){
+      guide[0][1]=guide[0][1].replace('Blue marks M1A','Green marks line 6');guide[0][2]=guide[0][2].replace('Mavi hat M1A’dır','Yeşil hat 6. hattır')
+      guide[1][1]=guide[1][1].replace(' · 6 Platform · 7 Road','');guide[1][2]=guide[1][2].replace(' · 6 Peron · 7 Yol','')
+    }
     return modal(local('How to play'),'<div class="guide">'+guide.map(([title,en,tk])=>`<h3>${local(title)}</h3><p>${local(en,tk)}</p>`).join('')+'</div>')
   }
   modal(tr('遊び方と操作','How to play'),`<div class="guide">
@@ -371,7 +377,8 @@ export function help(){
     <p>${tr('運転に慣れるまでは、設定の「ブレーキ補助」を使えます。乗り過ごした場合は停止位置の修正を選択してください。','While you learn to drive, try Brake assist in Settings. If you overshoot the marker, choose Adjust stop.')}</p></div>`,'help')
 }
 export function credits(){
-  if(istanbul)return modal(local('Data sources and licenses'),`<div class="guide"><h3>${local('İstanbul Metro Simulator','İstanbul Metro Simülatörü')}</h3><p>${local('Independent simulation based on Tokyo Subway Simulator. Route geometry and train positions are approximate.','Tokyo Subway Simulator üzerine kurulu bağımsız bir simülasyon. Güzergâh ve tren konumları yaklaşıktır.')}</p><p><a href="./licenses/istanbul.txt" target="_blank">${local('M1A and network sources','M1A ve ağ kaynakları')}</a> · <a href="./data/README.md" target="_blank">${local('Map data and licenses','Harita verisi ve lisanslar')}</a> · <a href="https://github.com/onteo/tokyo-subway-simulator" target="_blank">${local('Source code','Kaynak kodu')}</a></p></div>`)
+  if(paris)return modal(local('Data sources and licenses'),`<div class="guide"><h3>${local('Paris Metro Simulator','Paris Metro Simülatörü')}</h3><p>${local('Independent simulation, not affiliated with any transport operator. Route geometry, heights and train positions are approximate.','Bağımsız bir simülasyon; hiçbir ulaşım işletmesiyle bağı yoktur. Güzergâh, yükseklikler ve tren konumları yaklaşıktır.')}</p><p><a href="./licenses/paris.txt" target="_blank">${local('Line 6 and network sources','6. hat ve ağ kaynakları')}</a> · <a href="./data/README.md" target="_blank">${local('Map data and licenses','Harita verisi ve lisanslar')}</a> · <a href="./licenses/MIT.txt" target="_blank">${local('Open source licenses','Açık kaynak lisansları')}</a></p></div>`)
+  if(istanbul)return modal(local('Data sources and licenses'),`<div class="guide"><h3>${local('İstanbul Metro Simulator','İstanbul Metro Simülatörü')}</h3><p>${local('Independent simulation. Route geometry and train positions are approximate.','Bağımsız bir simülasyon. Güzergâh ve tren konumları yaklaşıktır.')}</p><p><a href="./licenses/istanbul.txt" target="_blank">${local('M1A and network sources','M1A ve ağ kaynakları')}</a> · <a href="./data/README.md" target="_blank">${local('Map data and licenses','Harita verisi ve lisanslar')}</a> · <a href="./licenses/MIT.txt" target="_blank">${local('Open source licenses','Açık kaynak lisansları')}</a></p></div>`)
   const link=(url:string,label:string)=>`<a target="_blank" rel="noreferrer" href="${url}">${label}</a>`
   const metro=link('https://www.tokyometro.jp/unkou/',tr('東京メトロ公式','Tokyo Metro’s official service updates'))
   const odpt=link('https://api-public.odpt.org/','ODPT')
@@ -382,7 +389,6 @@ export function credits(){
   const dem=link('https://maps.gsi.go.jp/development/demtile.html',tr('国土地理院の標高タイル（DEM10B）','DEM10B elevation tiles'))
   const toei=link('https://www.kotsu.metro.tokyo.jp/about/service/aramashi2025/?pNo=14','東京都交通局『都営交通のあらまし2025』')
   const polyHaven=link('https://polyhaven.com/','Poly Haven')
-  const freesound=link('https://freesound.org/','Freesound')
   modal(tr('データ出典・ライセンス','Data sources and licenses'),`<div class="guide">
     <h3>${tr('制作情報','About the simulator')}</h3>
     <p>${tr(
@@ -414,9 +420,6 @@ export function credits(){
       `マテリアル・HDR環境画像は${polyHaven}（CC0）。駅の広告や建物の外壁には生成したイメージを使っています。Inter、Noto Sans JP、Barlow Condensed、Lucide、Three.js を使用しています。`,
       `Materials and HDR environments come from ${polyHaven} (CC0). Station ads and building façades use generated imagery. The simulator uses Inter, Noto Sans JP, Barlow Condensed, Lucide and Three.js.`,
       `Malzemeler ve HDR ortam görüntüleri ${polyHaven} kaynağından gelir (CC0). İstasyon reklamlarında ve bina cephelerinde üretilmiş görseller kullanılır. Simülatör Inter, Noto Sans JP, Barlow Condensed, Lucide ve Three.js kullanır.`)}</p>
-    <p>${tr(
-      `日比谷線などの環境録音は manuke、RutgerMuller、LamaMakesMusic による ${freesound} の CC0 素材を加工し、速度と操作に同期した合成音を重ねています。`,
-      `Ambient sounds from the Hibiya Line and other locations use edited CC0 recordings by manuke, RutgerMuller and LamaMakesMusic on ${freesound}. Synthesized sounds respond to train speed and your controls.`,
-      `Hibiya Hattı ve başka yerlerin ortam seslerinde manuke, RutgerMuller ve LamaMakesMusic’in ${freesound} üzerindeki CC0 kayıtları işlenerek kullanıldı. Sentezlenen sesler trenin hızına ve kumandalarına uyar.`)}</p>
+    <p>${link('./licenses/MIT.txt',tr('オープンソースライセンス','Open source licenses'))}</p>
     <p class="note">${tr('非公式のシミュレーターです。実際の乗り換えや運行判断には各社の公式案内をご確認ください。','This simulator is unofficial. For real journeys, check the operators’ travel and service information.')}</p></div>`,'credits')
 }

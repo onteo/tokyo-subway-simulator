@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {abroad,istanbul,paris} from './region.ts'
 import type {Feed,Line,Stop} from './lines.ts'
 import {pageMeta} from './page-meta.ts'
 import {displayLine,displayText} from './identity.ts'
@@ -25,7 +25,7 @@ function initialLanguage():Language{
   try{saved=localStorage.getItem(prefKey)}catch{}
   const chosen=resolveLanguage(location.search,saved,navigator.languages?.length?navigator.languages:[navigator.language])
   // İstanbul is offered in Turkish and English.
-  return istanbul&&chosen==='ja'?'en':chosen
+  return abroad&&chosen==='ja'?'en':chosen
 }
 let language=initialLanguage()
 export const currentLanguage=()=>language
@@ -39,7 +39,7 @@ export const local=(en:string,tk?:string)=>language==='tr'?tk??turkish(en):en
 export function applyDocumentLanguage(){
   document.documentElement.lang=language
   const meta=pageMeta[language]
-  const title=istanbul?local('İstanbul Metro Simulator','İstanbul Metro Simülatörü'):meta.title
+  const title=istanbul?local('İstanbul Metro Simulator','İstanbul Metro Simülatörü'):paris?local('Paris Metro Simulator','Paris Metro Simülatörü'):meta.title
   document.title=title
   document.querySelector('link[rel="manifest"]')?.setAttribute('href','./'+(istanbul?'manifest-istanbul.webmanifest':meta.manifest))
   document.querySelector('meta[name="description"]')?.setAttribute('content',meta.description)

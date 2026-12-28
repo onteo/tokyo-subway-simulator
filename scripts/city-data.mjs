@@ -2,7 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {packCity} from '../src/city-tiles.ts'
 
-export const cities=['city','istanbul']
+export const cities=['city','istanbul','paris']
 
 // The original ODbL files remain available. Build a separate transport copy.
 export async function packedCity(zoom,name='city'){

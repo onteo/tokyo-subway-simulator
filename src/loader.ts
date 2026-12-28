@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {istanbul,paris} from './region.ts'
 import {destIndex,type Journey} from './lines.ts'
 import {$,all,badge,escape,icon} from './ui.ts'
 import {tr,local,lineName,modelName,stationName} from './i18n.ts'
@@ -31,7 +31,7 @@ export function showLoader(plan:Journey,photo:string){
     // A stylesheet would look for the picture beside itself, so the mask is named from the page.
     const tint=new URL('./loader/tint.webp',document.baseURI).href
     const art=(name:string,cls:string)=>`<img class="${cls}" src="./loader/${name}.webp" alt="" draggable="false">`
-    body=`<div class="ld-stage"><div class="ld-scene">${art(istanbul?'ground':'ground-tokyo','')}<i class="ld-tint" style="-webkit-mask-image:url(${tint});mask-image:url(${tint})"></i>${art('train-'+line.train.code,'ld-run')}${art('front','')}</div></div>
+    body=`<div class="ld-stage"><div class="ld-scene">${art(istanbul?'ground':'ground-tokyo','')}<i class="ld-tint" style="-webkit-mask-image:url(${tint});mask-image:url(${tint})"></i>${art('train-'+(paris?'L6':line.train.code),'ld-run')}${art('front','')}</div></div>
       <div class="ld-top">${mark}<small>${name} · ${toward}</small><b>${escape(stationName(origin))}</b><em id="loading-status"></em></div>
       <div class="ld-low">${tipsHolder()}<div class="ld-foot"><span id="loading-message"></span><b id="loading-percent"></b></div><div class="ld-bar"><i></i></div>${cancel}</div>`
   }else if(kind==='rail'){
@@ -45,7 +45,7 @@ export function showLoader(plan:Journey,photo:string){
   }else if(kind==='board'){
     const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')
     const stages=[tr('線路と駅','Tracks and stations','Hat ve istasyonlar'),tr('照明とマテリアル','Lighting and materials'),tr('車両とホーム','Train and platform','Tren ve peron')]
-    body=`<div class="ld-top"><img src="./mark.png" alt=""><span>${istanbul?'İSTANBUL METRO':local('TOKYO SUBWAY')}</span><time>${clock}</time></div>
+    body=`<div class="ld-top"><img src="./mark.png" alt=""><span>${istanbul?'İSTANBUL METRO':paris?'PARIS MÉTRO':local('TOKYO SUBWAY')}</span><time>${clock}</time></div>
       <div class="ld-sign">
         <div class="ld-head"><span>${upper(tr('発車案内','Departures','Kalkışlar'))} · ${upper(stationName(origin))}</span><span>${escape(displayCode(origin.code))}</span></div>
         <div class="ld-dest">${mark}<b>${upper(stationName(dest))}</b></div>

@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {istanbul} from '../region.ts'
+import {istanbul,paris} from '../region.ts'
+import {poster} from '../paris-posters.ts'
+import {parisFacades} from './paris-facades.ts'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {random} from './geometry.ts'
 import {Daylight} from './daylight.ts'
@@ -21,7 +23,7 @@ const dim={cement:1.82,liner:2.1,bed:2.5,stone:1.7,granite:1.8,tile:1.27,porcela
 export type LightMode='day'|'dusk'|'night'
 export function lightingMode(choice:Preferences['light']):LightMode{
   if(choice!=='real')return choice
-  const date=new Date(Date.now()+(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'?10800000:32400000))
+  const date=new Date(Date.now()+(istanbul?10800000:paris?3600000:32400000))
   const hour=date.getUTCHours()+date.getUTCMinutes()/60
   const k=Math.cos((date.getUTCMonth()-.12)*Math.PI/6)
   const dawn=5.4+1.15*k,dusk=17.6-1.11*k
@@ -172,11 +174,18 @@ export class Surfaces{
       if(key==='tile'||key==='porcelain')return finishes.has(key)
       return true
     })
-    const total=materials.length*3+1+Number(ginza)+(outside?2+Number(istanbul):0)
+    const total=materials.length*3+1+Number(ginza)+(outside?2+Number(istanbul||paris):0)
     let done=0
     const step=()=>{if(!this.released)progress(++done/total)}
     const print=async()=>{
-      const img=this.keep(await loader.loadAsync(new URLSearchParams(location.search).get('city')==='istanbul'?'./art/istanbul.png':'./art/posters.webp?v=2'))
+      let img:T.Texture
+      if(paris){
+        // Two drawn posters share each square of the sheet.
+        const sheet=document.createElement('canvas');sheet.width=sheet.height=2048
+        const c=sheet.getContext('2d')!
+        for(let i=0;i<8;i++){c.save();c.translate(i%2*1024,Math.floor(i/2)*512);poster(c,i,1024,512);c.restore()}
+        img=this.keep(new T.CanvasTexture(sheet))
+      }else img=this.keep(await loader.loadAsync(istanbul?'./art/istanbul.png':'./art/posters.webp?v=2'))
       if(this.released)return
       img.colorSpace=T.SRGBColorSpace;img.anisotropy=8
       for(let n=0;n<4;n++){
@@ -211,7 +220,7 @@ export class Surfaces{
         }
         step()
       }):undefined,
-      istanbul&&outside?loader.loadAsync('./materials/track_leaves.webp').then(tex=>{
+      (istanbul||paris)&&outside?loader.loadAsync('./materials/track_leaves.webp').then(tex=>{
         if(this.released){tex.dispose();return}
         tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
         // Keep the soft normals of the whole crown on both sides of a card.
@@ -223,7 +232,7 @@ export class Surfaces{
       }):undefined,
       print(),
       outside?this.loadSky(light).then(step):undefined,
-      outside?loader.loadAsync('./art/facades.png').then(tex=>{
+      outside?(paris?Promise.resolve(new T.CanvasTexture(parisFacades()) as T.Texture):loader.loadAsync('./art/facades.png')).then(tex=>{
         if(this.released){tex.dispose();return}
         tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;this.facades=this.keep(tex);step()
       }):undefined,

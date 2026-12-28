@@ -14,6 +14,13 @@ root.mkdir(parents=True, exist_ok=True)
 # 4096 units per tile. The higher resolution tiles only cover greater Tokyo.
 tiles = [(13,x,y) for x in range(7272,7282) for y in range(3222,3230)]
 tiles += [(11,x,y) for x in range(1815,1824) for y in range(804,809)]
+# BASEMAP_CITY=paris builds paris11.bin and paris13.bin around the Paris Métro.
+city = os.getenv('BASEMAP_CITY', 'city')
+if city == 'paris':
+    tiles = [(13,x,y) for x in range(4146,4153) for y in range(2815,2823)]
+    tiles += [(11,x,y) for x in range(1035,1040) for y in range(702,707)]
+elif city != 'city':
+    sys.exit('Unknown BASEMAP_CITY '+city)
 def download(t):
     z,x,y = t
     name = cache / f'{z}_{x}_{y}.pbf'
@@ -78,7 +85,7 @@ if __name__=='__main__':
         for i,path in enumerate(pool.map(download, tiles)):
             if i%20==0:print('tile',i,path,flush=True)
     for z in (11,13):
-        name=root/f'city{z}.bin'
+        name=root/f'{city}{z}.bin'
         blob=b''.join(encode(t) for t in tiles if t[0]==z)
         name.write_bytes(gzip.compress(blob,compresslevel=9,mtime=0))
         print(name,len(blob),name.stat().st_size,flush=True)

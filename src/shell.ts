@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {abroad,istanbul,paris} from './region.ts'
 import {$,action,icon} from './ui.ts'
 import {tr,local,currentLanguage} from './i18n.ts'
 import {fullscreenButton} from './display.ts'
@@ -42,15 +42,16 @@ export function renderChrome(onMap=false){
   const language=currentLanguage()
   // İstanbul is offered in Turkish and English, Tokyo in all three.
   const cities:[boolean,string,string,string][]=[
-    [!istanbul,'?lang='+language,'Tokyo',tr('13路線','13 lines','13 hat')],
-    [istanbul,'?city=istanbul&lang='+(language==='ja'?'en':language),'İstanbul',tr('M1A・18駅','M1A · 18 stations','M1A · 18 istasyon')]
+    [!abroad,'?lang='+language,'Tokyo',tr('13路線','13 lines','13 hat')],
+    [istanbul,'?city=istanbul&lang='+(language==='ja'?'en':language),'İstanbul',tr('M1A・18駅','M1A · 18 stations','M1A · 18 istasyon')],
+    [paris,'?city=paris&lang='+(language==='ja'?'en':language),'Paris',tr('6号線・28駅','Line 6 · 28 stations','6. hat · 28 istasyon')]
   ]
-  const choices=[['ja','日本語','日本語'],['tr','TR','Türkçe'],['en','EN','English']].filter(([code])=>!istanbul||code!=='ja')
+  const choices=[['ja','日本語','日本語'],['tr','TR','Türkçe'],['en','EN','English']].filter(([code])=>!abroad||code!=='ja')
   $('#hub').setAttribute('aria-label',tr('東京の地下鉄 路線マップ','Tokyo subway network map'))
   $('#markers').setAttribute('aria-label',tr('東京の地下鉄路線図。駅・列車をクリックして選択できます。','Tokyo subway map. Select a station or train.'))
   $('#topbar').innerHTML=`
-    <button type="button" class="brand${istanbul?' wide':''}" data-do="cities" aria-haspopup="menu" aria-expanded="false" aria-label="${tr('都市を選ぶ','Choose a city','Şehir seç')}">
-      <img src="./mark.png" width="37" height="37" alt=""><div><b>${istanbul?'İSTANBUL METRO':local('TOKYO SUBWAY')}</b><span>${local('SIMULATOR')}</span></div>${icon('ChevronDown',18)}
+    <button type="button" class="brand${abroad?' wide':''}" data-do="cities" aria-haspopup="menu" aria-expanded="false" aria-label="${tr('都市を選ぶ','Choose a city','Şehir seç')}">
+      <img src="./mark.png" width="37" height="37" alt=""><div><b>${istanbul?'İSTANBUL METRO':paris?'PARIS MÉTRO':local('TOKYO SUBWAY')}</b><span>${local('SIMULATOR')}</span></div>${icon('ChevronDown',18)}
     </button>
     <div id="cities" class="glass" role="menu" hidden>${cities.map(([here,href,name,detail])=>
       `<a role="menuitem" href="${href}" ${here?'aria-current="true"':''}><b>${name}</b><small>${detail}</small>${here?icon('Check',17):''}</a>`).join('')}</div>
@@ -62,7 +63,7 @@ export function renderChrome(onMap=false){
     </nav>
     <div class="tools">
       <button id="online" data-do="status"><i></i><span>${tr('接続中','Connecting')}</span></button>
-      <div class="tokyo-time"><time id="jst"></time><span>${istanbul?'TRT':'JST'}</span></div>
+      <div class="tokyo-time"><time id="jst"></time><span>${istanbul?'TRT':paris?'CET':'JST'}</span></div>
       <div class="languages${choices.length>2?' three':''}" role="group" aria-label="${tr('表示言語','Language')}">
         ${choices.map(([code,label,name])=>`<button lang="${code}" data-lang="${code}" aria-label="${name}" aria-pressed="${language===code}">${label}</button>`).join('')}
       </div>
@@ -73,6 +74,10 @@ export function renderChrome(onMap=false){
         ${fullscreenButton()}
       </div>
     </div>`
+  if(paris){
+    $('#hub').setAttribute('aria-label',local('Paris metro network','Paris metro ağı'))
+    $('#markers').setAttribute('aria-label',local('Paris metro map. Select a station or train.','Paris metro haritası. Bir istasyon ya da tren seç.'))
+  }
   if(istanbul){
     $('#hub').setAttribute('aria-label',local('İstanbul metro network'))
     $('#markers').setAttribute('aria-label',local('İstanbul metro map. Select a station or train.'))

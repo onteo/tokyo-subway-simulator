@@ -1,0 +1,20 @@
+Paris Metro Simulator: sources
+
+Independent, unofficial simulation. It is not affiliated with, endorsed by or
+sponsored by RATP, Île-de-France Mobilités or any other transport operator.
+Operator names, liveries, posters and announcements in the game are made up.
+
+Network map
+  Station names, positions and track geometry of the Paris Métro lines come
+  from OpenStreetMap route relations, © OpenStreetMap contributors, under the
+  Open Database License 1.0. See public/data/README.md.
+  Rebuild with: node scripts/paris-network.mjs
+
+Line 6 (Charles de Gaulle – Étoile to Nation)
+  The playable track follows the OpenStreetMap geometry, resampled and
+  smoothed. Rail heights, tunnel portals, platform sizes, speed limits and
+  the position of the Seine crossings are illustrative, not surveyed.
+  The train is a simplified model inspired by rubber-tyred Paris stock.
+  Scenery along the line is a stylised impression of the city.
+
+See also the licenses and attribution in this directory.

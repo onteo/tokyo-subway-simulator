@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {istanbul,paris} from './region.ts'
 import {tr} from './i18n.ts'
 import './splash.css'
 
@@ -27,7 +27,7 @@ export function showSplash(){
     sessionStorage.setItem('ts:splash','1')
   }catch{}
   const kind=pick(),host=document.createElement('div')
-  const cities='Tokyo · İstanbul'
+  const cities='Tokyo · İstanbul · Paris'
   const name='<b>METRO</b><b>SHIFT</b>'
   host.id='splash';host.dataset.kind=kind
   if(kind==='lines'){
@@ -42,7 +42,7 @@ export function showSplash(){
       <g fill="#0c1017" stroke-width="5">${stops.map(([x,y,c],i)=>`<circle cx="${x}" cy="${y}" r="9" stroke="${c}" style="animation-delay:${520+i*70}ms"/>`).join('')}</g></svg>
       <div class="sp-centre"><img src="./mark.png" alt=""><h1>${name}</h1><p>${cities.toLocaleUpperCase('tr')}</p></div>`
   }else if(kind==='platform'){
-    host.innerHTML=`<div class="sp-photo" style="background-image:url('${istanbul?'./art/m1a.jpg?v=541d':'./art/photo/G.webp'}')"></div>
+    host.innerHTML=`<div class="sp-photo" style="background-image:url('${istanbul?'./art/m1a.jpg?v=541d':paris?'./art/l6.jpg':'./art/photo/G.webp'}')"></div>
       <div class="sp-copy"><img src="./mark.png" alt=""><h1><b>Metro</b><b>Shift</b></h1>
         <p>${tr('実在の地下鉄路線に乗る、運転する。','Ride or drive real metro lines.','Gerçek metro hatlarında yolcu ya da makinist ol.')}<br>${cities}</p></div>
       <div class="sp-bar"><i></i></div>`
@@ -50,7 +50,7 @@ export function showSplash(){
     host.innerHTML=`<div class="sp-hang"><i></i><i></i>
         <div class="sp-sign"><div class="sp-band"></div><div class="sp-name"><img src="./mark.png" alt=""><h1>${name}</h1></div>
           <div class="sp-dots">${hues.map((c,i)=>`<i style="background:${c};animation-delay:${750+i*35}ms"></i>`).join('')}</div></div>
-        <div class="sp-led"><div>TOKYO <span>${tr('13 路線','13 LINES','13 HAT')}</span></div><div>İSTANBUL <span>M1A</span></div></div>
+        <div class="sp-led"><div>TOKYO <span>${tr('13 路線','13 LINES','13 HAT')}</span></div><div>İSTANBUL <span>M1A</span></div><div>PARIS <span>6</span></div></div>
       </div><p class="sp-note">${tr('まもなく発車','Now boarding','Biniş başladı')}</p>`
   }
   document.body.append(host)

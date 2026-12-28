@@ -104,4 +104,4 @@ export function optionsAt(network:Network, name:string){
   return Object.values(network).flatMap(line=>line.stops.flatMap((st,index)=>st.name===name?[{line,st,index}]:[]))
 }
 /** Lines that can be ridden or driven; İstanbul's network also has lines that are only drawn. */
-export const playable=(net:Network)=>net.M1A?Object.keys(net).filter(code=>!net[code].mapOnly):branches
+export const playable=(net:Network)=>net.M1A||net.L6?Object.keys(net).filter(code=>!net[code].mapOnly):branches

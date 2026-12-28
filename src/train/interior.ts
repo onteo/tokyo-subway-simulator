@@ -1,3 +1,4 @@
+import {paris} from '../region.ts'
 import type { TrainSpec } from './fleet'
 import {pan as panCushion,back as backCushion} from './cushion-data'
 import {
@@ -15,7 +16,7 @@ const ivory=0xebe8e1
  * The opening is smaller in the curved armrests of the two third-rail fleets. */
 function divider(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,z:number) {
   const point=(depth:number,height:number,dist=0):V=>[s*(g.half-depth),f.floor+height,z+dist]
-  const skinColor=f.code==='M'?0x514036:f.code==='H'?0xe2bf92:f.code==='G'?0xf0dcd7:ivory
+  const skinColor=f.code==='M'?0x514036:f.code==='H'?0xe2bf92:f.code==='G'?paris?0xe5e7e8:0xf0dcd7:ivory
   const skin=f.code==='M'||f.code==='H'?plank:lining
   const wide='CYFZ'.includes(f.code)
   const oedo=f.code==='E'
@@ -138,8 +139,8 @@ function bench(m:CoachMesh,f:TrainSpec,g:CarSpace,s:number,a:number,b:number) {
 }
 
 /** İstanbul's ABB cars: seats across the car in facing pairs, orange below the windows, a ledge at each coupled end. */
-export const transverse=(f:TrainSpec)=>f.code==='M1A'
-const orange=0xe8741f,white=0xeeeeea,panelGrey=0xdfe1de
+export const transverse=(f:TrainSpec)=>f.code==='M1A'||paris
+const orange=paris?0x27407f:0xe8741f,white=0xeeeeea,panelGrey=0xdfe1de
 const pairWidth=.86,seatBay=1.56,ledgeDepth=.56,ledgeTop=.8
 export interface SeatRow {z:number;dir:number;screen:boolean}
 /** Back planes of the seat rows between two doorways, and which way each row faces. */
@@ -284,7 +285,7 @@ function overhead(m:CoachMesh,f:TrainSpec,g:CarSpace) {
     m.box(rail,0xa3a39b,[x,t,mid],[.192,.044,len-.104])
     for(let i=0;i<interval;i++) {
       const a=mix(lead,end,i/interval)+.038,v=mix(lead,end,(i+1)/interval)-.038
-      const col=f.code==='G'?0xffeee0:0xf6f8fd
+      const col=f.code==='G'?paris?0xebf6ff:0xffeee0:0xf6f8fd
       m.box(light,col,[x,t-.025,(a+v)/2],[.139,.023,v-a])
       if(m.detailed){
         for(const q of sides){
@@ -300,7 +301,7 @@ function overhead(m:CoachMesh,f:TrainSpec,g:CarSpace) {
     const railX=s*(stripX-.054),railY=b+(f.code==='E'?1.842:1.89)
     const bar=transverse(f)?lining:rail,barColor=transverse(f)?white:inox
     m.rod(bar,barColor,[railX,railY,lead],[railX,railY,end],.016,9)
-    const straps=Math.round((end-lead)/(transverse(f)?.42:.346))
+    const straps=paris?0:Math.round((end-lead)/(transverse(f)?.42:.346))
     for(let j=0;j<straps;j++) {
       const z=mix(lead,end,(j+.5)/straps)
       handle(m,f,railX,railY,z,j)

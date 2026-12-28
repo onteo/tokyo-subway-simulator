@@ -4,6 +4,7 @@ import {
   rubber, sideAt, sides, sticker, tint, trim, window, type Finish, type Surface, type V
 } from './geometry'
 import {placard,screen} from './printing'
+import {paris} from '../region.ts'
 import {cornerRadius,endAt,innerPlan,outerPlan,slab,sweep,wallHalf,type EndSign,arc,bay,bayEnd} from './ends'
 
 export interface CarSpace {
@@ -37,7 +38,7 @@ function bandProfile(f:TrainSpec):[number,number,number][]{
   const a=f.band,b=f.accent
   switch(f.code){
     case 'M1A':return [[-.21,.364,b],[.465,.708,a]]
-    case 'G': return [[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
+    case 'G': return paris?[[.03,.21,a],[.84,1.74,0x232a30],[1.87,2.03,a]]:[[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
     case 'M': return []
     case 'H': return [[.56,.65,0xf0f5f6],[.65,.70,b],[.70,.746,a]]
     case 'T': return [[.37,.474,b],[.474,.605,a],[.605,.628,0xe6f0f1]]
@@ -296,9 +297,9 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
           }
         }
       }else panel(m,{z0:a,z1:v,bottom:b-.225,top:eave,wy,ww:porthole?.73:width,wh:porthole?.73:.916,radius:porthole?.359:.054,
-        outer:o,inner:i,skin:finish,color:f.body,inside:['G','M'].includes(f.code)?0xf0e6df:0xe7e9e6})
+        outer:o,inner:i,skin:finish,color:f.body,inside:['G','M'].includes(f.code)?paris?0xecece9:0xf0e6df:0xe7e9e6})
       stripe(m,f,o,a,v)
-      if(f.code==='I'||f.code==='E'||f.code==='A'){
+      if(f.code==='I'||f.code==='E'||f.code==='A'||paris){
         const S=sideAt(o+side*.004)
         const color=f.code==='A'?0x85817f:f.band
         for(const d of sides){
@@ -357,7 +358,7 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
 
 export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const {eave,half,front,back,ceiling}=g
-  const color=f.code==='G'?0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
+  const color=f.code==='G'?paris?0x777e82:0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
   const crown=f.height-eave
   const cap=(a:number,z:number):V=>[half*Math.sin(a),eave+crown*Math.pow(Math.max(0,Math.cos(a)),.58),z]
   if(g.round){roundedRoof(m,f,g,color,cab);return}

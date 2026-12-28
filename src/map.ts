@@ -1,4 +1,4 @@
-import {istanbul} from './region.ts'
+import {abroad,cityLine,istanbul,paris} from './region.ts'
 import {City,type Viewport} from './city.ts'
 import {displayCode,drawMark} from './identity.ts'
 import {tr,place,lineName,stationName,serviceType} from './i18n.ts'
@@ -9,8 +9,11 @@ export type Pick={line:Line;index:number;train?:Vehicle}
 type Hit=Pick&{x:number;y:number;r:number}
 type Box=[x:number,y:number,w:number,h:number]
 type Candidate={line:Line;stop:Stop;index:number;priority:number}
-const hubs=new Set(istanbul?'Yenikapı|Aksaray|Otogar|Zeytinburnu|Atatürk Havalimanı|Taksim|Levent|Gayrettepe|Mecidiyeköy|Hacıosman|Kirazlı|Mahmutbey|Kadıköy|Üsküdar|Kozyatağı|Dudullu|Sultanbeyli|Halkalı|Olimpiyat|Bakırköy Sahil|İstanbul Havalimanı|Sabiha Gökçen Havalimanı|Kayaşehir Merkez|Parseller'.split('|'):'東京 新宿 渋谷 池袋 銀座 上野 浅草 北千住 大手町 日本橋 新橋 六本木 飯田橋 九段下 表参道 押上 目黒 中野 和光市 荻窪 西船橋 門前仲町 代々木上原 西高島平 光が丘 本八幡 西馬込 新木場 中目黒 赤羽岩淵'.split(' '))
-const landmarks:[string,string,number,number][]=istanbul?[
+const hubs=new Set(paris?'Châtelet|Nation|Charles de Gaulle – Étoile|Montparnasse – Bienvenüe|Gare de Lyon|Gare du Nord|Saint-Lazare|République|Bastille|Place d’Italie|Place d\'Italie|La Défense|Château de Vincennes|Trocadéro|Bir-Hakeim|Denfert-Rochereau|Opéra|Concorde|Bercy'.split('|'):istanbul?'Yenikapı|Aksaray|Otogar|Zeytinburnu|Atatürk Havalimanı|Taksim|Levent|Gayrettepe|Mecidiyeköy|Hacıosman|Kirazlı|Mahmutbey|Kadıköy|Üsküdar|Kozyatağı|Dudullu|Sultanbeyli|Halkalı|Olimpiyat|Bakırköy Sahil|İstanbul Havalimanı|Sabiha Gökçen Havalimanı|Kayaşehir Merkez|Parseller'.split('|'):'東京 新宿 渋谷 池袋 銀座 上野 浅草 北千住 大手町 日本橋 新橋 六本木 飯田橋 九段下 表参道 押上 目黒 中野 和光市 荻窪 西船橋 門前仲町 代々木上原 西高島平 光が丘 本八幡 西馬込 新木場 中目黒 赤羽岩淵'.split(' '))
+const landmarks:[string,string,number,number][]=paris?[
+  ['Seine','Seine',1100,-560],['Bois de Boulogne','Bois de Boulogne',-5930,-1340],['Bois de Vincennes','Bois de Vincennes',7550,2450],
+  ['Tour Eiffel','Eiffel Tower',-2600,-935],['Montmartre','Montmartre',960,-4085],['Jardin du Luxembourg','Luxembourg Gardens',520,420],
+]:istanbul?[
   ['Marmara Denizi','Sea of Marmara',2520,4670],['Haliç','Golden Horn',4620,-2560],
   ['Boğaziçi','Bosphorus',13190,-8340],['Tarihî Yarımada','Historic Peninsula',5900,-560],
   ['Belgrad Ormanı','Belgrad Forest',5880,-20000],['Adalar','Princes’ Islands',15960,14890],
@@ -24,7 +27,7 @@ const landmarks:[string,string,number,number][]=istanbul?[
 const collision=(a:Box,b:Box,space=0)=>a[0]<b[0]+b[2]+space&&a[0]+a[2]+space>b[0]&&a[1]<b[1]+b[3]+space&&a[1]+a[3]+space>b[1]
 const inBox=(b:Box,x:number,y:number)=>x>b[0]&&x<b[0]+b[2]&&y>b[1]&&y<b[1]+b[3]
 const norm=(n:number)=>Math.round(n*10)/10
-const zoomMin=istanbul?.003:.013,zoomMax=1.28
+const zoomMin=istanbul?.003:paris?.008:.013,zoomMax=1.28
 const labelFont='"Inter Variable","Noto Sans JP Variable","Yu Gothic UI",sans-serif'
 function stationGlyph(c:CanvasRenderingContext2D,x:number,y:number,r:number){
   c.beginPath()
@@ -197,9 +200,9 @@ export class RailMap {
   }
   home(animate=true){
     const {w,h}=this.v
-    if(istanbul){
-      // Frame the playable M1A. The rest of the network stays in view around it.
-      const m1=this.network.M1A.path,xs=m1.map(p=>p[0]),ys=m1.map(p=>p[1])
+    if(abroad){
+      // Frame the playable line. The rest of the network stays in view around it.
+      const m1=this.network[cityLine].path,xs=m1.map(p=>p[0]),ys=m1.map(p=>p[1])
       const a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys)
       const mobile=w<740&&!this.compactLandscape
       const z=(mobile?clamp(w*.84/(b-a),.03,.05):Math.min(2*(w-this.center.x)*.66/(b-a),h*.6/(d-c)))*1.14
@@ -256,6 +259,7 @@ export class RailMap {
     this.bound();this.invalidate()
   }
   private bound(){
+    if(paris){this.v.x=clamp(this.v.x,-17000,17000);this.v.y=clamp(this.v.y,-14000,13000);return}
     if(istanbul){
       this.v.x=clamp(this.v.x,-44000,46000);this.v.y=clamp(this.v.y,-41000,23000);return
     }
@@ -379,7 +383,7 @@ export class RailMap {
     c.translate(v.cx-v.x*z,v.cy-v.y*z);c.scale(z,z);c.lineCap='round';c.lineJoin='round'
     for(const line of all){
       const p=this.lines.get(line)!
-      const w=(isFocus(line)?(istanbul?6.4:5.3):3.55)*thickness/z
+      const w=(isFocus(line)?(abroad?6.4:5.3):3.55)*thickness/z
       c.globalAlpha=alpha(line)
       c.lineWidth=w+2.65*thickness/z;c.strokeStyle='#080f18';c.stroke(p)
       c.lineWidth=w;c.strokeStyle=line.color
@@ -470,7 +474,7 @@ export class RailMap {
         c.font='500 11px '+labelFont
         const width=c.measureText(caption).width+3
         const bx:Box=[x-width/2,y-7,width,14]
-        if(z<(istanbul?.021:.063)||this.texts.some(o=>collision(o,bx,4))||dotBoxes.some(o=>collision(o,bx,3)))continue
+        if(z<(istanbul?.021:paris?.04:.063)||this.texts.some(o=>collision(o,bx,4))||dotBoxes.some(o=>collision(o,bx,3)))continue
         c.textAlign='center';c.textBaseline='middle'
         c.fillStyle=/湾|川|Deniz|Haliç|Boğaz|Göl/.test(name)?'#6484a5':'#5f887f';c.fillText(caption,x,y)
         this.texts.push(bx)

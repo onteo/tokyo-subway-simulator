@@ -1,3 +1,4 @@
+import {boulevard} from './boulevard.ts'
 import {streets} from './highway.ts'
 import * as T from 'three'
 import {Batch,PI,random,tint,type ProfilePoint} from './geometry.ts'
@@ -241,9 +242,29 @@ function viaduct(b:Batch,a:number,z:number){
   for(const side of [-1,1]){
     const edge=side*2.48
     const x0=side===-1?offset(0):(d:number)=>gapAt(c,d)
-    b.sweep('cement',a,z,[[edge,-.4,.7],[edge,.83],[edge+side*.23,.83],[edge+side*.23,-.4]],0xdadbd7,2,2.5,x0)
+    b.sweep(c.line.code==='L6'?'paint':'cement',a,z,[[edge,-.4,.7],[edge,.83],[edge+side*.23,.83],[edge+side*.23,-.4]],c.line.code==='L6'?0x62786d:0xdadbd7,2,2.5,x0)
     for(const y of [1.02,1.23])b.sweep('steel',a,z,[[edge,y-.03],[edge,y+.03],[edge+.04,y+.03]],0xbec6c6,1,2,x0)
     interval(a,z,2.4,d=>b.box('steel',d,x0(d)+edge,1.02,.05,.5,.05,0x6b7073))
+  }
+  if(c.line.code==='L6'){
+    // The Seine bridges carry the metro on iron columns above a road deck.
+    interval(a,z,6,d=>{
+      if(!c.track.water?.some(([q,r])=>d>q-40&&d<r+40))return
+      const gap=gapAt(c,d)
+      b.box('base',d,gap/2,-6.63,gap+21,.5,6.05,0x8d8c86)
+      b.box('base',d,gap/2,-6.34,gap+8.4,.09,6.05,0x4e5052)
+      for(const x of [-10.4,gap+10.4]){
+        b.box('cement',d,x,-5.93,.26,.9,6.05,0xb9b6aa)
+        b.box('steel',d,x,-5.42,.3,.1,6.05,0x3f5a52)
+      }
+      for(const x of [-1.9,gap+1.9]){
+        b.box('paint',d,x,-3.88,.3,5.1,.3,0x3f5a52)
+        b.box('paint',d,x,-1.5,.62,.34,.62,0x38504a)
+        b.box('paint',d,x,-6.2,.52,.36,.52,0x38504a)
+      }
+      b.box('paint',d,gap/2,-1.52,gap+4.2,.3,.36,0x3f5a52)
+    })
+    return
   }
   interval(a,z,30,d=>{
     if(c.line.code==='T'&&c.track.water?.some(([u,v])=>v-u>400&&Math.abs((u+v)*.5-d)<529))return
@@ -298,6 +319,7 @@ export function trackSection(c:Course,kit:Surfaces,a:number,z:number){
     const st=c.nearest(mid),inPlatform=Math.abs(st.d-mid)<st.half
     const underground=c.tunnel(mid)
     if(c.line.code==='M1A'&&!underground)streets(b,start,end)
+    if(c.line.code==='L6'&&!underground)boulevard(b,start,end)
     const tube=isTube(c,mid)
     rails(b,start,end,false)
     if((!underground||!tube||inPlatform)&&!(inPlatform&&st.layout==='stacked'))rails(b,start,end,true)

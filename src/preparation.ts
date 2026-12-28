@@ -1,6 +1,6 @@
 import type {Tracks} from './course.ts'
 import {branches} from './lines.ts'
-import {istanbul} from './region.ts'
+import {istanbul,paris} from './region.ts'
 
 // Weights describe preparation work, not elapsed time or bytes. Independent
 // jobs can finish in any order. The last frame belongs to the actual reveal.
@@ -60,6 +60,7 @@ let cached:Tracks|undefined
 export async function loadTracks(signal:AbortSignal):Promise<Tracks>{
   if(cached)return cached
   if(istanbul)return cached=(await import('./m1a.ts')).tracks
+  if(paris)return cached=(await import('./paris.ts')).parisTracks()
   const response=await fetch('./data/courses.json',{signal})
   if(!response.ok)throw Error('Track data unavailable')
   const tracks:Tracks=await response.json()

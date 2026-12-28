@@ -56,7 +56,7 @@ export function tripURL(base:string,plan:Journey,mode:LinkMode='map'){
   url.username=url.password=url.hash=''
   const istanbul=line.code==='M1A'
   url.search=new URLSearchParams({
-    ...(istanbul?{city:'istanbul'}:{}),line:displayCode(line.code),from:String(start),dir:String(dir),
+    ...(istanbul?{city:'istanbul'}:line.code==='L6'?{city:'paris'}:{}),line:displayCode(line.code),from:String(start),dir:String(dir),
     service:service?.id??'local',lang:currentLanguage()
   }).toString()
   if(mode!=='map')url.searchParams.set('mode',mode)

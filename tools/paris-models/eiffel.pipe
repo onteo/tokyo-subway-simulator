@@ -1,0 +1,47 @@
+# The Eiffel Tower as seen from the Pont de Bir-Hakeim. Metres, Z up, centred on its footprint.
+# Four lattice legs that lean together, the great arches, three platforms and the lantern.
+# Proportions follow photographs; nothing is surveyed. Packed for the game by build.py.
+
+# Height, distance of a leg's centre from the axis, half the width of the leg.
+L = [(0,54,8),(12,49,7.8),(24,44,7.4),(36,39.5,7),(47,35.7,6.6),(57,32.4,6.3),(68,29.2,6),(79,26,5.7),(90,23.4,5.4),(101,21,5),(115,18,4.6),(127,15.6,4),(141,13.3,3.5),(155,11.5,3),(171,9.7,2.6),(188,8.3,2.3),(205,7,2),(222,6.2,1.8),(240,5.5,1.6),(258,5,1.5),(276,4.8,1.3)]
+N = len(L) - 1
+CX = [1,1,-1,-1]
+CY = [1,-1,-1,1]
+def lerp(a, b, t) = (a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t)
+def rod(a, b, r) = tube([a, b], r, segs=4)
+def corner(sx, sy, i, k) = (sx*L[i][1]+CX[k%4]*L[i][2], sy*L[i][1]+CY[k%4]*L[i][2], L[i][0])
+def gauge(i) = 0.62 if i < 10 else 0.38
+
+# One face of one storey of a leg: the corner post, the ring, and three crossed panels.
+def panel(a, b, c, d, r) = [rod(a, c, r), rod(a, b, r*0.62)] + [m for j in range(3) for m in [rod(lerp(a,c,j/3), lerp(b,d,(j+1)/3), r*0.3), rod(lerp(b,d,j/3), lerp(a,c,(j+1)/3), r*0.3), rod(lerp(a,c,(j+1)/3), lerp(b,d,(j+1)/3), r*0.26)]]
+def leg(sx, sy) = join([m for i in range(N) for k in range(4) for m in panel(corner(sx,sy,i,k), corner(sx,sy,i,k+1), corner(sx,sy,i+1,k), corner(sx,sy,i+1,k+1), gauge(i))])
+_legs = join([leg(sx, sy) for sx in (-1,1) for sy in (-1,1)])
+
+# Above the second platform the four legs are tied into one shaft.
+def face(i, t, s, k) = (t*L[i][1], s*(L[i][1]+L[i][2]), L[i][0]) if k else (s*(L[i][1]+L[i][2]), t*L[i][1], L[i][0])
+_ties = join([m for i in range(10, N) for s in (-1,1) for k in range(2) for m in [rod(face(i,1,s,k), face(i+1,-1,s,k), 0.34), rod(face(i,-1,s,k), face(i+1,1,s,k), 0.34), rod(face(i,-1,s,k), face(i,1,s,k), 0.42)]])
+
+# The arches between the feet, each a pair of ribs laced together and hung from the first platform.
+def side(x, z, s, k) = (x, s*(61-z*0.378), z) if k else (s*(61-z*0.378), x, z)
+def rise(i) = 49 - 32*(1 - sqrt(1 - (i/22)**2))
+_arches = join([m for s in (-1,1) for k in range(2) for i in range(-22, 22) for m in [rod(side(i*2,rise(i),s,k), side(i*2+2,rise(i+1),s,k), 0.64), rod(side(i*2,rise(i)+2.6,s,k), side(i*2+2,rise(i+1)+2.6,s,k), 0.34), rod(side(i*2,rise(i),s,k), side(i*2+2,rise(i+1)+2.6,s,k), 0.19), rod(side(i*2,rise(i)+2.6,s,k), side(i*2,56,s,k), 0.24)]])
+
+iron = join(_legs, _ties, _arches) | mat(color=(0.36,0.27,0.22), roughness=0.7)
+
+# Platforms: a deck, a deep fascia with its arcade of small posts, and the railing above.
+def ring(z, a, r) = [rod((x*a/2, y*a/2, z), (u*a/2, v*a/2, z), r) for (x,y,u,v) in [(-1,-1,1,-1),(1,-1,1,1),(1,1,-1,1),(-1,1,-1,-1)]]
+def posts(z0, z1, a, step, r) = [m for i in range(int(a/step)+1) for s in (-1,1) for m in [rod((-a/2+i*step, s*a/2, z0), (-a/2+i*step, s*a/2, z1), r), rod((s*a/2, -a/2+i*step, z0), (s*a/2, -a/2+i*step, z1), r)]]
+def lace(z, h, a, step, r) = [m for i in range(int(a/step)) for s in (-1,1) for m in [rod((-a/2+i*step, s*a/2, z), (-a/2+(i+0.5)*step, s*a/2, z+h), r), rod((-a/2+(i+0.5)*step, s*a/2, z+h), (-a/2+(i+1)*step, s*a/2, z), r), rod((s*a/2, -a/2+i*step, z), (s*a/2, -a/2+(i+0.5)*step, z+h), r), rod((s*a/2, -a/2+(i+0.5)*step, z+h), (s*a/2, -a/2+(i+1)*step, z), r)]]
+def gallery(z, a) = join(ring(z-5.5, a+1, 0.3) + ring(z-1.6, a+1, 0.26) + lace(z-5.5, 3.6, a+1, 2, 0.16) + posts(z+1.6, z+2.9, a+2, 2, 0.1) + ring(z+2.9, a+2, 0.14) + ring(z+2.2, a+2, 0.08))
+trim = join(gallery(57, 80), gallery(115, 46), gallery(276, 18)) | mat(color=(0.5,0.39,0.3), roughness=0.6)
+deck = join(box(82, 82, 1.6, at=(0,0,57)), box(78, 78, 1.4, at=(0,0,55.2)), box(48, 48, 1.4, at=(0,0,115)), box(45, 45, 1.2, at=(0,0,113.4)), box(20, 20, 1.2, at=(0,0,276)), box(17, 17, 3.4, at=(0,0,279.2))) | mat(color=(0.2,0.16,0.15), roughness=0.8)
+
+# Pavilions on the first platform, the lift shaft through the middle and the lantern.
+rooms = join([box(22, 9, 5, at=(x*22, y*33, 60.5)) for x in (-1,1) for y in (-1,1)] + [box(9, 22, 5, at=(x*33, y*22, 60.5)) for x in (-1,1) for y in (-1,1)] + [box(14, 14, 6, at=(0,0,119))]) | mat(color=(0.43,0.33,0.26), roughness=0.75)
+lantern = join(cyl(5.2, 5, z0=281, segs=16), cyl(3.6, 5, z0=286, segs=16), cone(3.6, 1.2, 6, z0=291, segs=16), cyl(1.1, 9, z0=297, segs=10), cyl(0.45, 24, z0=306, segs=8)) | mat(color=(0.3,0.23,0.2), roughness=0.6)
+lift = join([rod((x*3, y*3, 115), (x*3, y*3, 276), 0.3) for x in (-1,1) for y in (-1,1)]) | mat(color=(0.3,0.23,0.2), roughness=0.6)
+
+# Masonry under each foot.
+feet = join([box(25, 25, 4.5, at=(x*54, y*54, 0.8)) | bevel(top_rim, 1.2) for x in (-1,1) for y in (-1,1)]) | mat(color=(0.66,0.6,0.5), roughness=0.95)
+
+camera((330,-420,70), (0,0,150), fov=42)

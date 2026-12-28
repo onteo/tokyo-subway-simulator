@@ -33,3 +33,15 @@ origin. For each route code the JSON holds its colour, its stops as
 [station, latitude, longitude] and its path as [latitude, longitude].
 `spur` is the Seyrantepe shuttle of M2. Rebuild it with
 `node scripts/istanbul-network.mjs`. See [sources](../licenses/istanbul.txt).
+
+## Paris network
+
+The adapted databases paris11.bin, paris13.bin and paris.json are
+© OpenStreetMap contributors, under the same ODbL 1.0 terms above.
+The two binary files use the same tile format as Tokyo, with a Paris
+origin (48.85 N, 2.33 E). For each line the JSON holds its colour, its
+stops as [station, latitude, longitude] and its path as [latitude,
+longitude]. `spur` is a branch or the return side of a loop. Rebuild the
+network with `node scripts/paris-network.mjs` and the tiles with
+`BASEMAP_CITY=paris python scripts/basemap.py`. See
+[sources](../licenses/paris.txt).
