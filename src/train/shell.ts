@@ -324,7 +324,11 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
         }
       }
       if(f.code==='M1A'){
-        if(j===1)m.sticker(decal,placard.operator,sideAt(o+side*.012),mid,b+.587,-side*2.45,.207)
+        if(j===1){
+          m.sticker(decal,placard.operator,sideAt(o+side*.012),mid,b+.587,-side*2.45,.207)
+          // The lettering is stretched along the car, so the emblem has its own sticker in true proportion.
+          m.sticker(decal,placard.emblem,sideAt(o+side*.012),mid+side*1.1,b+.587,-side*.138,.154)
+        }
       }else if(j===1||(!cab&&j===2)){
         const y=eave-.232
         m.box(rubber,0x172329,[o+side*.007,y,mid],[.015,.185,.738])
