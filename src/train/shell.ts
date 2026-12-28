@@ -383,6 +383,17 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
 
 export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const {eave,half,front,back,ceiling}=g
+  if(paris&&cab){
+    // Seen through the windscreen either cab is black: its ceiling, the wall behind the driver
+    // and the sides above and below their windows.
+    const b=f.floor,black=0x0d0e0f,far=g.cabBack-.03,mid=(front+far)/2,len=far-front
+    m.box(lining,black,[0,ceiling-.012,mid],[(half-.13)*2,.02,len])
+    m.box(lining,black,[0,(b+ceiling)/2,far],[(half-.13)*2,ceiling-b,.02])
+    for(const s of sides){
+      m.box(lining,black,[s*(half-.135),(b+1.8+ceiling)/2,mid],[.02,ceiling-b-1.8,len])
+      m.box(lining,black,[s*(half-.135),b+.4,mid],[.02,.8,len])
+    }
+  }
   const color=f.code==='G'?paris?0xdcdfdb:0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
   const crown=f.height-eave
   const cap=(a:number,z:number):V=>[half*Math.sin(a),eave+crown*Math.pow(Math.max(0,Math.cos(a)),.58),z]

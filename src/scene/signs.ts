@@ -10,7 +10,7 @@ const text=(c:Ctx,t:string,x:number,y:number,size:number,col:string,w:number,ali
     t=words[t]??t.replace(' 方面',' yönü').replace('・',' · ')
   }
   if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='paris'){
-    const words:Record<string,string>={'出口':'SORTIE','のりかえ':'Correspondance','改札口':'Accès','先発':'Prochain','各駅停車':'6','号車　優先席':'Voiture • Prioritaire','停':'ARRÊT'}
+    const words:Record<string,string>={'出口':'SORTIE','のりかえ':'Correspondance','改札口':'Accès','先発':'Prochain','各駅停車':'6','号車　優先席':'Voiture • Prioritaire','停':'ARRÊT','Local':'Omnibus','Ticket Gates':'Accès aux quais','Exit':'Sortie','Transfer':'Correspondance','Next':'Prochain','STOP':'ARRÊT'}
     t=words[t]??t.replace(/^(.*) 方面$/,'Direction $1').replace('・',' · ')
   }
   c.fillStyle=col;c.font=weight+' '+size+'px '+(en?latin:font)

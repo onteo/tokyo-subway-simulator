@@ -1,6 +1,36 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three'
 import {displayCode,displayLine,displayText,drawMark,drawOperator} from '../identity.ts'
-import {isEnglish,local,place,serviceEnglish,serviceType,tr} from '../i18n.ts'
+import {isEnglish as uiEnglish,local as uiLocal,place,serviceEnglish,serviceType as uiServiceType,tr as uiTr} from '../i18n.ts'
+// A train speaks the language of its city whatever the player's interface is set to. In Paris every
+// printed word is taken in its English form and put into French by the table in text().
+const french=typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='paris'
+const tr=(ja:string,en:string,tk?:string)=>french?en:uiTr(ja,en,tk)
+const local=(en:string,tk?:string)=>french?en:uiLocal(en,tk)
+const isEnglish=()=>french||uiEnglish()
+const serviceType=(type:string)=>french?serviceEnglish(type):uiServiceType(type)
+const words:Record<string,string>={
+  'POINT & CALL':'CONTRÔLE','Check doors and route':'Vérifier portes et voie','CAR NUMBER':'N° VOITURE',
+  'CHECK DOORS':'VÉRIFIER LES PORTES','CHECK GAUGES & ROUTE':'VÉRIFIER CADRANS ET VOIE',
+  'FWD     OFF     REV':'AV       0       AR','STOP    ACK    START':'ARRÊT   ACQ   DÉPART',
+  'STOP        RUN':'ARRÊT      MARCHE','START     NEUTRAL     ON':'DÉMARR.    NEUTRE    MARCHE',
+  'Lights':'Éclairage','Headlights':'Phares','Markers':'Feux','PA':'Sono','Destination':'Destination','Info':'Info',
+  'AT':'À','BRAKE':'FREIN','BUZZER':'SONNERIE','Both open':'Ouvertes','COAST':'ERRE','CODE':'CODE','COOL':'FROID',
+  'Call Button':'Bouton d’appel','Closed':'Fermées','Crew only':'Réservé au personnel','DOORS':'PORTES','EB':'FU',
+  'EMERGENCY':'URGENCE','Emergency':'Urgence','Equip.':'Équip.','FAN':'VENTIL.','Guide':'Guide','HEADLIGHTS':'PHARES',
+  'HEAT':'CHAUD','HORN':'AVERTISSEUR','LIGHTS':'ÉCLAIRAGE','LIMIT':'LIMITE','Left open':'Gauche ouv.',
+  'Mind the doors':'Attention aux portes','NEXT':'PROCHAIN','NORMAL':'NORMAL','NOTCH':'CRAN','Next':'Prochain',
+  'Now':'Station','OFF':'ARRÊT','ON':'MARCHE','Open':'Ouv.','POWER':'TRACTION',
+  'Please do not rush.':'Ne montez pas au signal sonore.','Please keep the aisle clear.':'Dégagez le passage.',
+  'Priority Seat':'Place prioritaire','REGEN':'RÉCUP.','Right open':'Droite ouv.','Setup':'Réglages','Status':'État',
+  'Train status':'État du train','STATION':'STATION','Stops':'Arrêts','Local':'Omnibus','All stops':'Omnibus',
+  '   駅のご案内    /    LINE GUIDE':'PLAN DE LA LIGNE',
+  'ご注意':'ATTENTION','ドアにご注意':'Attention aux portes','優先席':'Prioritaire','非常通報器':'ALARME','車 内 の ご 案 内':'INFORMATIONS',
+  'ご乗車ありがとうございます':'Bon voyage','乗 務 員 室':'CABINE','かけこみ乗車は':'Ne pas gêner','おやめください':'la fermeture',
+  'ただいま':'Station','つぎは':'Prochain arrêt','各駅停車':'6'
+}
+const toFrench=(s:string)=>words[s]??s.replace(/^(.*) 行き$/,'Direction $1').replace('左側のドア','Portes à gauche').replace('右側のドア','Portes à droite')
+  .replace('駅のご案内','STATIONS').replace(/^(\d+)号車$/,'Voiture $1').replace(/ to (.+)$/,' · direction $1').replace(/\bLine (\w+)/,'Ligne $1')
+  .replace(/\bStops\b/,'Arrêts').replace(/\b(Local|All stops)\b/,'Omnibus').replace(/\bDoors\b/,'Portes')
 import {emergency,fullPower,notchCode} from '../mascon.ts'
 import {finishNow} from '../preparation.ts'
 import type { TrainSpec } from './fleet'
@@ -69,15 +99,7 @@ function text(c:Ctx,s:string,x:number,y:number,size:number,ink='#fff',weight=700
       'ご注意':'DİKKAT','ドアにご注意':'Kapılara dikkat','優先席':'Öncelikli','非常通報器':'ACİL ÇAĞRI','車 内 の ご 案 内':'YOLCU BİLGİSİ','ご乗車ありがとうございます':'İyi yolculuklar','乗 務 員 室':'KABİN','かけこみ乗車は':'Kapılara','おやめください':'yaslanmayınız','ただいま':'Durak','つぎは':'Sıradaki','各駅停車':'M1A'}
     s=local[s]??s.replace(' 行き',' yönü').replace('左側のドア','Sol kapı').replace('右側のドア','Sağ kapı').replace('駅のご案内','DURAKLAR')
   }
-  if(paris){
-    const local:Record<string,string>={
-      'POINT & CALL':'CONTRÔLE','Check doors and route':'Vérifier portes et voie','CAR NUMBER':'N° VOITURE',
-      'CHECK DOORS':'VÉRIFIER LES PORTES','CHECK GAUGES & ROUTE':'VÉRIFIER LES CADRANS',
-      'FWD     OFF     REV':'AV       0       AR','STOP    ACK    START':'ARRÊT   ACQ   DÉPART',
-      'STOP        RUN':'ARRÊT      MARCHE','Lights':'Éclairage','Headlights':'Phares','Markers':'Feux','PA':'Sono',
-      'ご注意':'ATTENTION','ドアにご注意':'Attention aux portes','優先席':'Prioritaire','非常通報器':'ALARME','車 内 の ご 案 内':'INFORMATIONS','ご乗車ありがとうございます':'Bon voyage','乗 務 員 室':'CABINE','かけこみ乗車は':'Ne pas gêner','おやめください':'la fermeture','ただいま':'Station','つぎは':'Prochain arrêt','各駅停車':'6'}
-    s=local[s]??s.replace(/^(.*) 行き$/,'Direction $1').replace('左側のドア','Portes à gauche').replace('右側のドア','Portes à droite').replace('駅のご案内','STATIONS').replace(/^(\d+)号車$/,'Voiture $1')
-  }
+  if(french)s=toFrench(s)
   c.fillStyle=ink
   c.font=weight+' '+size+'px "Bahnschrift", "Inter Variable", "Noto Sans JP Variable", "Noto Sans JP", "Meiryo", sans-serif'
   c.fillText(s,x,y,width)
@@ -85,6 +107,7 @@ function text(c:Ctx,s:string,x:number,y:number,size:number,ink='#fff',weight=700
 // The English lettering has to fit the same physical panels. Use a real
 // condensed face for narrow cells, keeping long station names complete.
 function legend(c:Ctx,s:string,x:number,y:number,size:number,ink:string,width:number){
+  if(french)s=toFrench(s)
   c.fillStyle=ink
   c.font='600 '+size+'px "Barlow Condensed", "Inter Variable", sans-serif'
   const measured=c.measureText(s).width
@@ -194,8 +217,8 @@ function* decals(spec:TrainSpec,destination:string,service:string,stops:readonly
     destinationBoard()
     texture.needsUpdate=true
   }
-  draw(c,A.number,ist?'#fff':paris?'#0c0f12':spec.code==='G'?cHex(spec.body):'#192329',()=>{
-    text(c,spec.number,241,107,139,ist?'#151a23':paris?'#f2f4f1':spec.code==='G'?'#141516':'#eeeedd',700,433)
+  draw(c,A.number,ist?'#fff':paris?'#161617':spec.code==='G'?cHex(spec.body):'#192329',()=>{
+    text(c,spec.number,241,french?112:107,french?186:139,ist?'#151a23':paris?'#f2f4f1':spec.code==='G'?'#141516':'#eeeedd',french?500:700,433)
   })
   draw(c,A.emblem,'#f2f5f2',()=>{
     if(cityMark){c.drawImage(cityMark,89,0,122,176,22,0,148,192);return}

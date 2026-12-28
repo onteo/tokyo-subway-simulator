@@ -218,18 +218,7 @@ export function driverCab(m:CoachMesh,f:TrainSpec,g:CarSpace,unoccupied=false){
   }
   m.tube(rubber,0x111819,cable,.005,4)
   // Paris: the glass leans back over the desk, leaving no room for a header.
-  if(paris){
-    // Seen through the windscreen the cab is black: its ceiling, the wall behind the driver
-    // and the sides above and below their windows.
-    const black=0x0d0e0f,far=g.cabBack-.03,mid=(g.front+far)/2,len=far-g.front
-    m.box(desk,black,[0,g.ceiling-.012,mid],[(g.half-.13)*2,.02,len])
-    m.box(desk,black,[0,(b+g.ceiling)/2,far],[(g.half-.13)*2,g.ceiling-b,.02])
-    for(const s of sides){
-      m.box(desk,black,[s*(g.half-.135),(b+1.8+g.ceiling)/2,mid],[.02,g.ceiling-b-1.8,len])
-      m.box(desk,black,[s*(g.half-.135),b+.4,mid],[.02,.8,len])
-    }
-    return
-  }
+  if(paris)return
   // Ceiling header and a sliding sun-screen cassette above the windscreen.
   const y=g.ceiling-.125
   m.box(desk,ivory,[0,y,z+.622],[g.half*1.691,.228,.194])

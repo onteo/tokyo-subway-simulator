@@ -213,7 +213,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   const lowerColor=c==='E'?band:c==='I'?band:paris?0x0b0d0f:body
   const topColor=c==='G'?paris?body:band:c==='I'?band:c==='E'?band:body
   const rimColor=c==='I'||c==='T'||c==='Y'||c==='F'||c==='Z'?band:paris?0x2b3034:body
-  const mask=c==='M1A'?body:c==='G'?paris?0x3b3c3e:0x241d22:c==='H'?0x14212d:maskBlack
+  const mask=c==='M1A'?body:c==='G'?paris?0x45433f:0x241d22:c==='H'?0x14212d:maskBlack
   if(c==='E'){
     // Clear the coupling head and two optical wells before closing the fascia.
     const cut=.394
@@ -227,7 +227,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
       oedoPocket(m,S,d,b,low,band,rear)
     }
     strip(alloy,0xdadbd6,-w,w,x=>low(x)-.029,low,.01,54)
-  }else strip(c==='I'?paint:skin,lowerColor,-w,w,paris?b+.2:base,low,0,42,3)
+  }else strip(c==='I'?paint:skin,lowerColor,-w,w,paris?b+.13:base,low,0,42,3)
   strip(c==='I'||c==='E'?paint:skin,topColor,-w,w,top,cap,0,44,2)
   for(const d of sides){
     strip(c==='I'?paint:skin,rimColor,d*w,d*h,base,cap,0,10,8)
@@ -253,6 +253,11 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     const x=mix(-h,h,u)
     return [x,base,mix(face(x,base),g.front,v)]
   },30,1)
+  // Paris: black lining under the roof where it runs out over the cab.
+  if(paris)m.patch(paint,0x0d0e0f,(u,v)=>{
+    const x=Math.sin((u-.5)*Math.PI)*h*.985,y=cap(x)-.025
+    return [x*sign,y,mix(face(x,y)+.03,g.front+.05,v)]
+  },24,2)
   // Header, anti-glare pillars and metal/rubber window flange.
   const [l,r]=style.seams.map(x=>x*w)
   const centerHeader=c==='M1A'||c==='I'||c==='A'||c==='E'||c==='M'
@@ -299,33 +304,34 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     strip(paint,band,-w,w,b+.5,b+.72,.011,42)
     // The lamp panel interrupts the band: red and white lamps either side of the set number.
     const px=.66*w
-    strip(paint,0x0c0f12,-px,px,b+.5,b+.735,.016,24)
-    strip(trim,0x23282c,-px,px,b+.735,b+.75,.02,24)
+    strip(paint,0x161617,-px,px,b+.5,b+.735,.016,24)
+    // A raised charcoal frame round the recess.
+    for(const [y0,y1] of [[b+.735,b+.757],[b+.478,b+.5]])strip(paint,0x4a4744,-px-.022,px+.022,y0,y1,.03,24)
+    for(const d of sides)strip(paint,0x4a4744,Math.min(d*px,d*(px+.022)),Math.max(d*px,d*(px+.022)),b+.5,b+.735,.03,2)
     // Between the lamps and the bumper, a black sill that steps out part of the way.
-    strip(paint,0x101113,-w,w,b+.415,b+.5,.07,24)
-    m.patch(paint,0x1a1b1d,(u,v)=>{const x=mix(-w,w,u);return S(mix(.07,0,v))(x,b+.5)},24,1)
-    // Red lenses dominate, bright at the outer end and deepening to cherry towards the middle;
-    // the white lamp beside each is small.
+    strip(paint,0x101113,-w,w,b+.415,b+.478,.07,24)
+    m.patch(paint,0x1a1b1d,(u,v)=>{const x=mix(-w,w,u);return S(mix(.07,0,v))(x,b+.478)},24,1)
+    // Each side has a red lamp outermost, a touch of cherry at its inner edge, and a pale lamp
+    // of the same height beside it. Red glows at the rear of the train, white at the front.
     for(const d of sides){
-      const red=d*.56,white=d*.34
-      strip(rubber,0x07090a,red-.125,red+.125,b+.535,b+.685,.019,2)
-      strip(rear?led:gel,rear?0xff2330:0xd3202e,Math.min(red,red+d*.11),Math.max(red,red+d*.11),b+.548,b+.672,.022,2)
-      strip(rear?led:gel,rear?0xc4142a:0x8c1428,Math.min(red-d*.055,red),Math.max(red-d*.055,red),b+.548,b+.672,.022,2)
-      strip(gel,0x5e1020,Math.min(red-d*.11,red-d*.055),Math.max(red-d*.11,red-d*.055),b+.548,b+.672,.022,2)
-      strip(rubber,0x07090a,white-.062,white+.062,b+.555,b+.665,.019,2)
-      strip(rear?gel:led,rear?0x858b8e:0xfff3dc,white-.05,white+.05,b+.566,b+.654,.022,2)
+      const red=d*.66,white=d*.42,y0=b+.562,y1=b+.676
+      strip(rubber,0x050607,red-.092,red+.092,y0-.012,y1+.012,.019,2)
+      strip(rear?led:gel,rear?0xff2a3c:0xc21d2c,red-.08,red+.08,y0,y1,.022,2)
+      strip(rear?led:gel,rear?0xd0172e:0x8a1326,Math.min(red-d*.08,red-d*.045),Math.max(red-d*.08,red-d*.045),y0,y1,.023,2)
+      if(rear)strip(led,0xffd0d6,red-.03,red+.04,y0+.03,y1-.03,.024,2)
+      strip(rubber,0x050607,white-.082,white+.082,y0-.012,y1+.012,.019,2)
+      strip(rear?gel:led,rear?0xa7abad:0xfff3dc,white-.07,white+.07,y0,y1,.022,2)
     }
-    // Below it a dark grey bumper that leans in, and the dark recess over the coupler.
     // The bumper stands well proud under the lamps: a flat top, a face that leans in, a dark underside.
     const out=.2,foot=.1
-    m.patch(paint,0x5b5853,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.415)},24,1)
-    m.patch(paint,0x4d4a46,(u,v)=>{
+    m.patch(paint,0x625f5a,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.415)},24,1)
+    m.patch(paint,0x56534e,(u,v)=>{
       const x=mix(-w,w,u)
-      return S(mix(out,foot,v))(x,mix(b+.415,b+.2,v))
+      return S(mix(out,foot,v))(x,mix(b+.415,b+.13,v))
     },24,3)
-    m.patch(paint,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.3,v))(x,b+.2)},24,1)
+    m.patch(paint,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.3,v))(x,b+.13)},24,1)
     for(const d of sides)m.patch(paint,0x403e3b,(u,v)=>{
-      const y=mix(b+.415,b+.2,v)
+      const y=mix(b+.415,b+.13,v)
       return S(mix(mix(out,foot,v),0,u))(d*w,y)
     },1,3)
     // The lower third of the windscreen is blacked out; the destination glows there.
@@ -451,7 +457,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   if(paris){
     // The destination shows through the top of the windscreen; the set number sits on the black apron.
     signCard(placard.destination,-.3,b+1.13,.84,.17,.012)
-    signCard(placard.number,-.06,b+.61,.36,.15,.026)
+    signCard(placard.number,0,b+.619,.5,.2,.026)
   }else{
   signCard(placard.destination,dx,displayY,dw,c==='G'?.209:.239)
   const sx=split?.517:.704*w
