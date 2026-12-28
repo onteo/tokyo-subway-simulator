@@ -7,6 +7,7 @@ import {remindersAvailable} from './reminders.ts'
 import {driveKeys} from './mascon.ts'
 import {coverage,type Records} from './records.ts'
 import {canToggleFullscreen,isStandalone} from './display.ts'
+import {inStoreApp,publicSite} from './public-address.ts'
 import {tr,local,isEnglish,isTurkish,stationName,place,lineName,operatorName,modelName,serviceType,statusMessage} from './i18n.ts'
 
 const d=$<HTMLDialogElement>
@@ -267,7 +268,7 @@ export function settings(){
     <h3>${tr('走行時の揺れ','Camera shake')}</h3>${pills('shake',toggle)}
     <button class="link-row" data-do="premium">${icon('Sparkles',17)}MetroShift Premium</button>
     <button class="link-row" data-do="help">${icon('CircleHelp',17)}${tr('遊び方と操作','How to play')}</button>
-    <a class="link-row" target="_blank" rel="noreferrer" href="https://onteo.github.io/tokyo-subway-simulator/privacy.html">${icon("Info",17)}${tr("プライバシーとサポート","Privacy and support","Gizlilik ve destek")}</a>
+    <a class="link-row" target="_blank" rel="noreferrer" href="${publicSite}privacy.html">${icon("Info",17)}${tr("プライバシーとサポート","Privacy and support","Gizlilik ve destek")}</a>
     <button class="link-row" data-do="credits">${icon('Info',17)}${tr('データ出典・ライセンス','Data sources and licenses')}</button>`,'settings')
 }
 /** What Premium opens, with the store's own price on the button. The look follows the
@@ -285,7 +286,7 @@ export function premiumDialog(reason:'line'|'menu',owned:boolean,price?:string,c
   const lead=owned?tr('プレミアムは有効です。ありがとうございます。','Premium is active. Thank you.','Premium etkin. Teşekkürler.'):
     reason==='line'?tr('この路線はプレミアムで走れます。','This line is part of Premium.','Bu hat Premium\'a dahil.'):
     tr('一度の購入で、イスタンブールと東京を好きなだけ。','One purchase for unlimited rides in İstanbul and Tokyo.','İstanbul ve Tokyo\'da tek satın almayla sınırsız sür.')
-  const legal=`<nav class="legal"><a target="_blank" rel="noreferrer" href="https://onteo.github.io/tokyo-subway-simulator/privacy.html">${tr('プライバシーポリシー','Privacy Policy','Gizlilik Politikası')}</a><span>·</span><a target="_blank" rel="noreferrer" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">${tr('利用規約','Terms of Use','Kullanım Koşulları')}</a></nav>`
+  const legal=`<nav class="legal"><a target="_blank" rel="noreferrer" href="${publicSite}privacy.html">${tr('プライバシーポリシー','Privacy Policy','Gizlilik Politikası')}</a><span>·</span><a target="_blank" rel="noreferrer" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">${tr('利用規約','Terms of Use','Kullanım Koşulları')}</a></nav>`
   const foot=owned?'':canBuy?`<footer><button data-do="buy">${tr('プレミアムを購入','Get Premium','Premium\'u aç')}${price?' <span>· '+escape(price)+'</span>':''}</button>
       <small>${tr('一度きりのお支払い · 定期購読なし','One-time payment · No subscription','Tek seferlik ödeme · Abonelik yok')}</small>
       <button data-do="restore">${tr('購入を復元','Restore purchase','Satın alımı geri yükle')}</button>${legal}</footer>`:
@@ -318,12 +319,12 @@ export function help(){
     return modal(local('How to play'),'<div class="guide">'+guide.map(([title,en,tk])=>`<h3>${local(title)}</h3><p>${local(en,tk)}</p>`).join('')+'</div>')
   }
   modal(tr('遊び方と操作','How to play'),`<div class="guide">
-    <h3>${tr('ホーム画面から遊ぶ','Play from your home screen')}</h3>
+    ${inStoreApp?'':`<h3>${tr('ホーム画面から遊ぶ','Play from your home screen')}</h3>
     <p id="install-guide">${isStandalone()?tr(
       'アドレスバーのないアプリ画面で起動しています。プレイには通信が必要です。',
       'You are playing in an app window without an address bar. An internet connection is required.'):tr(
       'iPhoneはSafariの共有メニューで「ホーム画面に追加」を選び、「Webアプリとして開く」があればオンにします。AndroidやPCではブラウザの「アプリをインストール」から追加できます。プレイには通信が必要です。',
-      'On iPhone, use Share in Safari, then Add to Home Screen. Turn on Open as Web App if shown. On Android or desktop, choose Install app in a supported browser. An internet connection is required.')}</p>
+      'On iPhone, use Share in Safari, then Add to Home Screen. Turn on Open as Web App if shown. On Android or desktop, choose Install app in a supported browser. An internet connection is required.')}</p>`}
     <h3>${tr('駅ホームと乗換','Platforms & transfers')}</h3><p>${tr(
       '地図で「ホームで待つ」を選ぶか、停車して扉が開いたら「降りる」または E。立っているときは移動パッドや WASD で歩き、ドラッグで周りを見ます。開いた扉を歩いて通ると乗り降りできます。',
       'Choose Wait on platform on the map, or tap Get off or press E while the train doors are open. Drag to look around. Use the pad or WASD while standing and walk through an open door to board or leave.')}</p>

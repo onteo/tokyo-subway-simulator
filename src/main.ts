@@ -34,6 +34,7 @@ import type {Game} from './game.ts'
 import {loadTracks,nextFrame,preparation} from './preparation.ts'
 import {startTripAudio,endTripAudio} from './audio-session.ts'
 import {readTrip,reflectTrip} from './trip-links.ts'
+import {linkBase} from './public-address.ts'
 import {tripShare} from './share.ts'
 import {linkOptions,mapLinks,sendTrip} from './share-ui.ts'
 import {RecordBook} from './records.ts'
@@ -524,7 +525,7 @@ async function init(){
       case 'sound':sound();break
       case 'full':void toggleFullscreen();break
       case 'ride':case 'drive':case 'platform':void play(k);break
-      case 'copy-link':case 'share-link':void sendTrip(tripShare(location.href,journey,'map'),k==='share-link',true);break
+      case 'copy-link':case 'share-link':void sendTrip(tripShare(linkBase(),journey,'map'),k==='share-link',true);break
       case 'link-options':linkOptions(journey);break
       case 'premium':premium('menu');break
       case 'buy':void purchase(buyPremium);break

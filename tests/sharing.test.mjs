@@ -9,6 +9,7 @@ import {resolveLanguage,setLanguage} from '../src/i18n.ts'
 import {departures,stationRun} from '../src/services.ts'
 import {freeRun,readTrip,tripURL} from '../src/trip-links.ts'
 import {manualStops,stopError,tripShare} from '../src/share.ts'
+import {linkBase,publicSite} from '../src/public-address.ts'
 
 const data=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url),'utf8'))
 const net=networkFrom(data('rail')),tracks=data('courses')
@@ -214,4 +215,24 @@ test('driving records assistance per leg, original overshoot, and automatic legs
   assert.equal(manualStops('drive',s.results).last,undefined)
   assert.equal(manualStops('drive',s.results).stops.length,2)
   assert.doesNotMatch(tripShare(base,plan,'drive',s.results).text,/score|pts|cm|手動|誤差/i)
+})
+
+test('links shared from the store app open on the public site',()=>{
+  const plan=stationRun(net.G,8,1,'local'),site=new URL(publicSite)
+  assert.equal(site.protocol,'https:')
+  for(const local of ['capacitor://localhost/','https://localhost/index.html?line=G']){
+    for(const share of [tripShare(linkBase(true,local),plan,'map'),tripShare(linkBase(true,local),plan,'drive',[result])]){
+      const url=new URL(share.url)
+      assert.equal(url.origin+url.pathname,publicSite)
+      assert.doesNotMatch(share.text+share.url,/localhost|capacitor/)
+      assert.deepEqual(readTrip(net,url.search).plan,plan)
+    }
+  }
+  // On the web a link keeps the address it was made on, trial addresses included.
+  assert.equal(linkBase(false,publicSite+'onceki/?line=G'),publicSite+'onceki/?line=G')
+  // Every share goes through that one place.
+  for(const file of ['main','game','share-ui']){
+    const source=readFileSync(new URL('../src/'+file+'.ts',import.meta.url),'utf8')
+    assert.doesNotMatch(source,/tripShare\(location/,file)
+  }
 })

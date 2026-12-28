@@ -1,7 +1,7 @@
 import {modal} from './dialogs.ts'
 import {place,tr} from './i18n.ts'
 import type {Journey} from './lines.ts'
-import {native as app} from './premium.ts'
+import {linkBase} from './public-address.ts'
 import {stopDetails,tripShare,type Payload} from './share.ts'
 import type {Result} from './simulation.ts'
 import type {LinkMode} from './trip-links.ts'
@@ -10,7 +10,6 @@ import {$,action,all,escape,icon,toast} from './ui.ts'
 const canShare=()=>typeof navigator.share==='function'
 
 export function mapLinks(){
-  if(app)return ''
   return `<div class="trip-links" role="group" aria-label="${tr('区間の共有','Share trip')}">
     ${action('copy-link','Link2',tr('この区間の地図リンクをコピー','Copy map link for this trip'))}
     ${canShare()?action('share-link','Share',tr('この区間の地図を共有','Share this trip on the map')):''}
@@ -79,7 +78,7 @@ export async function sendTrip(data:Payload,native:boolean,linkOnly=false){
 export function linkOptions(plan:Journey){
   let selected:LinkMode='map'
   const modes=[['map',tr('地図','Map')],['platform',tr('ホーム','Platform')],['ride',tr('乗車','Ride')],['drive',tr('運転','Drive')]] as const
-  const payload=()=>tripShare(location.href,plan,selected)
+  const payload=()=>tripShare(linkBase(),plan,selected)
   const label=tr('リンクの開始画面','Open link in')
   modal(tr('区間を共有','Share trip'),`<p class="trip-description"></p>
     <h3>${label}</h3><div class="pills" role="group" aria-label="${label}">

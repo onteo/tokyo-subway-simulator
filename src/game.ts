@@ -28,6 +28,7 @@ import {endTripAudio} from './audio-session.ts'
 import {Simulation} from './simulation.ts'
 import {stationRun} from './services.ts'
 import {freeRun,reflectTrip} from './trip-links.ts'
+import {linkBase} from './public-address.ts'
 import {tripShare} from './share.ts'
 import {sendTrip} from './share-ui.ts'
 import {RailWorld} from './scene/world.ts'
@@ -386,7 +387,7 @@ export class Game {
       case 'turn':this.host.restart(s.mode,stationRun(this.plan.line,s.final.i,this.plan.dir===1?-1:1,freeRun(this.plan).service?.id));return
       case 'copy-trip':case 'share-trip':
         if(this.stage==='pause'||this.stage==='finish')
-          void sendTrip(this.platform?tripShare(location.href,this.platform.plan,'platform'):tripShare(location.href,s.plan,s.mode,s.results),k==='share-trip')
+          void sendTrip(this.platform?tripShare(linkBase(),this.platform.plan,'platform'):tripShare(linkBase(),s.plan,s.mode,s.results),k==='share-trip')
         return
       case 'settings':this.host.settings();return
       case 'help':this.host.help();return
