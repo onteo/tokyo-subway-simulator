@@ -1,11 +1,16 @@
 import {clamp, destIndex, mix, progressAt, type Journey, type Vehicle} from './lines.ts'
 import type {Course,Platform} from './course.ts'
+import {emergency,fullPower,notchCode} from './mascon.ts'
+import {lastCall,serviceName,serviceStops} from './services.ts'
 
 export type Phase='open'|'closing'|'closed'|'driving'|'stopped'|'opening'|'missed'|'end'
 export type Mode='ride'|'drive'
-export type EventName='close'|'lock'|'unlock'|'opened'|'depart'|'arrival'|'brake'|'miss'|'approach'|'change'
-export type Result={name:string;error:number;corrected:boolean;time:number;maxSpeed:number;score:number;automatic:boolean}
-export const notchLabel=(n:number)=>n===-9?'非常':n<0?'B'+(-n):n>0?'P'+n:'N'
+export type EventName='close'|'lock'|'unlock'|'reopen'|'opened'|'depart'|'arrival'|'brake'|'miss'|'approach'|'change'
+export type Result={
+  from:number;to:number;name:string;error:number;corrected:boolean;assisted:boolean
+  time:number;maxSpeed:number;score:number;automatic:boolean
+}
+export const notchLabel=(n:number)=>n===emergency?'非常':notchCode(n)
 export const smooth=(t:number)=>.5-.5*Math.cos(clamp(t,0,1)*Math.PI)
 /** How far past the marker a driver may stop and still have made the stop. */
 export const arrivalWindow=2.5
@@ -25,6 +30,7 @@ export class Simulation {
   accel=0
   notch=0
   doors=1
+  private openingFrom=0
   dwell=5
   elapsed=0
   stage=0
@@ -36,6 +42,7 @@ export class Simulation {
   events:(name:EventName)=>void=()=>{}
   driverAssist=false
   autoBraking=false
+  powerLimit=1
   overLimit=false
   distanceTravelled=0
   lastError=0
@@ -44,6 +51,7 @@ export class Simulation {
   private maximum=0
   private sped=0
   private corrected=false
+  private assisted=false
   private manual=true
   private followError=0
   private referenceHold=false
@@ -55,23 +63,26 @@ export class Simulation {
     this.course=course;this.plan=plan;this.mode=mode
     const stations=course.stations
     const train=plan.train
-    const start=course.travelIndex(plan.start)
+    const segment=course.travelIndex(plan.start)
     // A trial ride stops early; signs and announcements still show where the line goes.
     const last=course.travelIndex(plan.last??destIndex(plan))
-    this.final=stations[last>start?last:stations.length-1]
-    if(start>=this.final.index) throw new RangeError('Choose the other direction at the terminal')
-    const indices=train?.stopIndices??[]
+    this.final=stations[last>segment?last:stations.length-1]
+    if(segment>=this.final.index) throw new RangeError('Choose the other direction at the terminal')
+    const indices=serviceStops(plan)??[]
+    const start=course.travelIndex(lastCall(plan))
     this.calls=stations.filter(st=>st.index>=start&&st.index<=this.final.index&&
       (st.index===start||st.index===this.final.index||!indices.length||indices.includes(st.i)))
     this.current=this.calls[0];this.target=this.calls[1]
-    this.position=this.current.d
+    this.position=stations[segment].d
     this.notch=mode==='ride'?-4:0
     this.manual=mode==='drive'
-    if(train&&train.to!==null){
-      const next=stations[course.travelIndex(train.to)]
-      if(next&&next.d>this.position){
-        this.position=mix(this.position,next.d,clamp(train.progress,0,.985))
-        this.speed=Math.min(16,this.lineSpeed/3.6*.85,Math.sqrt(1.1*this.remaining),Math.sqrt(1.3*(this.position-this.current.d)))
+    if(train){
+      const next=train.to===null?undefined:stations[course.travelIndex(train.to)]
+      if(start!==segment||next&&next.d>this.position){
+        if(next&&next.d>this.position){
+          this.position=mix(this.position,next.d,clamp(train.progress,0,.985))
+          this.speed=Math.min(16,this.lineSpeed/3.6*.85,Math.sqrt(1.1*this.remaining),Math.sqrt(1.3*(this.position-this.current.d)))
+        }
         this.doors=0;this.phase='driving';this.notch=0
       }
     }
@@ -80,8 +91,18 @@ export class Simulation {
   get lineSpeed(){return this.course.limit(this.position)}
   get remaining(){return this.target.d-this.position}
   get stopped(){return this.phase!=='driving'&&this.phase!=='missed'}
+  get canAlight(){return (this.phase==='open'||this.phase==='end')&&this.speed===0&&this.doors===1}
   get score(){return this.results.length?Math.round(this.results.reduce((a,b)=>a+b.score,0)/this.results.length):0}
   get destination(){return this.final.stop.name}
+  get service(){return serviceName(this.plan)}
+  get passing(){
+    if(this.phase!=='driving'||this.target.index<=this.current.index+1)return
+    const s=this.course.nearest(this.position)
+    if(s.index<=this.current.index||s.index>=this.target.index)return
+    // From just before the front enters until the rear clears the platform.
+    const d=s.d-this.position,span=s.half+this.course.halfTrain
+    if(d< span+75&&d> -span)return s
+  }
   get progress(){return clamp((this.position-this.current.d)/(this.target.d-this.current.d||1),0,1)}
   /** The step actually in force: the driver's own, or the equivalent of what the
    *  automatic run or brake assist is applying. Displays read this, not the handle. */
@@ -91,7 +112,10 @@ export class Simulation {
     return pull>.12?clamp(Math.round(pull/line.accel*5),1,5):pull<-.12?-clamp(Math.round(-pull/line.brake*8),1,8):0
   }
   get brakingDistance(){return this.speed*this.speed/(2*this.course.line.brake/3.6)+this.speed*.45}
-  get reference(){return Math.min(this.course.suggested(this.position),Math.sqrt(1.32*Math.max(0,this.remaining))*3.6)}
+  get reference(){
+    const through=this.target.index>this.current.index+1
+    return Math.min(this.course.suggested(this.position,through),Math.sqrt(1.32*Math.max(0,this.remaining))*3.6)
+  }
   get left(){return this.current.side===-1?this.doors:0}
   get right(){return this.current.side===1?this.doors:0}
   /** Adapt cruise and dwell only. No received observation may move the train
@@ -121,7 +145,7 @@ export class Simulation {
     if(this.current.index>=this.final.index)return
     this.target=this.nextStop()
     this.setStage('driving');this.events('depart')
-    this.corrected=false;this.sped=0;this.maximum=0
+    this.corrected=false;this.assisted=false;this.sped=0;this.maximum=0
     this.announcer=false;this.legTime=this.elapsed;this.manual=this.mode==='drive'
   }
   switchMode(){
@@ -133,19 +157,25 @@ export class Simulation {
     }
     this.events('change')
   }
+  get canSetNotch(){return this.mode==='drive'&&(this.phase==='closed'||this.phase==='driving')}
   setNotch(n:number){
-    if(this.mode==='ride'||(this.phase!=='closed'&&this.phase!=='driving'))return
-    this.notch=clamp(Math.round(n),-9,5)
+    if(!this.canSetNotch||!Number.isFinite(n))return false
+    const next=clamp(Math.round(n),emergency,fullPower)
+    if(next===this.notch)return false
+    this.notch=next
     this.outlook.clear()
-    if(this.notch===-9)this.events('brake')
+    if(this.notch===emergency)this.events('brake')
     if(this.phase==='closed'&&this.notch>0)this.depart()
+    return true
   }
   useDoor(){
     if(this.speed>.01)return
     if(this.phase==='open'){
       this.notch=0;this.setStage('closing');this.events('close')
-    }else if(this.phase==='closed'||this.phase==='stopped'){
-      this.setStage('opening');this.events('unlock')
+    }else if(this.phase==='closed'||this.phase==='stopped'||(this.phase==='closing'&&this.mode==='drive')){
+      const reversing=this.phase==='closing'
+      this.openingFrom=this.doors
+      this.setStage('opening');this.events(reversing?'reopen':'unlock')
     }
   }
   recover(){
@@ -156,12 +186,13 @@ export class Simulation {
   }
   private arrive(){
     this.lastError=this.position-this.target.d
-    this.results.push({name:this.target.stop.name,error:this.lastError,corrected:this.corrected,
+    this.results.push({from:this.current.i,to:this.target.i,name:this.target.stop.name,
+      error:this.lastError,corrected:this.corrected,assisted:this.assisted,
       time:this.elapsed-this.legTime,maxSpeed:this.maximum,automatic:!this.manual,
       score:this.corrected?0:Math.max(0,Math.round(100-22*Math.abs(this.lastError)-Math.min(40,this.sped*2)))})
     this.speed=0;this.accel=0;this.notch=0;this.position=this.target.d
     this.current=this.target;this.target=this.nextStop()
-    this.autoBraking=false;this.overLimit=false
+    this.autoBraking=false;this.overLimit=false;this.powerLimit=1
     this.setStage('stopped');this.events('arrival')
   }
   /** Where the train comes to rest if the handle stays at this step. A copy runs the
@@ -205,14 +236,16 @@ export class Simulation {
       case 'closed':
         if(auto&&t>.9)this.depart()
         return
-      case 'opening':
-        this.doors=smooth((t-.15)/1.82)
-        if(t>=2.1){
+      case 'opening':{
+        const travel=1.82*(1-this.openingFrom)
+        this.doors=travel===0?1:mix(this.openingFrom,1,smooth((t-.15)/travel))
+        if(t>=travel+.28){
           this.dwell=8.5
           this.setStage(this.current.index===this.final.index?'end':'open')
           this.events('opened')
         }
         return
+      }
       case 'stopped':
         if(auto&&t>.65)this.useDoor()
         return
@@ -220,6 +253,9 @@ export class Simulation {
         if(auto&&t>1.2)this.recover()
         return
     }
+    // Record the whole leg. Switching assistance off at the platform or
+    // changing the settings later must not rewrite a completed stop.
+    if(!auto&&this.driverAssist)this.assisted=true
     const v=this.speed, line=this.course.line, grade=this.course.grade(this.position)
     const maximum=this.reference/3.6, dist=this.remaining
     const target=this.following&&auto&&dist>v*v/1.24+30?
@@ -231,6 +267,7 @@ export class Simulation {
     let a=this.notch>0?power*this.notch/5+rolling:this.notch===-9?-1.31+rolling:this.notch*service/8+rolling
     const approach=dist<Math.max(1.3,(v*v)/(2*.665)+v*.14)
     this.autoBraking=false
+    this.powerLimit=1
     this.overLimit=v*3.6>this.lineSpeed+1
     if(auto||this.driverAssist){
       const demand=(v*v)/(2*Math.max(.03,dist))
@@ -240,6 +277,9 @@ export class Simulation {
       if(auto || (a>command && (brake||v>=target-.12))){
         a=clamp(command,-1.29,power)
         this.autoBraking=a<-.05
+        // The handle stays at the chosen notch. The motor may be drawing
+        // less power when the assist is holding speed, or none under braking.
+        if(!auto)this.powerLimit=this.autoBraking?0:clamp((a-rolling)/power,0,1)
         if(auto)this.notch=a<-.04?-clamp(Math.round(-a/service*8),1,8):a>.028?clamp(Math.round(a/power*5),1,5):0
       }
     }

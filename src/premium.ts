@@ -12,7 +12,8 @@ export type Feature='night-rain'|'special-trains'
 
 const key='ts:premium'
 const params=typeof location==='undefined'?new URLSearchParams():new URLSearchParams(location.search)
-const native=Capacitor.isNativePlatform()
+/** Inside the store apps the page has no public address, so there is no link to hand out. */
+export const native=Capacitor.isNativePlatform()
 /** Limits apply in the store apps; `?paywall=1` turns them on in a browser for testing. */
 export const gated=native||params.get('paywall')==='1'
 let owned=false
@@ -30,7 +31,9 @@ export const lineLocked=(code:string)=>!isPremium()&&code!=='M1A'&&!freeLines.ha
 export const featureLocked=(_feature:Feature)=>!isPremium()
 /** A free ride on M1A ends three stops on; Premium runs to the terminal. */
 export function fairJourney(plan:Journey):Journey{
-  if(isPremium()||plan.line.code!=='M1A'||plan.train)return plan
+  // A plan kept from before the purchase loses its short end.
+  if(isPremium())return plan.last===undefined?plan:{...plan,last:undefined}
+  if(plan.line.code!=='M1A'||plan.train)return plan
   const end=plan.dir>0?plan.line.stops.length-1:0,last=plan.start+plan.dir*trialStops
   return (plan.dir>0?last<end:last>end)?{...plan,last}:plan
 }

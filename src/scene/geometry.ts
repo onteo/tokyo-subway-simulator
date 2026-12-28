@@ -4,10 +4,13 @@ import type {Surfaces} from './materials.ts'
 export const PI=Math.PI, HALF=PI/2
 export type Shade=string|number|T.Color
 export type ProfilePoint=[x:number,y:number,brightness?:number]
-export type Instance=[T.Matrix4,T.Color]
-type Buffer={p:number[],uv:number[],c:number[],i:number[]}
-type Collection={shape:T.BufferGeometry;material:T.Material;instances:Instance[]}
+type Buffer={p:number[],uv:number[],c:number[],i:number[],floor?:number[],ceiling?:number[],line?:number[],rise?:number[]}
+// Width zero marks a single edge. A negative height selects the downlights
+// and single strip used at the two compact, historic platforms.
+type Canopy={edge:number,inward:number,centre:number,width:number,height:number}
+type Collection={shape:T.BufferGeometry;material:T.Material;matrices:number[];colors:number[]}
 const white=new T.Color(0xffffff)
+const instanceColor=new T.Color(),rodMatrix=new T.Matrix4()
 const yAxis=new T.Vector3(0,1,0)
 const unitBox=new T.BoxGeometry()
 const unitTube=new T.CylinderGeometry(.5,.5,1,10,1)
@@ -32,6 +35,7 @@ export class Batch{
   private ownGeometry:T.BufferGeometry[]=[]
   private instances:T.InstancedMesh[]=[]
   private fine:T.InstancedMesh[]=[]
+  private slideAxes?:Float32Array[]
   private translation=0
   private signs?:Set<string>
   ownSign(key:string){
@@ -62,10 +66,13 @@ export class Batch{
     const hash=shape.id+'-'+key
     let col=this.collections.get(hash)
     if(!col){
-      col={shape,material:this.kit.material(key),instances:[]}
+      col={shape,material:this.kit.material(key),matrices:[],colors:[]}
       this.collections.set(hash,col)
     }
-    col.instances.push([matrix.clone(),new T.Color(color)])
+    // Pack values immediately. Track fittings otherwise keep thousands of
+    // short-lived Matrix4 / Color objects alive until the batch is finished.
+    matrix.toArray(col.matrices,col.matrices.length)
+    instanceColor.set(color).toArray(col.colors,col.colors.length)
   }
   box(key:string,d:number,x:number,y:number,w:number,h:number,l:number,c:Shade=white,ry=0,rx=0,rz=0){
     this.place(unitBox,key,d,x,y,w,h,l,c,ry,rx,rz)
@@ -86,40 +93,56 @@ export class Batch{
     quat.setFromUnitVectors(yAxis,axis.normalize())
     tmpVec.addVectors(a,b).multiplyScalar(.5)
     tmpScale.set(width||2*r,len,2*r)
-    this.add(width?unitBox:unitTube,key,new T.Matrix4().compose(tmpVec,quat,tmpScale),color)
+    this.add(width?unitBox:unitTube,key,rodMatrix.compose(tmpVec,quat,tmpScale),color)
   }
   pipe(key:string,start:number,end:number,x:number,y:number,r:number,color:Shade=white){
     this.rod(key,this.coord(start,x,y),this.coord(end,x,y),r,color)
   }
   /** Sweep a profile through a curve. UVs in metres keep texture detail constant. */
-  sweep(key:string,a:number,b:number,points:ProfilePoint[],color:Shade=white,tile=1,step=3.2,shift?:((d:number)=>number),lum?:((d:number,x:number,y:number)=>number)){
+  sweep(key:string,a:number,b:number,points:ProfilePoint[],color:Shade=white,tile=1,step=3.2,shift?:((d:number)=>number),
+    lum?:((d:number,x:number,y:number)=>number),profile?:Canopy|'wire'){
     if(b<=a+.0001)return
     let buf=this.meshes.get(key)
     if(!buf){buf={p:[],uv:[],c:[],i:[]};this.meshes.set(key,buf)}
+    const side=this.course.opposingSide
     const rgb=new T.Color(color),parts=Math.ceil((b-a)/step),span=points.length
+    const canopy=typeof profile==='object'?profile:undefined
+    const radius=profile==='wire'||key==='chrome'?Math.abs(points[span-1][0]-points[0][0])*.5:0
+    const rise=profile==='wire'?(points[1][1]-points[0][1])*.5:0
+    if(key==='steel'||key==='chrome')buf.line??=[]
+    if(key==='steel')buf.rise??=[]
     const diffs=[0]
     for(let j=1;j<span;j++)diffs[j]=diffs[j-1]+Math.hypot(points[j][0]-points[j-1][0],points[j][1]-points[j-1][1])
     for(let i=0;i<=parts;i++){
       const d=a+(b-a)*i/parts,p=this.frame(d),offset=shift?shift(d):0
       for(let j=0;j<span;j++){
         const [xx,y,k]=points[j]
-        const x=(xx+offset)*this.course.opposingSide
+        const local=xx+offset,x=local*side
         const index=buf.p.length/3
-        const brightness=(k??1)*(lum?lum(d,x,y):1)
+        const brightness=(k??1)*(lum?lum(d,local,y):1)
         buf.p.push(p.x-p.dz*x,p.y+y,p.z+p.dx*x)
         buf.c.push(rgb.r*brightness,rgb.g*brightness,rgb.b*brightness)
         buf.uv.push(diffs[j]/tile,d/tile)
+        if(buf.line)buf.line.push(-p.dz*side,p.dx*side,radius,radius?(xx-points[0][0]-radius)/radius:0)
+        if(buf.rise)buf.rise.push(rise,rise?y-points[0][1]-rise:0)
+        if(canopy){
+          const {edge,inward,centre,width,height}=canopy
+          buf.floor??=[];buf.ceiling??=[]
+          buf.floor.push((local-edge)*inward,d-centre)
+          buf.ceiling.push(-p.dz*inward*side,p.dx*inward*side,width,height)
+        }
         // Vertical winding also works for the inside of arches with DoubleSide.
         if(i&&j)buf.i.push(index-span-1,index-span,index,index-span-1,index,index-1)
       }
     }
   }
   finish(){
-    for(const {shape,material,instances} of this.collections.values()){
-      const mesh=new T.InstancedMesh(shape,material,instances.length)
+    for(const {shape,material,matrices,colors} of this.collections.values()){
+      const mesh=new T.InstancedMesh(shape,material,matrices.length/16)
       mesh.receiveShadow=material instanceof T.MeshStandardMaterial
       mesh.castShadow=mesh.receiveShadow&&!material.transparent&&!shape.userData.flush
-      instances.forEach(([m,c],idx)=>{mesh.setMatrixAt(idx,m);mesh.setColorAt(idx,c)})
+      mesh.instanceMatrix.array.set(matrices)
+      mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
       mesh.computeBoundingSphere()
       if(shape.userData.fine)this.fine.push(mesh)
       this.instances.push(mesh)
@@ -134,13 +157,24 @@ export class Batch{
       if(this.course.opposingSide<0)for(let j=0;j<b.i.length;j+=3){
         const first=b.i[j];b.i[j]=b.i[j+2];b.i[j+2]=first
       }
+      if(b.line)geom.setAttribute('lineSection',new T.Float32BufferAttribute(b.line,4))
+      if(b.rise)geom.setAttribute('lineRise',new T.Float32BufferAttribute(b.rise,2))
+      if(b.floor&&b.ceiling){
+        geom.setAttribute('platform',new T.Float32BufferAttribute(b.floor,2))
+        geom.setAttribute('canopy',new T.Float32BufferAttribute(b.ceiling,4))
+      }
       geom.setIndex(b.i)
       geom.computeVertexNormals();geom.computeBoundingSphere()
       const mesh=new T.Mesh(geom,this.kit.material(key,true))
+      if(b.line)mesh.renderOrder=901 // integrate the narrow edges over the sky
       mesh.receiveShadow=true
       this.ownGeometry.push(geom)
       this.group.add(mesh)
     }
+    // Positions are already in world metres. Even the moving screen doors
+    // update the instance buffer, never the transforms of these meshes.
+    this.group.matrixAutoUpdate=false
+    for(const part of this.group.children)part.matrixAutoUpdate=false
     this.meshes.clear();this.frames.clear()
     return this
   }
@@ -148,19 +182,31 @@ export class Batch{
   closeUp(on:boolean){for(const mesh of this.fine)mesh.visible=on}
   /** Translate all of a gate's leaves along their local Z axes. */
   slide(distance:number){
-    const delta=distance-this.translation
-    if(Math.abs(delta)<.00001)return
+    if(distance===this.translation)return
+    // Repeatedly adding small deltas to a Float32 world position can
+    // move a leaf by centimetres after a reversal. Store the closed
+    // position and the unit direction once, only for moving parts.
+    this.slideAxes??=this.instances.map(mesh=>{
+      const a=mesh.instanceMatrix.array,axes=new Float32Array(mesh.count*4)
+      for(let j=0,k=0;j<a.length;j+=16,k+=4){
+        const length=Math.hypot(a[j+8],a[j+10])||1
+        axes[k]=a[j+12];axes[k+1]=a[j+14]
+        axes[k+2]=a[j+8]/length;axes[k+3]=a[j+10]/length
+      }
+      return axes
+    })
     this.translation=distance
-    for(const mesh of this.instances){
-      const values=mesh.instanceMatrix.array
-      for(let j=0;j<values.length;j+=16){
-        const k=delta/Math.hypot(values[j+8],values[j+10])
-        values[j+12]-=k*values[j+8];values[j+14]-=k*values[j+10]
+    for(let i=0;i<this.instances.length;i++){
+      const mesh=this.instances[i],a=mesh.instanceMatrix.array,axes=this.slideAxes[i]
+      for(let j=0,k=0;j<a.length;j+=16,k+=4){
+        a[j+12]=axes[k]-distance*axes[k+2]
+        a[j+14]=axes[k+1]-distance*axes[k+3]
       }
       mesh.instanceMatrix.needsUpdate=true
     }
   }
   dispose(){
+    this.slideAxes=undefined
     this.group.removeFromParent()
     this.signs?.forEach(key=>this.kit.dropSign(key));this.signs?.clear()
     this.instances.forEach(m=>m.dispose())

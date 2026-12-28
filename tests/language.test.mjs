@@ -8,6 +8,7 @@ import { lineList, stationRows, trainRows } from '../src/dialogs.ts'
 import { basis, jstatus, rowText } from '../src/ui.ts'
 import { destinationName, typeName } from '../server/rail.mjs'
 import { localSchedule } from '../server/timetable.mjs'
+
 const net = networkFrom(JSON.parse(readFileSync(new URL('../public/data/rail.json',import.meta.url))))
 const before = JSON.stringify(net)
 const japanese = /[ぁ-んァ-ヶ一-龯]/
