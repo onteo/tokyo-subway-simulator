@@ -38,7 +38,7 @@ function bandProfile(f:TrainSpec):[number,number,number][]{
   const a=f.band,b=f.accent
   switch(f.code){
     case 'M1A':return [[-.21,.364,b],[.465,.708,a]]
-    case 'G': return paris?[[.03,.21,a],[.84,1.74,0x232a30],[1.87,2.03,a]]:[[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
+    case 'G': return paris?[[.56,.72,a],[.78,1.97,0x171c21],[1.97,2.07,a]]:[[.473,.537,a],[.529,.568,b],[.565,.581,0x5c2221]]
     case 'M': return []
     case 'H': return [[.56,.65,0xf0f5f6],[.65,.70,b],[.70,.746,a]]
     case 'T': return [[.37,.474,b],[.474,.605,a],[.605,.628,0xe6f0f1]]

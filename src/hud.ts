@@ -17,6 +17,8 @@ export const views:[CameraType,string,string,Icon][]=[
 ]
 if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul')
   views.push(['platform','Platform','Platform','MapPin'],['road','Road','Road','Camera'])
+if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='paris')
+  views.push(['platform','Platform','Platform','MapPin'])
 function verticalProfile(sim:Simulation){
   const c=sim.course
   const begin=sim.calls[0].d

@@ -512,7 +512,7 @@ export class Game {
     if(mapping[code])return this.action(mapping[code])
     if(code==='KeyV')return this.view(views[(views.findIndex(v=>v[0]===this.world.mode)+1)%views.length][0])
     if(code==='Digit7'&&this.plan.line.code==='M1A')return this.view('road')
-    if(code==='Digit6'&&this.plan.line.code==='M1A')return this.view('platform')
+    if(code==='Digit6'&&(this.plan.line.code==='M1A'||this.plan.line.code==='L6'))return this.view('platform')
     if(/^Digit[1-5]$/.test(code))return this.view(views[Number(code.slice(-1))-1][0])
     if(code==='KeyR'){this.releaseControl();this.world.reset()}
   }

@@ -317,10 +317,10 @@ export function help(){
       ['Other keys','C switches modes, G opens the map, L shows the line profile, P pauses and H toggles the controls.',
         'C yolcu ve makinist arasında geçer, G haritayı açar, L hat profilini gösterir, P duraklatır, H göstergeleri gizler.']
     ]
-    // Paris has no road or platform camera, and its own line on the map.
+    // Paris has no road camera, and its own line on the map.
     if(paris){
       guide[0][1]=guide[0][1].replace('Blue marks M1A','Green marks line 6');guide[0][2]=guide[0][2].replace('Mavi hat M1A’dır','Yeşil hat 6. hattır')
-      guide[1][1]=guide[1][1].replace(' · 6 Platform · 7 Road','');guide[1][2]=guide[1][2].replace(' · 6 Peron · 7 Yol','')
+      guide[1][1]=guide[1][1].replace(' · 7 Road','');guide[1][2]=guide[1][2].replace(' · 7 Yol','')
     }
     return modal(local('How to play'),'<div class="guide">'+guide.map(([title,en,tk])=>`<h3>${local(title)}</h3><p>${local(en,tk)}</p>`).join('')+'</div>')
   }
