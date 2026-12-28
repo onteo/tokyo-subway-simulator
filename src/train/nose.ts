@@ -18,7 +18,7 @@ const oval:FaceStyle={width:.926,curve:.207,rake:.058,seams:[-.114,.446]}
 const styles:Record<string,FaceStyle>={
   M1A:{width:.983,curve:.223,rake:.025,seams:[-.66,.66]},
   // Paris: one raked windscreen across the whole front, as on the MP 89.
-  G:paris?{width:.997,curve:.118,rake:.4,seams:[.99,.99]}:{width:.997,curve:.256,rake:.013,seams:[-.067,.514]},
+  G:paris?{width:.997,curve:.2,rake:.5,seams:[.99,.99]}:{width:.997,curve:.256,rake:.013,seams:[-.067,.514]},
   M:{width:.966,curve:.202,rake:.09,seams:[-.085,.509]},
   H:{width:.988,curve:.20,rake:.055,seams:[-.059,.474]},
   T:{width:.93,curve:.14,rake:.058,seams:[-.107,.449]},
@@ -213,7 +213,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   const lowerColor=c==='E'?band:c==='I'?band:paris?0x0b0d0f:body
   const topColor=c==='G'?paris?body:band:c==='I'?band:c==='E'?band:body
   const rimColor=c==='I'||c==='T'||c==='Y'||c==='F'||c==='Z'?band:paris?0x2b3034:body
-  const mask=c==='M1A'?body:c==='G'?paris?0x2b3034:0x241d22:c==='H'?0x14212d:maskBlack
+  const mask=c==='M1A'?body:c==='G'?paris?0x3b3c3e:0x241d22:c==='H'?0x14212d:maskBlack
   if(c==='E'){
     // Clear the coupling head and two optical wells before closing the fascia.
     const cut=.394
@@ -301,21 +301,38 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     const px=.66*w
     strip(paint,0x0c0f12,-px,px,b+.485,b+.735,.016,24)
     strip(trim,0x23282c,-px,px,b+.735,b+.75,.02,24);strip(trim,0x23282c,-px,px,b+.47,b+.485,.02,24)
-    const lamp=(x:number,width:number,red:boolean)=>{
-      const on=red===rear
-      strip(rubber,0x07090a,x-width/2-.012,x+width/2+.012,b+.545,b+.675,.019,2)
-      strip(on?led:gel,on?(red?0xff2330:0xfff6e4):(red?0x5c1418:0x878d90),x-width/2,x+width/2,b+.557,b+.663,.022,2)
+    // Red lenses dominate, bright at the outer end and deepening to cherry towards the middle;
+    // the white lamp beside each is small.
+    for(const d of sides){
+      const red=d*.56,white=d*.34
+      strip(rubber,0x07090a,red-.125,red+.125,b+.535,b+.685,.019,2)
+      strip(rear?led:gel,rear?0xff2330:0xd3202e,Math.min(red,red+d*.11),Math.max(red,red+d*.11),b+.548,b+.672,.022,2)
+      strip(rear?led:gel,rear?0xc4142a:0x8c1428,Math.min(red-d*.055,red),Math.max(red-d*.055,red),b+.548,b+.672,.022,2)
+      strip(gel,0x5e1020,Math.min(red-d*.11,red-d*.055),Math.max(red-d*.11,red-d*.055),b+.548,b+.672,.022,2)
+      strip(rubber,0x07090a,white-.062,white+.062,b+.555,b+.665,.019,2)
+      strip(rear?gel:led,rear?0x858b8e:0xfff3dc,white-.05,white+.05,b+.566,b+.654,.022,2)
     }
-    lamp(-.58,.13,true);lamp(-.4,.13,false);lamp(.3,.13,false);lamp(.5,.13,true)
     // Below it a dark grey bumper that leans in, and the dark recess over the coupler.
-    m.patch(paint,0x3a3f43,(u,v)=>{
-      const x=mix(-w,w,u),y=mix(b+.47,b+.13,v)
-      return S(mix(.085,.03,v))(x,y)
+    // The bumper stands well proud under the lamps: a flat top, a face that leans in, a dark underside.
+    const out=.2,foot=.1
+    m.patch(paint,0x47484a,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.47)},24,1)
+    m.patch(paint,0x3b3c3e,(u,v)=>{
+      const x=mix(-w,w,u)
+      return S(mix(out,foot,v))(x,mix(b+.47,b+.14,v))
     },24,3)
-    m.patch(paint,0x2c3135,(u,v)=>{const x=mix(-w,w,u);return S(mix(.085,0,v))(x,b+.47)},24,1)
-    m.patch(paint,0x1d2124,(u,v)=>{const x=mix(-w,w,u);return S(mix(.03,-.1,v))(x,mix(b+.13,b+.1,v))},24,1)
+    m.patch(paint,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.1,v))(x,mix(b+.14,b+.1,v))},24,1)
+    for(const d of sides)m.patch(paint,0x343537,(u,v)=>{
+      const y=mix(b+.47,b+.14,v)
+      return S(mix(mix(out,foot,v),0,u))(d*w,y)
+    },1,3)
     // The lower third of the windscreen is blacked out; the destination glows there.
-    strip(paint,0x0b0e11,-w+.07,w-.07,b+.97,b+1.33,.004,24)
+    strip(paint,0x242527,-w+.07,w-.07,b+.97,b+1.27,.004,24)
+    // One long wiper parked across the blacked-out band, its blade lying over to the right.
+    const P=S(.05),pivot=P(-.62,b+.985),elbow=P(-.05,b+1.17)
+    m.rod(trim,0x1b1d1f,S(.01)(-.62,b+.985),pivot,.035,10)
+    m.tube(trim,0x15171a,[pivot,P(-.4,b+1.08),elbow],.016,6)
+    m.tube(rubber,0x0a0b0c,[P(-.52,b+1.06),P(-.05,b+1.18),P(.5,b+1.32)],.02,6)
+    m.tube(trim,0x2a2c2f,[S(.07)(-.5,b+1.066),S(.07)(-.05,b+1.186),S(.07)(.48,b+1.32)],.008,5)
   }else if(c==='G'){
     strip(paint,0xfff2d5,-w,w,b+.519,b+.555,.011,42)
     strip(paint,band,-w,w,b+.467,b+.519,.011,42)
@@ -347,7 +364,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
       m.rod(chrome,0x888b8a,[x,b+1.83,g.front+.21],[x+d*.098,b+1.69,g.front+.071],.019,8)
     }
   }
-  if(c==='T'||c==='M'||c==='N'||c==='G'||c==='S'){
+  if(c==='T'||c==='M'||c==='N'||c==='G'&&!paris||c==='S'){
     const anti=c==='N'?b-.12:b-.115
     for(let j=0;j<(c==='N'?2:3);j++){
       const y=anti+j*.034
@@ -430,7 +447,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
   }else{
   if(paris){
     // The destination shows through the top of the windscreen; the set number sits on the black apron.
-    signCard(placard.destination,-.32,b+1.15,.8,.16,.012)
+    signCard(placard.destination,-.3,b+1.13,.84,.17,.012)
     signCard(placard.number,-.06,b+.61,.36,.15,.026)
   }else{
   signCard(placard.destination,dx,displayY,dw,c==='G'?.209:.239)
@@ -471,7 +488,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     // Parked along the lower edge of the windscreen, clear of the driver's view.
     m.rod(trim,0x171b1e,p(-.059,b+.876),p(-.37,b+.982),.018,8)
     m.rod(rubber,0x101617,p(-.07,b+.972),p(-.64,b+.998),.015,8)
-  }else wipe(-.671,sill(-.671)-.057,.291,.759)
+  }else if(!paris)wipe(-.671,sill(-.671)-.057,.291,.759)
   if(['H','I','A','S'].includes(c))wipe(.574,sill(.574)-.051,-.179,.611)
   // Polished lens cups and individual emitters, modeled separately per series.
   const beam=rear?0xf61b16:c==='S'?0xffe3a9:0xf2faff

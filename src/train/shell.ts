@@ -21,7 +21,8 @@ export interface CarSpace {
   backBend:number
 }
 export function carSpace(f:TrainSpec,cab:boolean):CarSpace{
-  const front=-f.length/2+(cab?.48:.216)
+  // Paris: the bodyshell starts further back, leaving room for the long slope of the windscreen.
+  const front=-f.length/2+(cab?paris?1.15:.48:.216)
   const back=f.length/2-.216
   const cabBack=cab?Math.min(f.doors[0]-f.doorWidth/2-.135,-f.length/2+2.21):front+.05
   const eave=f.height-(f.code==='E'?.218:.251)
@@ -296,8 +297,9 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
       const len=v-a,mid=(a+v)/2,end=j===f.doors.length||j===0
       // Reserve a full door-leaf pocket on both sides so the panel never
       // slides across a clear saloon window, including the Tozai wide doors.
-      const width=Math.max(.0,Math.min(len-D-.106,end?1.19:2.34))
-      const wy=b+1.277
+      // Paris: no window in the short end bays, and taller glass elsewhere.
+      const width=paris&&end?0:Math.max(.0,Math.min(len-D-.106,end?1.19:2.34))
+      const wy=b+(paris?1.3:1.277),tall=paris?1.02:.916
       const porthole=f.code==='M'&&end&&width>.74
       if(f.code==='M1A'){
         const count=end?1:3
@@ -311,14 +313,16 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
             m.box(trim,0x252a2b,[o-side*.016,wy+.19,centre],[.028,.024,ww-.065])
           }
         }
-      }else panel(m,{z0:a,z1:v,bottom:b-.225,top:eave,wy,ww:porthole?.73:width,wh:porthole?.73:.916,radius:porthole?.359:.054,
+      }else panel(m,{z0:a,z1:v,bottom:b-.225,top:eave,wy,ww:porthole?.73:width,wh:porthole?.73:tall,radius:porthole?.359:.054,
         outer:o,inner:i,skin:finish,color:f.body,inside:['G','M'].includes(f.code)?paris?0xecece9:0xf0e6df:0xe7e9e6})
       stripe(m,f,o,a,v)
       if(paris){
         const S=sideAt(o+side*.004),dark=0x171c21,lo=b+.76,hi=b+1.97
         if(width>.15){
           m.sheet(paint,dark,S,a,lo,mid-width/2,hi);m.sheet(paint,dark,S,mid+width/2,lo,v,hi)
-          m.sheet(paint,dark,S,mid-width/2,lo,mid+width/2,wy-.458);m.sheet(paint,dark,S,mid-width/2,wy+.458,mid+width/2,hi)
+          m.sheet(paint,dark,S,mid-width/2,lo,mid+width/2,wy-tall/2);m.sheet(paint,dark,S,mid-width/2,wy+tall/2,mid+width/2,hi)
+          // The hopper light across the top of the pane.
+          m.box(trim,dark,[o+side*.002,wy+tall/2-.27,mid],[.02,.035,width])
         }else m.sheet(paint,dark,S,a,lo,v,hi)
       }else if(f.code==='I'||f.code==='E'||f.code==='A'){
         const S=sideAt(o+side*.004)
@@ -362,7 +366,7 @@ export function sidesAndDoors(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean,rev
         m.box(trim,0x60686b,[o+side*.006,y,z],[.013,.129,.378])
         m.sticker(ink,placard.operator,sideAt(o+side*.014),z,y,-side*.359,.117)
       }
-      if(j===1&&m.detailed&&f.code!=='M1A'){
+      if(j===1&&m.detailed&&f.code!=='M1A'&&!paris){
         m.sticker(f.code==='G'?glyph:ink,placard.number,sideAt(o+side*.005),mid,b+.195,-side*.415,.14)
       }
       if(j<f.doors.length)carDoor(m,f,g,side,f.doors[j],j,reverse)

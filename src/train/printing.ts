@@ -165,8 +165,8 @@ function* decals(spec:TrainSpec,destination:string,service:string,stops:readonly
   const destinationBoard=()=>{
     const st=stops.find(s=>s.name===destination)
     draw(c,A.destination,'#070b11',(w,h)=>{
-      if(ist){
-        text(c,destination.toLocaleUpperCase('tr'),384,105,137,'#ffb12c',600,692)
+      if(ist||paris){
+        text(c,destination.toLocaleUpperCase(paris?'fr':'tr'),384,105,137,paris?'#ff9a1f':'#ffb12c',600,692)
         matrix(c,w,h);return
       }
       const old=spec.code==='S'
