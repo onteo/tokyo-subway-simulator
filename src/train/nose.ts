@@ -401,8 +401,8 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     m.round(paint,0xd91414,S(.006),.84,cy,.292,.292,.145)
     signCard(placard.service,.84,cy,.294,.294,.011)
     signCard(placard.number,.84,cy-.218,.34,.141,.011)
-    signCard(placard.number,-.846,b-.034,.352,.164,.04)
-    signCard(placard.emblem,0,b+.292,.348,.339,.036)
+    signCard(placard.number,-.846,b-.034,.352,.164,.017)
+    signCard(placard.emblem,0,b+.292,.348,.339,.011)
   }else{
   signCard(placard.destination,dx,displayY,dw,c==='G'?.209:.239)
   const sx=split?.517:.704*w
