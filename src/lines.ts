@@ -1,4 +1,5 @@
 import { getTrainSpec, type TrainSpec } from './train/fleet.ts'
+import type {Service} from './services.ts'
 import { lineName, registerStops } from './i18n.ts'
 
 export type Dir = 1 | -1
@@ -13,7 +14,7 @@ export type Line = {
 }
 export type Network = Record<string,Line>
 /** `last` ends the ride at an earlier stop than the terminal, as on a free trial ride. */
-export type Journey = { line:Line; start:number; dir:Dir; train?:Vehicle; last?:number }
+export type Journey = { line:Line; start:number; dir:Dir; train?:Vehicle; last?:number; service?:Service }
 export type Vehicle = {
   id:string; number:string; line:string; from:number; to:number|null; dir:Dir; destination:string; type:string
   delay:number|null; updatedAt:number; progress:number; segmentSeconds:number; destinationIndex:number
@@ -42,7 +43,7 @@ export const jst = (when:number) => new Date(when+9*3600000).toISOString().slice
 export const jp = (s:string)=>s.normalize('NFKC').toLowerCase().replace(/[ヶケ]/g,'け').replace(/[\s・ー‐\-]/g,'')
 export const routeName=(line:Line)=>lineName(line.code)
 export const seatName=(plan:Journey)=>plan.line.stops[plan.start].name
-export const destIndex=(plan:Journey)=>plan.train?.destinationIndex??terminal(plan.line,plan.dir)
+export const destIndex=(plan:Journey)=>plan.train?.destinationIndex??plan.service?.stopIndices.at(-1)??terminal(plan.line,plan.dir)
 export const destName=(plan:Journey)=>plan.line.stops[destIndex(plan)]?.name??plan.line.stops[terminal(plan.line,plan.dir)].name
 export const meta:Record<string,[string,string,string,number,number,number,number]> = {
   // Display colour, line speed (km/h), representative startup and service braking (km/h/s), initial station
@@ -74,8 +75,10 @@ export function networkFrom(data:Record<string,Pick<Line,'path'|'stops'>>):Netwo
     return [code,{code,name,en:en+' Line',operator,color,ink,max,accel,brake,home,train,model,stops,path,length:stops.at(-1)!.d}]
   }))
 }
-export async function loadNetwork():Promise<Network> {
-  return networkFrom(await (await fetch('./data/rail.json')).json())
+export async function loadNetwork(request?:Promise<Response|null>):Promise<Network> {
+  const response=await (request??fetch('./data/rail.json'))
+  if(!response?.ok)throw Error('Network data unavailable')
+  return networkFrom(await response.json())
 }
 
 export function segment<T>(path:T[],d:number,station:(x:T)=>number) {
@@ -100,3 +103,5 @@ export function position(v:Vehicle,line:Line,since=0){
 export function optionsAt(network:Network, name:string){
   return Object.values(network).flatMap(line=>line.stops.flatMap((st,index)=>st.name===name?[{line,st,index}]:[]))
 }
+/** Lines that can be ridden or driven; İstanbul's network also has lines that are only drawn. */
+export const playable=(net:Network)=>net.M1A?Object.keys(net).filter(code=>!net[code].mapOnly):branches

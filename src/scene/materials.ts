@@ -2,14 +2,15 @@ import * as T from 'three'
 import {istanbul} from '../region.ts'
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 import {random} from './geometry.ts'
-import {faceSun} from './sky.ts'
+import {Daylight} from './daylight.ts'
+import {coveredColour,Reflections} from './reflections.ts'
 import type {Preferences} from '../ui.ts'
 export const font='"Noto Sans JP Variable","Yu Gothic UI",sans-serif'
 export const latin='"Inter Variable",Arial,sans-serif'
-export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D,w:number,h:number)=>void){
+export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D,w:number,h:number)=>void,readBack=false){
   const canvas=document.createElement('canvas')
   canvas.width=w;canvas.height=h
-  const ctx=canvas.getContext('2d')!
+  const ctx=canvas.getContext('2d',{willReadFrequently:readBack})!
   draw(ctx,w,h)
   const tex=new T.CanvasTexture(canvas)
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
@@ -28,15 +29,18 @@ export function lightingMode(choice:Preferences['light']):LightMode{
 }
 type Mat=T.MeshStandardMaterial|T.MeshBasicMaterial
 export class Surfaces{
+  readonly daylight=new Daylight()
+  readonly reflections=new Reflections()
+  private hasExterior=false
   readonly tile=dim
   private textures=new Set<T.Texture>()
   private items=new Map<string,Mat>()
   private copies=new Map<string,Mat>()
   private signUsers=new Map<string,number>()
-  private progress=0
-  stationEnv!:T.DataTexture
-  sky!:T.DataTexture
-  darkSky!:T.DataTexture
+  private skyJobs=new Map<'sky'|'darkSky',Promise<void>>()
+  stationEnv?:T.DataTexture
+  sky?:T.DataTexture
+  darkSky?:T.DataTexture
   facades!:T.Texture
   private released=false
   constructor(){
@@ -47,6 +51,7 @@ export class Surfaces{
     this.set('chrome',new T.MeshStandardMaterial({roughness:.16,metalness:.91}))
     this.set('glass',new T.MeshStandardMaterial({color:0xbddeea,roughness:.12,metalness:.4,transparent:true,opacity:.185,depthWrite:false}))
     this.set('light',new T.MeshBasicMaterial())
+    this.reflections.signalLens(this.material('light'))
     this.set('dim',new T.MeshBasicMaterial({color:new T.Color(.48,.48,.48)}))
     this.set('gloom',new T.MeshBasicMaterial({color:0x020509}))
     this.set('red',new T.MeshBasicMaterial({color:new T.Color(2.8,.065,.02)}))
@@ -55,11 +60,6 @@ export class Surfaces{
     this.set('shadow',new T.MeshBasicMaterial({transparent:true,opacity:.72,depthWrite:false,color:0x050708,map:this.keep(canvasMap(128,128,(ctx,w,h)=>{
       const gr=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2)
       gr.addColorStop(0,'#fff');gr.addColorStop(.44,'#ffffffdc');gr.addColorStop(.8,'#ffffff27');gr.addColorStop(1,'#ffffff00')
-      ctx.fillStyle=gr;ctx.fillRect(0,0,w,h)
-    }))}))
-    this.set('reflection',new T.MeshBasicMaterial({transparent:true,opacity:.1,depthWrite:false,blending:T.AdditiveBlending,map:this.keep(canvasMap(128,128,(ctx,w,h)=>{
-      const gr=ctx.createLinearGradient(0,0,w,0)
-      gr.addColorStop(0,'#ffffff00');gr.addColorStop(.48,'#ffffffae');gr.addColorStop(.52,'#ffffffae');gr.addColorStop(1,'#ffffff00')
       ctx.fillStyle=gr;ctx.fillRect(0,0,w,h)
     }))}))
     this.tactile()
@@ -103,15 +103,20 @@ export class Surfaces{
     if(!vertex)return mat
     if(!this.copies.has(key)){
       const m=mat.clone()
-      m.vertexColors=true;this.copies.set(key,m)
+      m.vertexColors=true
+      // Three's clone does not copy shader hooks. Swept profiles have
+      // metric UVs of their own rather than the instanced patina below.
+      if(m instanceof T.MeshStandardMaterial)this.reflections.install(m,this.hasExterior,
+        key==='chrome'||key==='steel'||key==='granite'?key:undefined)
+      else m.onBeforeCompile=coveredColour
+      this.copies.set(key,m)
     }
     return this.copies.get(key)!
   }
-  paintedGloss(on:boolean){this.material('reflection').visible=on;this.material('reflection',true).visible=on}
   private tactile(){
     for(const bump of [true,false]){
       const texture=canvasMap(256,256,(c,w,h)=>{
-        c.fillStyle='#f0ad26';c.fillRect(0,0,w,h)
+        c.fillStyle='#f6c128';c.fillRect(0,0,w,h)
         const rng=random(4771)
         for(let n=0;n<7000;n++){
           c.fillStyle=rng()>.5?'#fff2':'#2222';c.fillRect(rng()*w,rng()*h,1.5,1.5)
@@ -123,8 +128,8 @@ export class Surfaces{
           if(bump)c.arc(x,y,12,0,Math.PI*2)
           else c.roundRect(x-10,9,20,h-18,6)
           c.shadowColor='#693d02';c.shadowBlur=3;c.shadowOffsetY=4
-          c.fillStyle='#ffcb41';c.fill()
-          c.shadowOffsetY=0;c.shadowBlur=0;c.strokeStyle='#ffc33e';c.lineWidth=1;c.stroke()
+          c.fillStyle='#ffe15a';c.fill()
+          c.shadowOffsetY=0;c.shadowBlur=0;c.strokeStyle='#ffda48';c.lineWidth=1;c.stroke()
         }
       })
       texture.wrapS=texture.wrapT=T.RepeatWrapping
@@ -132,17 +137,47 @@ export class Surfaces{
       this.set(bump?'bumps':'ribs',new T.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.04,roughness:.49}))
     }
   }
-  async load(progress:(value:number)=>void,ginza=false){
+  private async environment(key:'stationEnv'|'sky'|'darkSky',name:string){
+    const map=await new HDRLoader().loadAsync('./materials/'+name+'.hdr')
+    if(this.released){map.dispose();return}
+    map.mapping=T.EquirectangularReflectionMapping
+    this[key]=this.keep(map)
+  }
+  loadStation(){return this.environment('stationEnv','dresden_station_night')}
+  loadSky(light:LightMode){
+    if(this.released)return Promise.resolve()
+    const key=light==='day'?'sky':'darkSky'
+    const existing=this.skyJobs.get(key)
+    if(existing)return existing
+    const job=this.environment(key,key==='sky'?'kloofendal_38d_partly_cloudy_puresky':'qwantani_dusk_1_puresky')
+      .catch(error=>{this.skyJobs.delete(key);throw error})
+    this.skyJobs.set(key,job)
+    return job
+  }
+  releaseStationSource(){
+    const map=this.stationEnv
+    if(!map)return
+    this.textures.delete(map);map.dispose();this.stationEnv=undefined
+  }
+  async load(options:{
+    progress:(value:number)=>void;prime:(key:string,texture:T.Texture)=>Promise<void>
+    ginza:boolean;outside:boolean;light:LightMode;finishes:Set<string>
+  }){
+    const {progress,prime,ginza,outside,light,finishes}=options
+    this.hasExterior=outside
     const loader=new T.TextureLoader()
-    const hdr=new HDRLoader()
-    const step=()=>progress(++this.progress/(29+Number(ginza)+Number(istanbul)))
-    const environment=async(key:'stationEnv'|'sky'|'darkSky',name:string)=>{
-      const map=this.keep(await hdr.loadAsync('./materials/'+name+'.hdr'))
-      map.mapping=T.EquirectangularReflectionMapping
-      this[key]=key==='stationEnv'?map:faceSun(map);step()
-    }
+    // The ballast in way.ts is only used on outdoor tracks other than G.
+    const materials=Object.entries(names).filter(([key])=>{
+      if(key==='stone')return outside&&!ginza
+      if(key==='tile'||key==='porcelain')return finishes.has(key)
+      return true
+    })
+    const total=materials.length*3+1+Number(ginza)+(outside?2+Number(istanbul):0)
+    let done=0
+    const step=()=>{if(!this.released)progress(++done/total)}
     const print=async()=>{
       const img=this.keep(await loader.loadAsync(new URLSearchParams(location.search).get('city')==='istanbul'?'./art/istanbul.png':'./art/posters.webp?v=2'))
+      if(this.released)return
       img.colorSpace=T.SRGBColorSpace;img.anisotropy=8
       for(let n=0;n<4;n++){
         const t=this.keep(img.clone())
@@ -153,6 +188,7 @@ export class Surfaces{
     }
     await Promise.all([
       ginza?loader.loadAsync('./art/boulevard.png').then(tex=>{
+        if(this.released){tex.dispose();return}
         tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
         this.sign('street-print',tex,.57)
         for(const amber of [false,true]){
@@ -175,7 +211,8 @@ export class Surfaces{
         }
         step()
       }):undefined,
-      istanbul?loader.loadAsync('./materials/track_leaves.webp').then(tex=>{
+      istanbul&&outside?loader.loadAsync('./materials/track_leaves.webp').then(tex=>{
+        if(this.released){tex.dispose();return}
         tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
         // Keep the soft normals of the whole crown on both sides of a card.
         const leaf=new T.MeshStandardMaterial({map:this.keep(tex),vertexColors:true,alphaTest:.42,side:T.DoubleSide,roughness:.78})
@@ -184,16 +221,18 @@ export class Surfaces{
         }
         this.set('leaf',leaf);step()
       }):undefined,
-      environment('stationEnv','dresden_station_night'),environment('sky','kloofendal_38d_partly_cloudy_puresky'),
-      environment('darkSky','qwantani_dusk_1_puresky'),print(),
-      loader.loadAsync('./art/facades.png').then(tex=>{
+      print(),
+      outside?this.loadSky(light).then(step):undefined,
+      outside?loader.loadAsync('./art/facades.png').then(tex=>{
+        if(this.released){tex.dispose();return}
         tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;this.facades=this.keep(tex);step()
-      }),
-      ...Object.entries(names).map(async([key,name])=>{
+      }):undefined,
+      ...materials.map(async([key,name])=>{
         const [map,normalMap,roughnessMap]=await Promise.all(['Diffuse','nor_gl','Rough'].map(async type=>{
           const tex=this.keep(await loader.loadAsync('./materials/'+name+'_'+type+'.jpg'))
           tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=type==='Diffuse'?8:4
           if(type==='Diffuse')tex.colorSpace=T.SRGBColorSpace
+          if(!this.released)await prime(key,tex)
           step();return tex
         }))
         const glossy=['granite','tile','porcelain'].includes(key)
@@ -203,17 +242,7 @@ export class Surfaces{
         }))
       })
     ])
-    // Polished stone leaves how strongly it mirrors in the unused alpha of the
-    // frame, where the traced reflections of the high preset read it.
-    const floor=this.material('granite')
-    floor.customProgramCacheKey=()=> 'polished-floor'
-    floor.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        #include <opaque_fragment>
-        float level=smoothstep(.9,.99,abs(dot(normalize(vNormal),viewMatrix[1].xyz)));
-        gl_FragColor.a=1.-level*clamp(1.12-1.15*roughnessFactor,.12,1.);
-      `)
-    }
+    if(this.released)return
     // The faces of instanced moulded parts are far smaller than one metre.
     // Sample in local object metres to avoid stretching a full concrete slab
     // over one clamp, sleeper or steel post.
@@ -253,9 +282,17 @@ export class Surfaces{
           `)
       }
     }
+    // Instanced slabs of the same stone take part in the traced reflections.
+    this.reflections.polish(this.material('granite'))
+    if(outside)for(const m of this.items.values()){
+      if(m instanceof T.MeshStandardMaterial)this.reflections.install(m,true)
+    }
   }
   dispose(){
     this.released=true
+    this.daylight.dispose()
+    this.reflections.dispose()
+    this.skyJobs.clear()
     for(const m of [...this.items.values(),...this.copies.values()])m.dispose()
     for(const t of this.textures)t.dispose()
     this.items.clear();this.copies.clear();this.textures.clear();this.signUsers.clear()

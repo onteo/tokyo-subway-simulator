@@ -1,6 +1,7 @@
 import {istanbul} from './region.ts'
 import {$,action,icon} from './ui.ts'
 import {tr,local,currentLanguage} from './i18n.ts'
+import {fullscreenButton} from './display.ts'
 
 // Keep both map canvases, the running game, and any open audio context mounted.
 export const shell=`
@@ -30,7 +31,7 @@ export const shell=`
     </div>
   </section>
   <section id="game" hidden></section>
-  <div id="loading" hidden></div>
+  <div id="loading" hidden role="dialog" aria-modal="true" aria-labelledby="loading-message"></div>
   <dialog id="modal" class="glass" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2></div>
     <div id="dialog-content"></div>
@@ -57,6 +58,7 @@ export function renderChrome(onMap=false){
       <button id="continue" data-do="continue" aria-label="${tr('走行に戻る','Return to train')}" ${onMap?'':'hidden'}>${icon('Play',15)}<b>${tr('走行に戻る','Resume')}</b><strong>${tr('戻る','Back')}</strong></button>
       <button data-do="map-home" class="current">${icon('MapIcon',17)}<span>${tr('路線マップ','Network map')}</span></button>
       <button data-do="status" aria-label="${tr('運行状況','Service status')}">${icon('Activity',19)}<span>${tr('運行状況','Service status')}</span><i id="service-alert" hidden></i></button>
+      <button data-do="records" aria-label="${tr('走行記録','My trips')}" title="${tr('走行記録','My trips')}">${icon('Trophy',18)}<span>${tr('走行記録','My trips')}</span></button>
     </nav>
     <div class="tools">
       <button id="online" data-do="status"><i></i><span>${tr('接続中','Connecting')}</span></button>
@@ -68,7 +70,7 @@ export function renderChrome(onMap=false){
         ${action('sound','Volume2',tr('サウンド切り替え（M）','Toggle sound (M)'),19,'sound')}
         ${action('settings','Settings',tr('設定','Settings'),19)}
         ${action('help','CircleHelp',tr('遊び方と操作','How to play'),20)}
-        ${action('full','Fullscreen',tr('全画面（F）','Full screen (F)'),19,'full')}
+        ${fullscreenButton()}
       </div>
     </div>`
   if(istanbul){

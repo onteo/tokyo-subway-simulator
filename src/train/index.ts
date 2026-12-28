@@ -1,12 +1,13 @@
-import { Group, Mesh, Vector3, type BufferGeometry } from 'three'
+import { Group, Mesh, Vector3, type BufferGeometry, type Camera, type Vector2, type WebGLRenderer } from 'three'
+import {finishNow} from '../preparation.ts'
 import { getTrainSpec } from './fleet'
 import { CoachMesh, clamp } from './geometry'
 import { makeCoatings } from './coatings'
-import { printing, type StopLabel, type RunLabels } from './printing'
+import { preparePrints, type StopLabel, type RunLabels } from './printing'
 import { carSpace, roof, roundedEnds, sidesAndDoors } from './shell'
 import { passengerSpace, seatedPlace } from './interior'
 import { nose } from './nose'
-import { cabPosition, driverCab, masterHandle, masterPosition } from './cab'
+import { cabPosition, driverCab, masterHandle, setMasterPosition, gripStops } from './cab'
 import { equipment, pantograph } from './equipment'
 
 export { getTrainSpec, type TrainSpec } from './fleet'
@@ -21,16 +22,21 @@ export interface Train {
   height:number
   floor:number
   doors:number[]
+  windows:ReturnType<typeof makeCoatings>['windows']
   /** Lead-car eye positions, looking in the direction of travel. */
   cab:Vector3
   passenger:Vector3
   /** Head of a seated passenger where the seats face along the car: x is on the right, mirror it for the left. */
   seated?:{x:number;z:number}
+  /** Project the picked point on the handle at each detent, in camera coordinates. */
+  gripStops:(camera:Camera,point:Vector2)=>number[]|undefined
   /** Select the visible passenger interior without moving any axle or parent transform. */
   setInteriorCar:(index:number)=>void
+  warmPrints:(renderer:WebGLRenderer)=>void
   refreshLanguage:()=>void
   /** 0 in tunnels and stations, 1 under the open sky. */
   surroundings:(open:number)=>void
+  setService:(destination:string,number:string,labels:RunLabels)=>void
   update:(speedKmh:number,notch:number,leftDoor:number,rightDoor:number,timeSeconds:number,stationName:string,atStation?:boolean,lineSpeed?:number)=>void
   dispose:()=>void
 }
@@ -40,14 +46,22 @@ export interface Train {
  * geometry and a correctly reversed trailing cab. Each array entry is an
  * independent local rail-level transform, ready to follow the sampled track.
  */
-export function makeTrain(code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Train {
+export function makeTrain(...args:Parameters<typeof assembleTrain>):Train {
+  return finishNow(assembleTrain(...args))
+}
+
+// Loading a full consist can yield between the printed sheets, shared shell,
+// end cars and detailed saloon. No partial model enters the scene.
+export function* assembleTrain(code:string,destination:string,service:string,stops:readonly StopLabel[]=[],run?:RunLabels):Generator<number,Train> {
   const f=getTrainSpec(code)
-  const prints=printing(f,destination,service,stops,run,code)
+  const prints=yield* preparePrints(f,destination,service,stops,run,code)
+  yield .22
   // Rotate complete print slots by line and coach. Keep the choice stable
   // across camera changes and the ordinary / photo identity switch.
   const rotation:Record<string,number>={G:1,M:7,Mb:4,H:2,T:6,C:3,Y:4,Z:5,N:2,F:6,A:7,I:1,S:3,E:0}
   const firstCard=rotation[code]??0
   const materials=makeCoatings(f,prints.atlas,prints.display)
+  yield .24
   const distant=run?.lowDetail===true
   const geometry=new Set<BufferGeometry>()
   const remember=(group:Group)=>{
@@ -83,6 +97,7 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
   const base:Group[]=[]
   const saloons=new Map<CarType,Group>()
   const middle=buildCoach('coach')
+  yield .34
   const role=(index:number):CarType=>index===0?'lead':index===f.count-1?'rear':'coach'
   let lever:Group|undefined
   let selected=-1
@@ -103,6 +118,7 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
     anchor.add(model)
     if(collector&&(f.code==='M1A'||i%3===1&&i<f.count-1))anchor.add(collector.clone())
     cars.push(anchor)
+    if(i===0||i===f.count-1)yield i===0?.46:.55
   }
   function setInteriorCar(index:number) {
     if(distant||disposed||!Number.isFinite(index))return
@@ -116,7 +132,7 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
         const leverMesh=new CoachMesh()
         masterHandle(leverMesh)
         lever=remember(leverMesh.build(materials.coatings,'master controller'))
-        lever.position.copy(masterPosition(f))
+        setMasterPosition(lever,f,0)
         saloon.add(lever)
       }
       saloons.set(type,saloon)
@@ -133,14 +149,16 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
   }
   setInteriorCar(0)
   return {
-    cars, length:f.length,width:f.width,height:f.height,floor:f.floor,doors:f.doors,
+    cars, length:f.length,width:f.width,height:f.height,floor:f.floor,doors:f.doors,windows:materials.windows,
     // Standing at the last vestibule, just inside the doorway,
     // keeps the near straps and hanging cards at the scale of the real car.
     cab:cabPosition(f),passenger:new Vector3(-.038,f.floor+1.48,f.doors.at(-1)!+.055),
     seated:seatedPlace(f),
+    gripStops:(camera,point)=>lever&&gripStops(lever,f,camera,point),
     setInteriorCar,
     refreshLanguage:prints.refreshLanguage,
     surroundings(open){materials.sky.value=open},
+    setService:prints.setService,
     update(speed,notch,left,right,time,next,atStation,lineSpeed){
       const l=clamp(left),r=clamp(right)
       materials.doors.set(l,r)
@@ -152,9 +170,11 @@ export function makeTrain(code:string,destination:string,service:string,stops:re
       materials.motion.z=clamp(speed/68)*.015
       lastSpeed=speed
       lastTime=time
-      if(lever)lever.rotation.x=-clamp(notch,-9,5)*.069
-      if(!distant)prints.update(speed,Math.round(notch),l,r,next,atStation,Math.round(lineSpeed??0))
+      const detent=Math.round(notch)
+      if(lever)setMasterPosition(lever,f,detent)
+      if(!distant)prints.update(speed,detent,l,r,next,atStation,Math.round(lineSpeed??0))
     },
+    warmPrints(renderer){renderer.initTexture(prints.atlas)},
     dispose(){
       if(disposed)return
       disposed=true

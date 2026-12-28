@@ -7,7 +7,7 @@ The MIT license in the repository root covers the original source code and accom
 The game includes original artwork and AI-assisted visuals. The fictional advertisers, railway identities and symbols are part of the simulation. There is no affiliation with or endorsement by a railway operator.
 
 - Game artwork and rendered train covers in `public/art/`
-- The graphic designs of fictional logos and marks, including the designs drawn by the renderer
+- The home screen and app icon exports in `public/icons/`, made from this fork's own icon, and the graphic designs of fictional logos and marks, including the designs drawn by the renderer
 - Screenshots in `docs/images/`
 
 The blue tunnel icon in `public/mark.png`, its iOS launch and app assets and `docs/metro-icon-512.png` were generated for this fork from a supplied visual reference.

@@ -5,11 +5,15 @@ import '@fontsource/barlow-condensed/600.css'
 import './style.css'
 import './language.css'
 import './mobile.css'
+import './share.css'
+import './records.css'
+import './safe-area.css'
 import {lines,loadNetwork,mainCode,home,jst,optionsAt,terminal,routeName,destName,destIndex,progressAt,type Feed,type Journey,type Vehicle,type Dir,type Line} from './lines.ts'
 import {RailMap,type Pick} from './map.ts'
-import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,showError,escape,basis,rowText,volumeIcon,clockText,operatorLabel,type Preferences} from './ui.ts'
+import {icon,$,all,action,badge,jstatus,prefs,savePrefs,toast,escape,basis,rowText,volumeIcon,clockText,operatorLabel,type Preferences} from './ui.ts'
 import {displayCode,displayLine} from './identity.ts'
-import {premiumDialog,search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,help,credits} from './dialogs.ts'
+import {premiumDialog,search,stationDialog,modal,lineList,trainDialog,settings,serviceDialog,directions,stoppingPattern,help,credits} from './dialogs.ts'
+import {serviceName,stationRun} from './services.ts'
 import {shell,renderChrome} from './shell.ts'
 import {showLoader,updateLoader,loaderComplete,hideLoader} from './loader.ts'
 import {playMusic,stopMusic} from './announce.ts'
@@ -22,28 +26,49 @@ for(const type of ['selectstart','dblclick'] as const)document.addEventListener(
   if(!(event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement))event.preventDefault()
 })
 import {showSplash} from './splash.ts'
-import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,type Language} from './i18n.ts'
-import type {Mode} from './simulation.ts'
+import {tr,local,isEnglish,applyDocumentLanguage,setLanguage,stationName,lineName,operatorName,place,modelName,serviceType,type Language} from './i18n.ts'
+import type {StartMode} from './trip-links.ts'
+import type {StartOptions} from './platform.ts'
+import type {WebGLRenderer} from 'three'
 import type {Game} from './game.ts'
+import {loadTracks,nextFrame,preparation} from './preparation.ts'
+import {startTripAudio,endTripAudio} from './audio-session.ts'
+import {readTrip,reflectTrip} from './trip-links.ts'
+import {tripShare} from './share.ts'
+import {linkOptions,mapLinks,sendTrip} from './share-ui.ts'
+import {RecordBook} from './records.ts'
+import {openRecords} from './record-panel.ts'
+import {followDisplay,toggleFullscreen} from './display.ts'
 
 const app=$('#app')
-document.documentElement.classList.toggle('no-fullscreen',!document.fullscreenEnabled)
-const delay=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+const pages=import.meta.env.VITE_PAGES==='1'
+async function requestFeed(request?:Promise<Response|null>):Promise<Feed|undefined>{
+  try{
+    const res=await (request??fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout?.(11500)}))
+    if(!res?.ok)return
+    const data:Feed=await res.json()
+    if(data.lines&&Array.isArray(data.trains)&&Array.isArray(data.estimates))return data
+  }catch{/* An offline map can still start a trip. */}
+}
 async function init(){
   const splash=showSplash()
   const ist=istanbul?await import('./istanbul.ts'):null
   const cover='./art/m1a.jpg?v=541d'
   applyDocumentLanguage()
-  const hero=document.createElement('link')
-  hero.rel='preload';hero.as='image';hero.href=ist?cover:'./art/photo/G.webp'
-  document.head.appendChild(hero)
+  const initialFeed=ist||pages?undefined:requestFeed()
   const net=ist?await ist.istanbulNetwork():await loadNetwork()
   const codes=ist?Object.keys(net):lines
   const availability=(line:Line)=>ist?'<span class="status normal"><i></i>'+local('Playable')+'</span>':jstatus(feed?.lines[line.code])
   app.innerHTML=shell
   renderChrome()
-  let journey=ist?ist.istanbulStart(new URLSearchParams(location.search)):home(net.G)
+  const params=new URLSearchParams(location.search)
+  const initial=readTrip(net,location.search)
+  if(ist&&!initial.preset)initial.plan=ist.istanbulStart(params)
+  const records=new RecordBook(net)
+  let journey=initial.plan
+  let pendingSelection=false
   let active:Game|undefined
+  let pending:{controller:AbortController;audio?:AudioContext;renderer?:WebGLRenderer}|undefined
   let feed:Feed|undefined
   let vehicles:Vehicle[]=[]
   let refreshTimer=0,loading=false,request=0,lastRequest=0
@@ -59,7 +84,9 @@ async function init(){
     }
   }).observe($('#railbar'))
   const close=()=>{if(dlg.open)dlg.close();$('#layers').hidden=true}
-  const status=()=>serviceDialog(net,feed)
+  // The loader stays for a moment as it fades over a ride that has already begun.
+  const loaderBusy=()=>!$('#loading').hidden&&!$('#loading').classList.contains('out')
+  const status=()=>serviceDialog(net,feed,loading)
   function tools(){
     all('.sound').forEach(el=>{
       el.innerHTML=volumeIcon(prefs.muted||!prefs.volume)
@@ -67,7 +94,6 @@ async function init(){
       el.title=prefs.muted?tr('音をオン（M）','Unmute (M)'):tr('音をオフ（M）','Mute (M)')
       el.setAttribute('aria-label',el.title)
     })
-    all('.full').forEach(el=>el.innerHTML=icon(document.fullscreenElement?'Minimize':'Fullscreen',19))
   }
   function changeLanguage(code:Language){
     setLanguage(code)
@@ -94,11 +120,12 @@ async function init(){
     const connected=freshData&&Object.values(feed!.feeds).some(x=>x.state==='ok')
     const hasPositions=feed?.feeds.toeiTrains?.state==='ok'
     online.className=connected?'live':''
-    $('span',online).textContent=ist?local('Simulated'):connected?hasPositions?'LIVE':tr('運行情報','Status'):(import.meta.env.VITE_PAGES==='1'?tr('推定','Estimated'):tr('オフライン','Offline'))
+    $('span',online).textContent=ist?local('Simulated'):connected?hasPositions?'LIVE':tr('運行情報','Status'):(pages?tr('推定','Estimated'):tr('オフライン','Offline'))
     online.setAttribute('aria-label',tr('運行状況','Service status')+' · '+$('span',online).textContent)
     online.title=connected?tr(
       `${displayLine('A').operator}の実位置 ${live}本 ・ 推定 ${feed!.estimates.length}本　最終照会 ${jst(feed!.now)}`,
-      `${displayLine('A').operatorEn} · ${live} tracked · ${feed!.estimates.length} estimated · Updated ${jst(feed!.now)} JST`
+      `${displayLine('A').operatorEn} · ${live} tracked · ${feed!.estimates.length} estimated · Updated ${jst(feed!.now)} JST`,
+      `${displayLine('A').operatorEn} · ${live} izleniyor · ${feed!.estimates.length} tahmini · Güncellendi ${jst(feed!.now)} JST`
     ):tr('リアルタイム情報なし','Live data unavailable')
     $('#live-count').textContent=vehicles.length?String(vehicles.length):''
     $('#number-live').textContent=live+tr(' 本','')
@@ -121,23 +148,14 @@ async function init(){
       }
     }
   }
-  async function poll(){
+  async function poll(initial?:Promise<Feed|undefined>){
     if(loading)return
     loading=true;lastRequest=Date.now();clearTimeout(refreshTimer)
     try{
-      let data:Feed
-      if(ist)data=ist.istanbulFeed()
-      else if(import.meta.env.VITE_PAGES==='1'){
-        data=(await import('./estimates.ts')).estimatedFeed()
-      }else{
-        const res=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(11500)})
-        if(!res.ok)throw new Error('No live service')
-        data=await res.json()
-      }
-      if(!data.lines||!Array.isArray(data.trains)||!Array.isArray(data.estimates))throw new Error('Unexpected data')
+      const data=ist?ist.istanbulFeed():pages?(await import('./estimates.ts')).estimatedFeed():await (initial??requestFeed())
+      if(!data)throw Error('No live service')
       feed=data
       vehicles=[...feed.trains,...feed.estimates]
-      map.setFeed(vehicles,feed.now)
       if(journey.train){
         const updated=vehicles.find(t=>t.id===journey.train?.id)
         if(updated&&updated.from!==updated.destinationIndex)select({line:journey.line,start:updated.from,dir:updated.dir,train:updated},'none',false)
@@ -149,11 +167,12 @@ async function init(){
       }
     }catch{
       if(!feed||Date.now()-feed.now>65000){
-        feed=undefined;vehicles=[];map.setFeed([],0)
+        feed=undefined;vehicles=[]
         if(journey.train)select({line:journey.line,start:journey.start,dir:journey.dir},'none',false)
       }
     }finally{
       sync();loading=false
+      map.setFeed(vehicles,feed?.now??0)
       refreshTimer=window.setTimeout(poll,document.hidden?45000:15000)
     }
   }
@@ -174,7 +193,10 @@ async function init(){
     document.documentElement.style.setProperty('--route',line.color)
     const img=ist?cover:'./art/photo/'+line.code+'.webp'
     const title=lineName(line.code)
-    const vehicleText=train?`<button data-do="trains" class="journey-source">${icon('Radio',15)}<b>${escape(train.number)}</b> <span>${basis(train)}${train.basis==='live'?'　'+jst(train.updatedAt):''}</span>${icon('ChevronRight',14)}</button>`:''
+    const type=escape(serviceType(serviceName(journey)))
+    const vehicleText=train?`<button data-do="trains" class="journey-source" title="${escape(train.number)} · ${type}">${icon('Radio',15)}<b>${escape(train.number)} · ${type}</b> <span>${basis(train)}${train.basis==='live'?'　'+jst(train.updatedAt):''}</span>${icon('ChevronRight',14)}</button>`:
+      `<button data-do="pattern" class="journey-source run-choice ${journey.service?'fast':''}">${icon('Route',16)}<b>${type}</b>
+        <span>${tr('種別・停車駅','Service & stops')}</span>${icon('ChevronDown',15)}</button>`
     $('#card').innerHTML=`<div class="card-heading">
         <button data-do="lines" id="choose-line">${badge(line,line.code)}
           <span class="line-name"><span class="operator-name">${operatorLabel(line.code)}</span><strong>${title}</strong><small lang="${tr('en','ja')}">${tr(label.en,label.name)}</small></span>${icon('ChevronDown',16)}</button>
@@ -187,7 +209,10 @@ async function init(){
         <button class="switch-model" data-do="trains" title="${tr('運行中の列車を選択','Pick a train on this line')}">${icon('TrainFront',15)}${tr('列車選択','Pick train')}${icon('ChevronRight',13)}</button>
       </div>
       <div class="choices">
-        ${vehicleText}
+        <div class="journey-options">${vehicleText}
+          <button data-do="platform" title="${escape(stationName(origin))} · ${tr('ホームで待つ','Wait on the platform')}">
+            ${icon('PersonStanding',16)}${tr('ホームで待つ','Wait on platform')}</button>
+        </div>
         <div class="journey">
           <div class="dots"><i></i><i></i></div>
           <button data-do="stations" class="choose" aria-label="${tr('出発駅','From')} ${stationName(origin)}" title="${escape(track)}">
@@ -205,6 +230,7 @@ async function init(){
         <div class="actions">
           <button class="btn light" data-do="ride">${icon('Armchair',19)}${tr('乗車する','Ride')}</button>
           <button class="btn amber" data-do="drive">${icon('Gauge',20,2.1)}${tr('運転する','Drive')}</button>
+          ${mapLinks()}
         </div>
       </div>`
     $('#selected-marker button').innerHTML=`<span class="mark-label">${train?icon('TrainFront',16):'<span>'+displayCode(origin.code)+'</span>'}<b>${train?escape(train.number):stationName(origin)}</b></span>`
@@ -224,11 +250,13 @@ async function init(){
   function select(plan:Journey,fly:'none'|'center'|'fit'|'reveal'='none',reopen=true){
     if(reopen)close()
     journey=plan
+    pendingSelection=false
     if(reopen){
       $('#card').hidden=false;$('#expand').hidden=true
       $('#geography').classList.remove('reduced')
     }
     renderCard();map.setJourney(plan,fly)
+    if(!$('#hub').hidden)reflectTrip(plan)
   }
   function chooseStation(line:Line,start:number,fly:'none'|'center'|'reveal'='reveal'){
     if(line.mapOnly){
@@ -236,7 +264,13 @@ async function init(){
       return
     }
     const dir=start===line.stops.length-1?-1:start===0?1:journey.line===line?journey.dir:1
-    select({line,start,dir},fly)
+    fromStation(line,start,dir,fly)
+  }
+  function fromStation(line:Line,start:number,dir:Dir,fly:'none'|'center'|'reveal'){
+    const wanted=line===journey.line?journey.service?.id:undefined
+    const next=stationRun(line,start,dir,wanted)
+    select(next,fly)
+    if(wanted&&!next.service)toast(tr('この駅・方面では各駅停車に切り替えました。','Switched to local for this station and direction.'))
   }
   function chooseTrain(t:Vehicle){
     const line=net[t.line]
@@ -273,8 +307,18 @@ async function init(){
     savePrefs();tools();active?.applySettings()
     if(!active)toast(prefs.muted?tr('走行音をオフにしました','Sound off'):tr('乗車・運転時の走行音をオンにしました','Train sounds on'),1700)
   }
-  function full(){
-    (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast(tr('このブラウザでは全画面にできません','Full screen is unavailable in this browser.')))
+  let lightRequest=0,loadingSky:Game|undefined
+  function skyStatus(error=''){
+    const note=$('#light-state')
+    if(!dlg.open||!note){if(error)toast(error);return}
+    const group=$('[data-pref=light]').parentElement!
+    if(loadingSky){
+      group.setAttribute('aria-busy','true')
+      note.textContent=tr('読み込み中…','Loading…')
+    }else{
+      group.removeAttribute('aria-busy')
+      note.textContent=error
+    }
   }
   async function reminders(on:boolean){
     const text=reminderOffer(),granted=on?await enableReminders():(await disableReminders(),false)
@@ -290,11 +334,29 @@ async function init(){
     modal(text.title,`<p class="note">${text.body}</p><div class="offer-actions"><button class="btn amber" data-do="remind-yes">${text.yes}</button><button class="btn light" data-do="dismiss">${text.no}</button></div>`,'reminders')
     return true
   }
-  function preference(k:keyof Preferences,v:string){
+  function openSettings(){settings();tools();skyStatus()}
+  async function preference(k:keyof Preferences,v:string){
     if(k==='reminders'){void reminders(v==='true');return}
+    let light
+    if(k==='light'){
+      const id=++lightRequest,game=active
+      let error=''
+      // Keep the complete previous lighting until the chosen sky is ready.
+      // A slower response must never override a later choice.
+      loadingSky=game;skyStatus()
+      try{
+        if(game)light=await game.prepareLight(v as Preferences['light'])
+        if(id!==lightRequest||active!==game)return
+      }catch{
+        error=tr('読み込み失敗。もう一度お試しください。','Sky unavailable. Please try again.')
+        return
+      }finally{
+        if(id===lightRequest&&active===game){loadingSky=undefined;skyStatus(error)}
+      }
+    }
     Object.assign(prefs,{[k]:v==='true'?true:v==='false'?false:v})
     all('[data-pref="'+k+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===v)))
-    savePrefs();tools();active?.applySettings()
+    savePrefs();tools();active?.applySettings(light)
   }
   let price:string|undefined
   function premium(reason:'line'|'menu'){
@@ -313,68 +375,110 @@ async function init(){
   void armReminders()
   function back(){
     const played=!!active
-    request++;hideLoader(true);stopMusic(.3)
+    request++;loadingSky=undefined;hideLoader(true);stopMusic(.3)
+    if(pending){
+      pending.controller.abort()
+      pending.renderer?.dispose();pending.renderer?.forceContextLoss()
+      endTripAudio(pending.audio)
+      pending=undefined
+    }
     active?.dispose();active=undefined
+    $('#game').inert=false
     $('#game').hidden=true;$('#hub').hidden=false
     map.player=undefined;$('#continue').hidden=true
+    if(pendingSelection)select(journey,'none',false)
     map.setVisible(true);close();tools()
+    reflectTrip(journey)
     // The first ride is over: the one moment we offer shift reminders.
     // After a few rides, and then weekly, the store's own star sheet; never on top of the reminder offer.
     if(played){countRide();if(!offerReminders())void offerRating().then(asked=>{if(asked&&!ratingNative)toast('Store rating sheet requested')})}
   }
   function chart(line:Line,d:number,dir:Dir){
     $('#game').hidden=true;$('#hub').hidden=false;$('#continue').hidden=false
-    map.setVisible(true);map.showPlayer(line,d,dir)
+    if(pendingSelection)select(journey,'none',false)
+    map.player={line,d,dir};map.setVisible(true)
+    reflectTrip(journey)
     tools();offerReminders()
   }
   function continueGame(){
     if(!active?.onMap||!map.player)return
     close()
+    // A closed dialog restores focus to its opener. Do not let a rapid
+    // Space after G activate a map button while the cab is visible.
+    const opener=document.activeElement
+    if(opener instanceof HTMLElement&&$('#hub').contains(opener))opener.blur()
     $('#continue').hidden=true;map.player=undefined
     map.setVisible(false);$('#game').hidden=false;$('#hub').hidden=true
     active.fromMap()
   }
-  async function play(mode:Mode,plan=journey){
-    if(plan.line.mapOnly)return
+  async function play(mode:StartMode,plan=journey,direct=false,options?:StartOptions){
+    if(loaderBusy()||plan.line.mapOnly)return
     if(lineLocked(plan.line.code)){premium('line');return}
-    plan=fairJourney(plan)
     close()
+    if(mode==='platform'&&plan.train)plan=stationRun(plan.line,plan.start,plan.dir)
+    if(plan!==journey)select(plan,'none',false)
     if(plan===journey&&plan.train&&feed){
       plan={...plan,train:{...plan.train,progress:progressAt(plan.train,(Date.now()-feed.now)/1000)}}
     }
     const token=++request
+    loadingSky=undefined
     $('#continue').hidden=true;map.player=undefined
-    showLoader(plan,ist?cover:'./art/photo/'+plan.line.code+'.webp')
-    // Train sound is the point of a ride: play it even when the phone's ringer is silenced.
-    const session=(navigator as Navigator&{audioSession?:{type:string}}).audioSession
-    if(session)session.type='playback'
-    const audio=active?.audioContext??(!window.AudioContext?undefined:new AudioContext({latencyHint:'interactive'}))
-    void audio?.resume().catch(()=>{})
+    // A free ride ends early, however it was started: map, platform, link or transfer.
+    const ride=fairJourney(plan)
+    showLoader(ride,ist?cover:'./art/photo/'+plan.line.code+'.webp')
+    const gameRoot=$('#game')
+    const report=preparation((value,ja,en)=>{
+      if(token===request)updateLoader(tr(ja,en),value/100)
+    })
+    gameRoot.inert=true
+    map.setVisible(false);$('#hub').hidden=true
+    const previous=active?.audioContext
+    const renderer=active?.dispose(true);active=undefined
+    // Train sound is the point of a ride: the session plays it even when the phone's ringer is silenced.
+    const audio=startTripAudio(previous,prefs.muted?0:prefs.volume,{deferPlayback:direct})
     playMusic(audio,prefs.muted?0:prefs.volume)
-    active?.dispose(true);active=undefined
+    reflectTrip(plan,mode)
+    const controller=new AbortController()
+    pending={controller,audio,renderer}
     try{
-      await delay()
-      const {Game}=await import('./game.ts')
-      if(token!==request){void audio?.close();return}
-      const game=new Game(net,plan,mode,audio,{
-        back,chart,restart:(m,p)=>void play(m,p),
-        settings:()=>{settings();tools()},help,
-        message:updateLoader,
-        full,sound,vehicles:()=>({vehicles,now:feed?.now??0})
-      })
-      active=game
-      map.setVisible(false)
-      $('#hub').hidden=true;$('#game').hidden=false
-      await game.open()
+      // Keep the first 0% frame even on a warm restart.
+      const firstPaint=nextFrame().then(nextFrame)
+      const [{Game},tracks]=await Promise.all([
+        import('./game.ts').then(async module=>{await firstPaint;report('engine');return module}),
+        loadTracks(controller.signal).then(async data=>{await firstPaint;report('tracks');return data})
+      ])
+      await nextFrame()
       if(token!==request)return
+      const game=new Game(net,ride,mode,audio,{
+        back,chart,restart:(m,p,o)=>void play(m,p,false,o),
+        // The map is suspended. Defer its layout and photo until it is shown.
+        select:p=>{journey=p;pendingSelection=true},
+        settings:openSettings,help,records,
+        report,
+        full:toggleFullscreen,sound,vehicles:()=>({vehicles,now:feed?.now??0})
+      })
+      active=game;pending=undefined
+      gameRoot.hidden=false
+      await game.open(tracks,options,renderer)
+      if(token!==request)return
+      tools()
+      report('ready')
       await loaderComplete()
       if(token!==request)return
-      hideLoader();tools();stopMusic()
+      gameRoot.inert=false;hideLoader();stopMusic()
       game.begin()
     }catch(e){
       if(token!==request)return
-      if(!active)void audio?.close()
-      back();showError(e)
+      back()
+      const graphics=e instanceof Error&&/webgl|graphics context/i.test(e.message)
+      const message=graphics?tr(
+        'このブラウザで WebGL 2 を開始できません。別のタブを閉じ、端末の標準ブラウザで開き直してください。地図と運行情報はそのまま利用できます。',
+        'WebGL 2 couldn’t start. Close unused tabs or open the game in your regular browser. The map and service status are still available.'):
+        tr('車両や線路の読み込みに失敗しました。接続を確認してもう一度お試しください。','Some train or track assets failed to load. Check your connection and try again.')
+      modal(tr('乗車を開始できません','Unable to start the trip'),`<p class="note">${message}</p>
+        <button class="btn amber" id="retry-trip">${tr('もう一度試す','Try again')}</button>
+        <button class="link-row" data-do="dismiss">${tr('路線マップへ戻る','Back to the map')}</button>`,'retry')
+      $('#retry-trip').onclick=()=>void play(mode,plan,false,options)
     }
   }
   function cities(open=$('#cities').hidden){
@@ -389,16 +493,21 @@ async function init(){
       case 'cities':cities();break
       case 'continue':continueGame();break
       case 'map-home':map.solo=false;map.home();break
-      case 'collapse':$('#card').hidden=true;$('#expand').hidden=false;$('#geography').classList.add('reduced');break
-      case 'expand':$('#card').hidden=false;$('#expand').hidden=true;$('#geography').classList.remove('reduced');break
+      case 'collapse':$('#card').hidden=true;$('#expand').hidden=false;$('#geography').classList.add('reduced');map.invalidate();break
+      case 'expand':$('#card').hidden=false;$('#expand').hidden=true;$('#geography').classList.remove('reduced');map.invalidate();break
       case 'search':search(net,journey);break
-      case 'lines':modal(tr('路線を選択','Choose a line'),lineList(net,branchesSorted(),line.code),'lines');break
+      case 'lines':modal(tr('路線を選択','Choose a line'),lineList(net,branchesSorted(),line.code,false,records.read()),'lines');break
+      case 'records':openRecords(net,records,plan=>{
+        active?.toMap()
+        select(plan,'fit')
+      },()=>active?.clearRecordNotice());break
       case 'stations':stationDialog(net,journey);break
       case 'directions':directions(journey);break
+      case 'pattern':stoppingPattern(net,journey,plan=>select(plan,plan.service||plan.line!==line||plan.start!==start?'fit':'none'));break
       case 'reverse':{
         const flip=dir===1?-1:1
         const atEnd=terminal(line,flip)===start
-        select({line,start:atEnd?destIndex(journey):start,dir:flip},'reveal');break
+        fromStation(line,atEnd?destIndex(journey):start,flip,'reveal');break
       }
       case 'trains':trainDialog(net,journey,vehicles);break
       case 'status':status();break
@@ -409,12 +518,14 @@ async function init(){
       case 'line-fit':map.fit(line);close();break
       case 'in':map.zoom(1.5);break
       case 'out':map.zoom(1/1.5);break
-      case 'settings':settings();tools();break
+      case 'settings':openSettings();break
       case 'help':help();break
       case 'credits':credits();break
       case 'sound':sound();break
-      case 'full':full();break
-      case 'ride':case 'drive':void play(k);break
+      case 'full':void toggleFullscreen();break
+      case 'ride':case 'drive':case 'platform':void play(k);break
+      case 'copy-link':case 'share-link':void sendTrip(tripShare(location.href,journey,'map'),k==='share-link',true);break
+      case 'link-options':linkOptions(journey);break
       case 'premium':premium('menu');break
       case 'buy':void purchase(buyPremium);break
       case 'restore':void purchase(restorePremium);break
@@ -447,7 +558,7 @@ async function init(){
       if(t)chooseTrain(t)
       else{trainDialog(net,journey,vehicles);toast(tr('列車一覧を更新しました','Train list updated'))}
     }else if(a.dir){
-      select({...journey,dir:Number(a.dir) as Dir,train:undefined},'reveal')
+      fromStation(journey.line,journey.start,Number(a.dir) as Dir,'reveal')
     }else if(a.pref&&a.val)preference(a.pref as keyof Preferences,a.val)
     else if(a.toggle||a.show){
       if(a.toggle==='solo')map.solo=!map.solo
@@ -466,9 +577,9 @@ async function init(){
   })
   window.addEventListener('keydown',ev=>{
     if(ev.metaKey||ev.ctrlKey||ev.altKey||dlg.open||(ev.target as HTMLElement).matches('input,select'))return
-    if(!$('#loading').hidden){if(ev.key==='Escape')back();return}
+    if(loaderBusy()){if(ev.key==='Escape')back();return}
     if(ev.code==='KeyM')sound()
-    else if(ev.code==='KeyF')full()
+    else if(ev.code==='KeyF'&&!ev.repeat)void toggleFullscreen()
     else if(active?.onMap&&(ev.key==='Escape'||ev.code==='KeyG'))continueGame()
     else if(active&&!active.onMap)active.key(ev)
     else if(ev.key==='/'){ev.preventDefault();search(net,journey)}
@@ -476,15 +587,25 @@ async function init(){
     else if(ev.key==='+')map.zoom(1.55)
     else if(ev.key==='-')map.zoom(1/1.55)
   })
-  document.addEventListener('fullscreenchange',tools)
+  followDisplay()
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){active?.autoPause();void armReminders()}
     else if(Date.now()-lastRequest>15000)void poll()
   })
   clock();setInterval(clock,500)
-  renderCard();tools();void poll()
-  // The map eases in as the opening screen lifts.
-  if(splash)void splash.finish().then(()=>map.arrive())
-  else map.arrive()
+  const begin=()=>{
+    if(!initial.preset){map.arrive();return}
+    map.fit(journey.line,true,false)
+    if(initial.mode==='map')reflectTrip(journey)
+    else void play(initial.mode,journey,true)
+  }
+  renderCard();tools();void poll(initialFeed)
+  // The map eases in as the opening screen lifts; a trip link goes straight to its trip.
+  if(splash)void splash.finish().then(begin)
+  else begin()
 }
-init().catch(e=>{console.error(e);document.querySelector('#splash')?.remove();app.textContent=tr('起動できませんでした。サーバーの接続と地図ファイルを確認してください。','Unable to load the map. Check your connection and reload the page.')})
+init().catch(e=>{
+  console.error(e);document.querySelector('#splash')?.remove()
+  app.innerHTML=`<div id="boot" role="alert"><p>${tr('地図を読み込めませんでした。接続を確認してください。','Unable to load the map. Check your connection.')}</p>
+    <a href="">${tr('再読み込み','Reload')}</a></div>`
+})

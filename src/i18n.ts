@@ -39,12 +39,14 @@ export const local=(en:string,tk?:string)=>language==='tr'?tk??turkish(en):en
 export function applyDocumentLanguage(){
   document.documentElement.lang=language
   const meta=pageMeta[language]
-  document.title=istanbul?local('İstanbul Metro Simulator','İstanbul Metro Simülatörü'):meta.title
+  const title=istanbul?local('İstanbul Metro Simulator','İstanbul Metro Simülatörü'):meta.title
+  document.title=title
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href','./'+(istanbul?'manifest-istanbul.webmanifest':meta.manifest))
   document.querySelector('meta[name="description"]')?.setAttribute('content',meta.description)
   document.querySelector('meta[property="og:title"]')?.setAttribute('content',meta.title)
   document.querySelector('meta[property="og:description"]')?.setAttribute('content',meta.social)
   document.querySelector('meta[property="og:locale"]')?.setAttribute('content',meta.locale)
-  document.querySelector('#boot img')?.setAttribute('alt',tr('読み込み中','Loading'))
+  document.querySelector('#boot img')?.setAttribute('alt',meta.loading)
 }
 export function setLanguage(next:Language){
   if(!supported(next))return
@@ -98,8 +100,9 @@ const services=new Map(Object.entries({
 export function serviceType(jp:string){
   const label=displayText(jp)
   if(!isEnglish()||!label)return label
-  return local(services.get(label)??'Service type unavailable')
+  return local(serviceEnglish(label))
 }
+export const serviceEnglish=(jp:string)=>services.get(displayText(jp))??'Service type unavailable'
 
 type Status=Feed['lines'][string]
 export const statusMessage=(s?:Status)=>isEnglish()?local(summary(s)):displayText(s?.text||'情報未取得')

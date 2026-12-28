@@ -139,10 +139,15 @@ vec4 polished(vec2 tc){
   }
   return sum;
 }
+// One gain for the three linear channels. The toe keeps a little separation
+// in the tunnel. Only light sources enter the near-white part of the curve.
 vec3 curve(vec3 x){
-  // Filmic highlight roll-off with a low black toe and restrained saturation.
   x=max(x,vec3(0.));
-  return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+  float p=max(x.r,max(x.g,x.b));
+  float y=dot(x,vec3(.2126,.7152,.0722));
+  float t=p-.18*(p-y)/(1.+1.45*p);
+  float gain=(2.35*t+.109)/(t*(2.35*t+.458)+.23);
+  return mix(x,vec3(p),.82*smoothstep(1.,6.,p))*gain;
 }
 void main(){
   vec2 tc=vUv;
@@ -159,29 +164,37 @@ void main(){
     vec4 m=polished(tc);
     hdr=hdr*(1.-m.a)+m.rgb;
   }
-  hdr+=glow*.201;
-  hdr*=exposure*(1.04-(fx>.5?.5:.76)*dot(v,v));
-  hdr*=vec3(1.,1.008,1.025);
-  vec3 c=curve(hdr);
-  float l=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(l),c,1.048);
-  c+=(vec3(-.003,.001,.006)*(1.-l));
-  gl_FragColor=vec4(max(c,vec3(.0012)),1.);
+  vec3 c=curve((hdr+glow*.154)*(exposure*(1.012-.252*dot(v,v))));
+  // One common gain flattens paint a little. Give line colours their depth back.
+  c=max(vec3(0.),mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.15));
+  gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
-  gl_FragColor.rgb+=(h(tc/px)-.5)*.0095;
+  gl_FragColor.rgb+=(h(tc/px)-.5)*.0059;
 }`
 const bright=`
 uniform sampler2D inputFrame;
 uniform vec2 pixel;
 varying vec2 vUv;
-vec3 a(vec2 tc){
-  vec3 s=min(texture2D(inputFrame,tc).rgb,vec3(12.));
-  float intensity=dot(s,vec3(.26,.56,.18));
-  return s*smoothstep(.81,1.74,intensity);
+// Extract only excess radiance. Normalised Karis weights keep an isolated
+// glint from lighting the whole quarter-resolution footprint.
+vec4 tap(vec2 tc){
+  vec3 c=clamp(texture2D(inputFrame,tc).rgb,0.,12.);
+  float l=dot(c,vec3(.2126,.7152,.0722));
+  #ifdef RAIL_HDR
+    const float threshold=1.38;
+    const float knee=.35;
+  #else
+    const float threshold=.905;
+    const float knee=.09;
+  #endif
+  float q=clamp(l-threshold+knee,0.,2.*knee);
+  float excess=max(l-threshold,q*q*(.25/knee));
+  return vec4(c*(excess/max(l,.0001)),1.)/(1.+.36*l);
 }
 void main(){
-  vec3 x=a(vUv+pixel*vec2(-1.,-1.))+a(vUv+pixel*vec2(1.,1.))+a(vUv+pixel*vec2(1.,-1.))+a(vUv+pixel*vec2(-1.,1.));
-  gl_FragColor=vec4(x*.25,1.);
+  vec4 sum=tap(vUv-pixel)+tap(vUv+pixel)
+    +tap(vUv+vec2(pixel.x,-pixel.y))+tap(vUv+vec2(-pixel.x,pixel.y));
+  gl_FragColor=vec4(sum.rgb/sum.a,1.);
 }`
 const blur=`
 uniform sampler2D inputFrame;
@@ -254,7 +267,7 @@ export class Film {
       wide:{value:this.wide.texture},mirrorMap:{value:this.mirror.texture},
       exposure:{value:1},fx:{value:1},trace:{value:0},px:{value:new T.Vector2()}
     }})
-    this.glow=new T.ShaderMaterial({vertexShader,fragmentShader:bright,depthTest:false,depthWrite:false,uniforms:{
+    this.glow=new T.ShaderMaterial({defines:this.hdr?{RAIL_HDR:1}:{},vertexShader,fragmentShader:bright,depthTest:false,depthWrite:false,uniforms:{
       inputFrame:{value:this.main.texture},pixel:{value:new T.Vector2()}
     }})
     this.gauss=new T.ShaderMaterial({vertexShader,fragmentShader:blur,depthTest:false,depthWrite:false,uniforms:{
@@ -307,12 +320,30 @@ export class Film {
     target.viewport.set(0,0,target.width,target.height)
     return target.texture
   }
-  prepare(scene:T.Scene,camera:T.PerspectiveCamera){
+  preparePasses(camera:T.Camera,pmrem:T.PMREMGenerator){
+    // Start linking the post-processing programs while textures are in flight.
+    // Compile each pass for its actual output color space.
+    const r=this.renderer,old=r.getRenderTarget()
+    const geometry=new T.PlaneGeometry(2,2)
+    try{
+      r.setRenderTarget(this.a)
+      pmrem.compileEquirectangularShader()
+      if(this.hdr&&this.high)pmrem.compileCubemapShader()
+      const passes=this.high?[this.glow,this.gauss,this.contact]:[this.glow,this.gauss]
+      r.compile(new T.Mesh(geometry,passes),camera)
+      r.setRenderTarget(null)
+      r.compile(new T.Mesh(geometry,this.result),camera)
+    }finally{r.setRenderTarget(old);geometry.dispose()}
+  }
+  prepare(scene:T.Scene,camera:T.PerspectiveCamera,objects:T.Object3D=scene,startOnly=false){
     // Match the linear offscreen target. Compiling on the default sRGB
     // framebuffer creates a second, unused material variant.
     const renderer=this.renderer,previous=renderer.getRenderTarget()
     renderer.setRenderTarget(this.main)
-    try{return renderer.compileAsync(scene,camera)}
+    try{
+      if(startOnly){renderer.compile(objects,camera,scene);return}
+      return renderer.compileAsync(objects,camera,scene)
+    }
     finally{renderer.setRenderTarget(previous)}
   }
   render(scene:T.Scene,camera:T.PerspectiveCamera,up?:T.Vector3){

@@ -1,27 +1,48 @@
 import type {Network,Journey,Vehicle} from './lines.ts'
 import type {Mode} from './simulation.ts'
+import type {WebGLRenderer} from 'three'
+import type {StartMode} from './trip-links.ts'
+import type {PlatformMode} from './platform-mode.ts'
+import type {StartOptions,Boarding} from './platform.ts'
+import {walkInput} from './walk-input.ts'
+import './walk.css'
+import type {RecordBook} from './records.ts'
 export interface Host {
   back:()=>void
   chart:(line:Journey['line'],d:number,dir:Journey['dir'])=>void
-  restart:(mode:Mode,plan:Journey)=>void
+  restart:(mode:StartMode,plan:Journey,options?:StartOptions)=>void
+  select:(plan:Journey)=>void
   help:()=>void
   settings:()=>void
-  message:(text:string,progress?:number)=>void
+  records:RecordBook
+  report:Report
   full:()=>void
   sound:()=>void
   vehicles:()=>{vehicles:Vehicle[];now:number}
 }
 export type CameraType='cab'|'passenger'|'window'|'exterior'|'front'|'platform'|'road'
 
-import {loadTracks,Course} from './course.ts'
+import {Course,type Tracks} from './course.ts'
+import {nextFrame,type Report} from './preparation.ts'
+import {endTripAudio} from './audio-session.ts'
 import {Simulation} from './simulation.ts'
+import {stationRun} from './services.ts'
+import {freeRun,reflectTrip} from './trip-links.ts'
+import {tripShare} from './share.ts'
+import {sendTrip} from './share-ui.ts'
 import {RailWorld} from './scene/world.ts'
+import type {LightMode} from './scene/materials.ts'
 import {RailAudio} from './audio.ts'
 import {Announcer} from './announce.ts'
 import {Hud,views} from './hud.ts'
+import {bindDriveInput} from './drive-input.ts'
+import {emergency,fullPower,notchStep} from './mascon.ts'
 import {$,prefs,toast,savePrefs} from './ui.ts'
 import {tr} from './i18n.ts'
+import {istanbul} from './region.ts'
+import {fairJourney} from './premium.ts'
 import './hud.css'
+import './mascon.css'
 
 /** Own one local copy of a service. A later live observation must never
  * teleport a player or silently change their braking distance. */
@@ -31,13 +52,19 @@ export class Game {
   private voice:Announcer
   private net:Network
   private plan:Journey
-  private mode:Mode
+  private mode:StartMode
+  private platform?:PlatformMode
+  private tracks!:Tracks
+  private preparedEnd=0
+  private pad!:ReturnType<typeof walkInput>
+  private atEnd=false
+  private clock=0
   private host:Host
   private game:HTMLElement
   private sim!:Simulation
   private world!:RailWorld
   private hud!:Hud
-  private stage:'loading'|'on'|'pause'|'route'|'chart'|'finish'|'off'='loading'
+  private stage:'loading'|'on'|'pause'|'route'|'chart'|'finish'|'stepping'|'off'='loading'
   private keys=new Set<string>()
   private abort=new AbortController()
   private raf=0
@@ -45,45 +72,81 @@ export class Game {
   private rate=1
   private lastUiTime=0
   private lastObservation=-500
-  private lastCamera=0
-  private block=0
-  private hold=0
+  private repeatKey=''
+  private lastStep=0
+  private releaseControl=()=>{}
+  private hornOwner?:number|string
   private quality=prefs.quality
   private light=prefs.light
-  constructor(net:Network,plan:Journey,mode:Mode,audio:AudioContext|undefined,host:Host){
+  constructor(net:Network,plan:Journey,mode:StartMode,audio:AudioContext|undefined,host:Host){
     this.net=net;this.plan={...plan};this.mode=mode;this.host=host
     this.audioContext=audio;this.audio=new RailAudio(audio,plan.line);this.voice=new Announcer(audio,plan.line.code)
     this.game=$('#game')
   }
-  async open(){
-    this.host.message(tr('線路を読み込み中','Loading tracks'),.04)
-    const initAudio=this.audio.init()
-    const tracks=await loadTracks()
-    if(this.abort.signal.aborted)return
-    this.sim=new Simulation(new Course(this.plan.line,this.plan.dir,tracks),this.plan,this.mode)
+  private trackArrivals(){
     this.sim.driverAssist=prefs.assist
+    // Joining a moving train cannot earn coverage for track behind us.
+    const firstFull=this.sim.course.stations.find(st=>st.d>=this.sim.position)?.i
+    let counted=0
     this.sim.events=name=>{
       this.audio.event(name,this.sim)
       if(name==='depart')this.voice.next(this.sim.target.stop)
       else if(name==='approach')this.voice.approach(this.sim.target.stop)
       else if(name==='opened')this.voice.arrived(this.sim.current.stop)
-      if(name==='arrival')this.hud.arrival()
+      if(name==='arrival'){
+        const s=this.sim,result=s.results.at(-1)!
+        const update=this.host.records.arrive(this.plan,result,s.distanceTravelled-counted,
+          s.results.length===1?firstFull:result.from)
+        counted=s.distanceTravelled
+        this.hud.arrival(update)
+      }
     }
-    this.hud=new Hud(this.game,this.sim,Date.now())
-    this.world=new RailWorld($<HTMLCanvasElement>('#view'),this.sim,this.net,this.mode==='ride'?'passenger':'cab',this.host.vehicles())
-    if(this.plan.line.code==='M1A'&&this.mode==='ride'){
+  }
+  async open(tracks:Tracks,options?:StartOptions,renderer?:WebGLRenderer){
+    const report=this.host.report
+    const initAudio=this.audio.init().then(()=>report('audio'))
+    this.tracks=tracks
+    const c=new Course(this.plan.line,this.plan.dir,tracks)
+    const waiting=this.mode==='platform'
+    const run=waiting?stationRun(c.line,this.plan.start,c.dir):this.plan
+    this.sim=new Simulation(c,run,this.mode==='drive'?'drive':'ride')
+    this.preparedEnd=this.sim.final.d
+    this.trackArrivals()
+    // WebKit may expose a coarse pointer even with maxTouchPoints set to zero.
+    this.game.dataset.touch=String(navigator.maxTouchPoints>0||matchMedia('(any-pointer: coarse)').matches)
+    this.clock=options?.clock??Date.now()
+    this.hud=new Hud(this.game,this.sim,this.clock,renderer?.domElement)
+    this.world=new RailWorld($<HTMLCanvasElement>('#view'),this.sim,this.net,this.mode==='drive'?'cab':'passenger',this.host.vehicles(),renderer)
+    if(istanbul&&this.mode==='ride'&&!options?.boarding){
       const selected=new URLSearchParams(location.search).get('view')
       if(selected==='platform'||selected==='road')this.world.switchTo(selected)
     }
     this.hud.view(this.world.mode)
+    if(options?.boarding&&options.timings?.far)this.world.animatedStation=this.sim.current
+    if(waiting){
+      const {PlatformMode}=await import('./platform-mode.ts')
+      if(this.abort.signal.aborted)return
+      this.stand(new PlatformMode(this.net,c,this.sim.current,this.plan,this.reverseStop(),
+        options?.turnback,this.clock,options?.timings))
+    }
     this.world.onDrag=()=>{if(this.stage==='pause')this.world.render()}
     this.install()
-    await Promise.all([this.world.open(this.host.message),initAudio])
+    await Promise.all([this.world.open(report),initAudio])
+    if(this.abort.signal.aborted)return
+    if(options?.boarding&&!waiting){
+      if(this.sim.mode==='ride')this.sim.dwell=Math.max(3,options.boarding.dwell??5)
+      if(options.timings?.far)this.world.traffic?.resumeAt(this.sim.current.d,options.timings.far)
+      this.world.board(this.sim,options.boarding)
+      this.hud.view(this.world.mode,this.world.car)
+    }
+    this.updateHud()
+    await nextFrame()
+    if(!this.abort.signal.aborted&&this.world.renderer.getContext().isContextLost())throw Error('WebGL context lost')
   }
   begin(){
     if(this.abort.signal.aborted)return
     this.stage='on';this.last=performance.now()
-    this.hud.update(this.rate)
+    this.updateHud()
     this.frame(this.last)
     if(!this.audioContext||!this.audio.ready)toast(tr('音声を開始できませんでした。サウンド設定をご確認ください。','Audio couldn’t start. Check your sound settings.'))
   }
@@ -98,59 +161,173 @@ export class Game {
     // a real pause, never an unseen drive past a station.
     if(dt>2){this.autoPause();return}
     const s=this.sim
-    if(s.plan.train?.basis==='live'&&t-this.lastObservation>=300){
-      const data=this.host.vehicles()
-      s.observe(data.vehicles.find(v=>v.id===s.plan.train?.id),data.now,Date.now(),this.rate)
-      this.lastObservation=t
-    }
-    if(this.keys.size){
+    const pad=this.pad,platform=this.platform
+    if(this.keys.size||pad.forward||pad.across){
       const n=(k:string)=>Number(this.keys.has(k))
-      this.world.walk((n('KeyS')-n('KeyW'))*dt*1.57,(n('KeyD')-n('KeyA'))*dt)
+      const forward=n('KeyW')-n('KeyS')+pad.forward,across=n('KeyD')-n('KeyA')+pad.across
+      const speed=(platform&&this.keys.has('ShiftLeft')?3.25:1.57)*Math.min(dt,.12)/Math.max(1,Math.hypot(forward,across))
+      const step=this.world.walk(forward*speed,across*speed)
+      if(step){
+        if(platform)this.board('ride',step)
+        else void this.alight(step)
+        return
+      }
+      if(platform&&platform.current.dir!==this.plan.dir)this.selectPlatform()
     }
-    s.step(dt*this.rate)
+    if(platform)platform.traffic.step(dt*this.rate)
+    else{
+      if(s.plan.train?.basis==='live'&&t-this.lastObservation>=300){
+        const data=this.host.vehicles()
+        s.observe(data.vehicles.find(v=>v.id===s.plan.train?.id),data.now,Date.now(),this.rate)
+        this.lastObservation=t
+      }
+      s.step(dt*this.rate)
+    }
     this.world.render(t)
     if(t-this.lastUiTime>40||dt===0){
-      this.hud.update(this.rate);this.lastUiTime=t
+      this.updateHud();this.lastUiTime=t
       this.playAudio()
     }
-    if(s.phase==='end')this.pause(true)
+    if(!platform&&s.phase==='end'&&!this.atEnd)this.pause(true)
+  }
+  private updateHud(){
+    if(this.platform)this.platform.update(this.rate)
+    else this.hud.update(this.rate)
   }
   private playAudio(){
-    if(this.sim&&this.world)this.audio.update(this.sim,this.world.mode==='platform'||this.world.mode==='road'?'exterior':this.world.mode,this.stage!=='on',prefs.muted?0:prefs.volume,this.rate,this.world.listenerCar,this.world.traffic?.distance)
-    if(this.world)this.voice.level(this.stage!=='on'||prefs.muted?0:prefs.volume,this.world.mode==='cab'||this.world.mode==='passenger'||this.world.mode==='window')
+    const volume=prefs.muted?0:prefs.volume,paused=this.stage!=='on'
+    if(this.platform)this.audio.updatePlatform(this.platform.view.sound(),paused,volume,this.rate)
+    else if(this.sim&&this.world)this.audio.update(this.sim,this.world.mode==='platform'||this.world.mode==='road'?'exterior':this.world.mode,paused,volume,this.rate,this.world.listenerCar,this.world.traffic?.distance)
+    if(this.world)this.voice.level(paused||this.platform?0:volume,['cab','passenger','window'].includes(this.world.mode))
+  }
+  private reverseStop(){
+    const {course:c,current}=this.sim
+    return this.tracks[c.line.code][c.dir===1?1:0].stops.find(s=>s.i===current.i)
+  }
+  private stand(room:PlatformMode,walking=false){
+    this.platform=room
+    this.world.enterPlatform(room.view,walking)
+    room.traffic.onEvent=(name,dir)=>this.audio.platformEvent(name,room.view.sound(),dir)
+    room.mount()
+  }
+  private selectPlatform(){
+    this.plan=this.platform!.plan
+    this.host.select(this.plan)
+    reflectTrip(this.plan,'platform')
+  }
+  private async alight(door:Boarding=this.world.nearestDoor){
+    const s=this.sim
+    if(this.platform||!s.canAlight||!['on','finish'].includes(this.stage))return
+    this.clearInput()
+    const stage=this.stage
+    this.stage='stepping'
+    try{
+      const {PlatformMode,outboundPlan,turnbackDoor}=await import('./platform-mode.ts')
+      if(this.abort.signal.aborted)return
+      const plan=outboundPlan(s.plan,s.current)
+      if(plan.dir!==s.course.dir){
+        this.host.restart('platform',plan,{turnback:turnbackDoor(s,door),clock:this.clock+s.elapsed*1000})
+        return
+      }
+      this.plan=plan
+      const far=this.world.traffic?.laneAt(s.current.index)
+      const room=new PlatformMode(this.net,s.course,s.current,plan,this.reverseStop(),door,this.clock+s.elapsed*1000,{far})
+      if(this.hud.hidden)this.hud.toggle()
+      this.stand(room,door.walk)
+      this.selectPlatform()
+      this.rate=1;this.resume();this.updateHud()
+    }catch{
+      if(this.abort.signal.aborted)return
+      if(this.platform){this.host.back()}
+      else{this.stage=stage;this.last=performance.now()}
+      toast(tr('ホームを準備できませんでした。通信を確認してください。','Could not load the platform. Check your connection.'))
+    }
+  }
+  private board(mode:Mode,seat=this.platform?.walker.boarding){
+    const room=this.platform
+    if(!room||!seat||!room.current.boardable||this.stage!=='on')return
+    this.clearInput()
+    // Boarding again starts a new ride: a free one gets its own few stops.
+    const plan=fairJourney(room.plan)
+    const c=this.sim.course
+    if(c.dir!==plan.dir){
+      this.host.restart(mode,plan,{boarding:seat,clock:room.time,timings:{far:room.traffic.near}})
+      return
+    }
+    const next=new Simulation(c,plan,mode)
+    if(next.final.d>this.preparedEnd){
+      // A former short working may never have loaded the next above-ground section.
+      this.host.restart(mode,plan,{boarding:seat,clock:room.time,timings:{far:room.traffic.far}})
+      return
+    }
+    if(mode==='ride')next.dwell=Math.max(3,seat.dwell??5)
+    this.plan=plan;this.sim=next
+    this.platform=undefined;this.atEnd=false;this.rate=1
+    this.trackArrivals()
+    this.world.board(next,seat)
+    if(this.hud.hidden)this.hud.toggle()
+    this.clock=room.time
+    this.hud.board(next,this.clock);this.hud.view(this.world.mode,this.world.car)
+    this.host.select(plan);reflectTrip(plan,mode)
+    this.updateHud();this.last=performance.now();this.playAudio()
+  }
+  private transfer(i:number){
+    const room=this.platform,plan=room?.choices[i]
+    if(!room||!plan||this.stage!=='route')return
+    const here=room.plan
+    if(room.traffic.island&&plan.line===here.line&&plan.start===here.start){
+      room.view.cross();this.selectPlatform();this.resume();this.updateHud()
+    }else{
+      const sameStation=plan.line===here.line&&plan.start===here.start
+      const timings=sameStation&&room.traffic.far?{near:room.traffic.far,far:room.traffic.near}:undefined
+      this.host.restart('platform',plan,{clock:room.time,timings})
+    }
   }
   private install(){
     const signal=this.abort.signal
+    this.pad=walkInput(this.game,signal,()=>this.stage==='on')
     const resize=()=>{this.world.resize();if(this.stage!=='loading')this.world.render()}
     window.addEventListener('resize',resize,{signal})
     // A phone reports its new size a beat after it turns; follow the canvas itself so the view never stays stretched.
     const watch=new ResizeObserver(resize);watch.observe($<HTMLCanvasElement>('#view'));signal.addEventListener('abort',()=>watch.disconnect())
     const settle=()=>{for(const ms of [120,400,900])window.setTimeout(()=>{if(!signal.aborted)resize()},ms)}
     window.addEventListener('orientationchange',settle,{signal});screen.orientation?.addEventListener('change',settle,{signal})
-    window.addEventListener('keyup',e=>this.keys.delete(e.code),{signal})
-    window.addEventListener('blur',()=>{this.keys.clear();this.clearRepeat()},{signal})
-    window.addEventListener('pointerup',this.clearRepeat,{signal})
-    window.addEventListener('pointercancel',this.clearRepeat,{signal})
+    window.addEventListener('keyup',e=>{
+      this.keys.delete(e.code)
+      if(e.code===this.repeatKey)this.repeatKey=''
+      if(e.code===this.hornOwner)this.stopHorn()
+    },{signal})
+    this.game.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'&&this.game.dataset.touch!=='true')this.game.dataset.touch='true'
+      const horn=(e.target as HTMLElement).closest<HTMLElement>('#horn')
+      if(!horn||e.button!==0||this.hornOwner!==undefined)return
+      e.preventDefault()
+      horn.setPointerCapture(e.pointerId)
+      this.startHorn(e.pointerId)
+    },{signal})
+    const release=(e:PointerEvent)=>{if(this.hornOwner===e.pointerId)this.stopHorn()}
+    window.addEventListener('pointerup',release,{signal})
+    window.addEventListener('pointercancel',release,{signal})
+    this.game.addEventListener('lostpointercapture',release,{signal})
+    window.addEventListener('blur',()=>this.clearInput(),{signal})
+    this.releaseControl=bindDriveInput(this.game,signal,
+      ()=>this.stage==='on'&&!this.platform&&this.sim.canSetNotch?this.sim.notch:null,
+      n=>{this.repeatKey='';this.setNotch(n)},
+      (x,y)=>this.world.gripStops(x,y))
     this.game.addEventListener('click',e=>{
       const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button')
       if(!button||button.disabled)return
       button.blur()
       const {act,view}=button.dataset
-      if(view)this.view(view as CameraType)
-      if(act&&(!this.block||performance.now()-this.block>260||!['brake','power'].includes(act)))this.action(act)
-    },{signal})
-    this.game.addEventListener('pointerdown',e=>{
-      const btn=(e.target as HTMLElement).closest<HTMLButtonElement>('button')
-      const act=btn?.dataset.act
-      if(btn?.disabled||!act||!['brake','power'].includes(act))return
-      this.clearRepeat()
-      this.hold=window.setTimeout(()=>{
-        const repeat=()=>{
-          this.block=performance.now();this.action(act)
-          this.hold=window.setTimeout(repeat,135)
-        }
-        repeat()
-      },305)
+      if(act==='horn'){
+        if(e.detail===0&&this.hornOwner===undefined){this.startHorn('click');this.stopHorn()}
+        return
+      }
+      if(act==='transfer'){this.transfer(Number(button.dataset.choice));return}
+      if(view&&!this.platform)this.view(view as CameraType)
+      // The pointer path already stepped on press. Keep keyboard and AT clicks.
+      if(e.detail>0&&(act==='brake'||act==='power'||act==='emergency'))return
+      if(act)this.action(act)
     },{signal})
     this.game.addEventListener('contextmenu',e=>e.preventDefault(),{signal})
     $('#view').addEventListener('webglcontextlost',e=>{
@@ -158,49 +335,100 @@ export class Game {
       toast(tr('3D 描画を中断しました。再開できない場合は、設定を軽量にしてやり直してください。','3D rendering stopped. If you can’t resume, lower the graphics quality in Settings and restart your trip.'),7000)
     },{signal})
   }
-  private clearRepeat=()=>{window.clearTimeout(this.hold);this.hold=0}
+  private startHorn(owner:number|string){
+    if(this.platform||this.stage!=='on'||this.sim.mode!=='drive'||this.hornOwner!==undefined)return
+    this.hornOwner=owner
+    this.audio.horn(true)
+    $('#horn',this.game).setAttribute('aria-pressed','true')
+  }
+  private stopHorn(){
+    if(this.hornOwner===undefined)return
+    this.hornOwner=undefined
+    this.audio.horn(false)
+    $('#horn',this.game).setAttribute('aria-pressed','false')
+  }
+  private clearInput(){
+    this.pad?.release();this.keys.clear();this.repeatKey='';this.releaseControl();this.stopHorn()
+  }
+  private setNotch(n:number){
+    if(this.stage==='on'&&this.sim.setNotch(n)){
+      this.audio.notch(this.sim)
+      this.hud.update(this.rate)
+    }
+  }
   private view(mode:CameraType){
+    this.stopHorn()
+    this.pad.release();this.releaseControl()
     this.world.switchTo(mode);this.hud.view(mode,this.world.car);this.keys.clear();this.playAudio()
   }
-  private speed(){this.rate=this.rate===1?2:this.rate===2?4:1;this.hud.update(this.rate)}
+  private speed(){this.rate=this.rate===1?2:this.rate===2?4:1;this.updateHud();this.playAudio()}
   private swap(){
+    this.clearInput()
     const s=this.sim
     s.switchMode();this.hud.mode();this.view(s.mode==='ride'?'passenger':'cab')
+    reflectTrip(this.plan,s.mode)
     this.hud.update(this.rate)
   }
   private action(k:string){
     const s=this.sim
-    if(this.stage==='loading'||this.stage==='off')return
+    if(this.stage==='loading'||this.stage==='off'||this.stage==='stepping')return
     switch(k){
       case 'pause':case 'resume':this.togglePause();return
-      case 'exit':this.host.back();return
-      case 'chart':
-        if(this.stage==='on'){
-          this.stage='chart';this.keys.clear();this.clearRepeat();this.playAudio()
-          this.host.chart(s.course.line,s.course.chainage(s.position),s.course.dir)
-        }
+      case 'terminal-walk':
+        if(this.stage==='finish'){this.atEnd=true;this.resume();this.view('passenger')}
         return
+      case 'exit':this.host.back();return
+      case 'alight':void this.alight();return
+      case 'chart':this.toMap();return
       case 'line':this.route();return
       case 'route-close':this.resume();return
       case 'restart':this.host.restart(s.mode,this.plan);return
-      case 'turn':this.host.restart(s.mode,{line:this.plan.line,start:s.final.i,dir:this.plan.dir===1?-1:1});return
+      case 'turn':this.host.restart(s.mode,stationRun(this.plan.line,s.final.i,this.plan.dir===1?-1:1,freeRun(this.plan).service?.id));return
+      case 'copy-trip':case 'share-trip':
+        if(this.stage==='pause'||this.stage==='finish')
+          void sendTrip(this.platform?tripShare(location.href,this.platform.plan,'platform'):tripShare(location.href,s.plan,s.mode,s.results),k==='share-trip')
+        return
       case 'settings':this.host.settings();return
       case 'help':this.host.help();return
       case 'full':this.host.full();return
       case 'sound':this.host.sound();return
     }
     if(this.stage!=='on')return
+    if(this.platform){
+      const room=this.platform
+      switch(k){
+        case 'board':this.board('ride');return
+        case 'takeover':this.board('drive');return
+        case 'speed':this.speed();return
+        case 'hide':this.clearInput();this.hud.toggle();return
+        case 'skip':case 'next':
+          if(room.traffic.skip()){
+            this.clearInput()
+            room.view.lookAtTrack()
+            this.last=performance.now();this.playAudio()
+          }
+          break
+        case 'look':this.world.reset();break
+        case 'cross':room.view.cross();this.selectPlatform();break
+        case 'sit':room.view.sit();break
+        default:return
+      }
+      this.updateHud();return
+    }
     switch(k){
-      case 'hide':this.hud.toggle();break
+      case 'result':this.pause();break
+      case 'hide':this.clearInput();this.hud.toggle();break
       case 'tools':{
         const open=$('.right-tools',this.game).classList.toggle('open')
         $('.tools-toggle',this.game).setAttribute('aria-expanded',String(open))
         break
       }
       case 'prev-car':case 'next-car':case 'seat':{
+        this.clearInput()
         const car=this.world.car+(k==='prev-car'?-1:k==='next-car'?1:0)
         this.world.passengerChoice(car,k==='seat'?!this.world.sitting:this.world.sitting)
         this.hud.view(this.world.mode,this.world.car,this.world.sitting)
+        this.playAudio()
         break
       }
       case 'speed':this.speed();break
@@ -213,13 +441,14 @@ export class Game {
       case 'assist':
         prefs.assist=!prefs.assist;s.driverAssist=prefs.assist;savePrefs()
         toast(prefs.assist?tr('ブレーキ補助をオンにしました','Brake assist on'):tr('ブレーキ補助をオフにしました','Brake assist off'),1800);break
-      case 'power':s.setNotch(s.notch+1);break
       // The brake key stops at full service braking; the emergency brake has its own control.
-      case 'brake':s.setNotch(Math.max(-8,s.notch-1));break
-      case 'neutral':s.setNotch(0);break
-      case 'emergency':s.setNotch(-9);break
+      case 'power':case 'brake':case 'neutral':case 'emergency':
+        if(s.mode==='ride')return
+        this.repeatKey='';this.releaseControl()
+        return this.setNotch(k==='neutral'?0:k==='emergency'?emergency:k==='power'?s.notch+1:Math.max(s.notch<=emergency?emergency:emergency+1,s.notch-1))
       case 'door':
         if(s.mode==='ride')return
+        this.repeatKey='';this.releaseControl()
         if(s.phase==='missed'||s.phase==='driving')s.recover()
         else s.useDoor()
         break
@@ -229,20 +458,54 @@ export class Game {
   key(ev:KeyboardEvent){
     if(this.stage==='off'||this.stage==='loading')return
     const code=ev.code
+    const target=ev.target as HTMLElement
+    if((code==='Space'||code==='Enter')&&target.closest('.share-actions,#leg-score,#pause-layer [data-do=records]')&&
+       !target.closest('[hidden]'))return
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(code)&&code!=='Tab')ev.preventDefault()
+    if(code==='KeyE'&&!this.platform&&this.sim.canAlight){
+      if(!ev.repeat)void this.alight()
+      return
+    }
+    if(this.stage==='finish'&&(code==='Digit2'||code==='KeyP')){
+      if(!ev.repeat)this.action('terminal-walk')
+      return
+    }
     if(code==='Escape'||code==='KeyP'){
       if(!ev.repeat)this.togglePause()
       return
     }
     if(this.stage!=='on')return
-    if(this.sim.mode==='ride'&&['KeyW','KeyS','KeyA','KeyD'].includes(code)){
+    if((this.platform||this.sim.mode==='ride'||this.world.riding&&this.sim.canAlight)&&
+      ['KeyW','KeyS','KeyA','KeyD','ShiftLeft'].includes(code)){
       this.keys.add(code);return
     }
-    if(ev.repeat&&!['KeyW','KeyS','ArrowUp','ArrowDown'].includes(code))return
-    if(ev.repeat&&performance.now()-this.lastCamera<105)return
-    if(ev.repeat)this.lastCamera=performance.now()
+    if(this.platform){
+      if(ev.repeat)return
+      const actions:Record<string,string>={KeyE:'board',KeyC:'takeover',KeyH:'hide',KeyT:'speed',KeyL:'line',KeyG:'chart',
+        KeyN:'skip',KeyR:'look',KeyX:'cross',KeyB:'sit'}
+      if(actions[code])this.action(actions[code])
+      return
+    }
+    if(code==='KeyK'||((ev.target as HTMLElement).id==='horn'&&(code==='Space'||code==='Enter'))){
+      ev.preventDefault()
+      if(!ev.repeat)this.startHorn(code)
+      return
+    }
+    const delta=notchStep(code,prefs.powerKey)
+    if(delta){
+      if(!this.sim.canSetNotch)return
+      if(ev.repeat&&(code!==this.repeatKey||performance.now()-this.lastStep<105))return
+      this.releaseControl()
+      this.repeatKey=code;this.lastStep=performance.now()
+      return this.setNotch(delta<0?Math.max(emergency+1,this.sim.notch-1):this.sim.notch+1)
+    }
+    if(ev.repeat)return
+    if((ev.target as HTMLElement).id==='mascon'&&['Home','End','ArrowLeft','ArrowRight'].includes(code)){
+      ev.preventDefault()
+      this.clearInput()
+      return this.setNotch(code==='Home'?emergency:code==='End'?fullPower:this.sim.notch+(code==='ArrowLeft'?-1:1))
+    }
     const mapping:Record<string,string>={
-      ArrowUp:'power',KeyW:'power',ArrowDown:'brake',KeyS:'brake',
       KeyN:'neutral',Space:'door',KeyB:'emergency',KeyC:'swap',KeyH:'hide',KeyT:'speed',KeyL:'line',KeyG:'chart'
     }
     if(mapping[code])return this.action(mapping[code])
@@ -250,60 +513,98 @@ export class Game {
     if(code==='Digit7'&&this.plan.line.code==='M1A')return this.view('road')
     if(code==='Digit6'&&this.plan.line.code==='M1A')return this.view('platform')
     if(/^Digit[1-5]$/.test(code))return this.view(views[Number(code.slice(-1))-1][0])
-    if(code==='KeyR')this.world.reset()
+    if(code==='KeyR'){this.releaseControl();this.world.reset()}
   }
   private pause(end=false){
     if(this.hud.hidden)this.hud.toggle()
     this.stage=end?'finish':'pause'
-    this.keys.clear();this.clearRepeat();this.playAudio()
-    this.hud.pause(end)
+    this.clearInput();this.playAudio()
+    if(this.platform)this.platform.pause()
+    else this.hud.pause(end)
   }
   autoPause(){
     if(this.stage==='on')this.pause()
   }
   get onMap(){return this.stage==='chart'}
+  toMap(){
+    if(this.stage!=='on'&&this.stage!=='pause'&&this.stage!=='finish')return
+    const s=this.sim
+    this.stage='chart';this.clearInput();this.playAudio()
+    if(this.platform)this.selectPlatform()
+    this.host.chart(s.course.line,s.course.chainage(s.position),this.platform?.current.dir??s.course.dir)
+  }
+  clearRecordNotice(){
+    if(this.platform)return
+    this.hud.clearRecordNotice()
+    if(this.stage==='pause'||this.stage==='finish')this.hud.pause(this.stage==='finish')
+  }
   refreshLanguage(){
     if(!this.hud||!this.world||this.stage==='off')return
     this.hud.refreshLanguage()
     this.world.refreshLanguage()
     this.hud.view(this.world.mode,this.world.car,this.world.sitting)
-    this.hud.update(this.rate)
-    if(this.stage==='pause'||this.stage==='finish')this.hud.pause(this.stage==='finish')
-    if(this.stage==='route')this.hud.route()
+    if(this.platform)this.platform.mount()
+    this.updateHud()
+    if(this.stage==='pause'||this.stage==='finish'){
+      if(this.platform)this.platform.pause()
+      else this.hud.pause(this.stage==='finish')
+    }
+    if(this.stage==='route')this.platform?this.platform.transferMenu():this.hud.route()
   }
   fromMap(){
     if(!this.onMap)return
+    reflectTrip(this.plan,this.platform?'platform':this.sim.mode)
     this.world.resize()
-    this.resume()
+    this.world.render()
+    if(!this.platform&&this.sim.phase==='end'&&!this.atEnd)this.pause(true)
+    else this.resume()
   }
   private togglePause(){
-    if(this.stage==='on')this.pause()
+    if(this.stage==='on')this.pause(!this.platform&&this.sim.phase==='end')
     else if(this.stage==='pause'||this.stage==='route')this.resume()
   }
   private route(){
-    this.stage='route';this.keys.clear();this.clearRepeat();this.hud.route();this.playAudio()
-  }
-  private resume(){
-    $('#route-layer').hidden=true;$('#pause-layer').hidden=true
-    this.stage='on';this.last=performance.now()
-    if(this.audioContext?.state==='suspended')void this.audioContext.resume().catch(()=>{})
+    this.stage='route';this.clearInput()
+    $('#pause-layer').hidden=true
+    if(this.platform)this.platform.transferMenu()
+    else this.hud.route()
     this.playAudio()
   }
-  applySettings(){
+  private resume(){
+    const focused=document.activeElement
+    if(focused instanceof HTMLElement&&focused.closest('#pause-layer,#route-layer'))focused.blur()
+    $('#route-layer').hidden=true;$('#pause-layer').hidden=true
+    this.stage='on';this.last=performance.now()
+    this.playAudio()
+  }
+  prepareLight(choice:typeof prefs.light){return this.world.prepareLight(choice)}
+  applySettings(light?:LightMode){
     if(!this.world||!this.sim)return
-    if(this.quality!==prefs.quality||this.light!==prefs.light){
-      this.world.updateSettings()
+    if(prefs.muted||!prefs.volume)this.stopHorn()
+    if(light||this.quality!==prefs.quality||this.light!==prefs.light){
+      this.world.updateSettings(light)
       this.quality=prefs.quality;this.light=prefs.light
       if(this.stage!=='loading')this.world.render()
     }
     this.sim.driverAssist=prefs.assist
-    if(this.stage==='pause'||this.stage==='finish')this.hud.pause(this.stage==='finish')
+    if(!this.platform&&(this.game.dataset.mascon!==prefs.mascon||this.game.dataset.powerKey!==prefs.powerKey)){
+      this.clearInput()
+      this.hud.controls()
+      this.hud.update(this.rate)
+    }
+    if(this.stage==='pause'||this.stage==='finish'){
+      if(this.platform)this.platform.pause()
+      else this.hud.pause(this.stage==='finish')
+    }
     this.playAudio()
   }
-  dispose(reuseAudio=false){
-    this.stage='off';this.abort.abort();cancelAnimationFrame(this.raf);this.clearRepeat()
+  dispose(reuse=false){
+    this.stopHorn()
+    this.stage='off';this.abort.abort();cancelAnimationFrame(this.raf)
     this.audio.dispose();this.voice.dispose()
-    if(!reuseAudio)void this.audioContext?.close().catch(()=>{})
-    this.world?.dispose();this.game.replaceChildren()
+    if(!reuse)endTripAudio(this.audioContext)
+    const keep=reuse&&this.world&&!this.world.renderer.getContext().isContextLost()
+    this.world?.dispose(!!keep);this.game.replaceChildren()
+    return keep?this.world.renderer:undefined
   }
 }

@@ -13,12 +13,6 @@ export type Profile = {tunnel:boolean;limit:number;curve:number;grade:number}
 const STEP=2
 const margin=500
 
-let promise:Promise<Tracks>|null=null
-export function loadTracks(){
-  if(typeof location!=='undefined' && new URLSearchParams(location.search).get('city')==='istanbul')return import('./m1a.ts').then(m=>m.tracks)
-  if(!promise) promise=fetch('./data/courses.json').then(r=>r.json()).catch(e=>{promise=null;throw e})
-  return promise!
-}
 const range=(arr:{d:number}[],d:number)=>segment(arr,d,s=>s.d)
 function mixAngle(a:number,b:number,t:number){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t}
 
@@ -49,6 +43,7 @@ export class Course {
   private curves:Float32Array
   private speed:Float32Array
   private advisory:Float32Array
+  private throughAdvisory?:Float32Array
   private tunnels:Uint8Array
   // Sign of the lateral offset to the opposing track, in driver coordinates.
   readonly opposingSide:Dir
@@ -139,6 +134,13 @@ export class Course {
     return swept+.06
   }
   travelIndex(i:number){return this.dir===1?i:this.stations.length-1-i}
+  needsExterior(start:number,end:number){
+    // Include both ends of the formation, overshoot recovery, the visible
+    // track batches and the portal/skyline lead-in. Zones follow travel order.
+    const margin=this.halfTrain+700
+    return this.track.zones.some(([d,under],i,zones)=>!under&&d<=end+margin&&
+      (zones[i+1]?.[0]??Infinity)>=start-margin)
+  }
   before(d:number){return this.stations[range(this.stations,d)]}
   nearest(d:number){const first=this.before(d),second=this.stations[first.index+1]; return d-first.d<second.d-d?first:second}
   surfaceLevel(d:number){
@@ -153,7 +155,29 @@ export class Course {
   private ix(d:number){return clamp(Math.round((d+margin)/STEP),1,this.x.length-2)}
   limit(d:number){return this.speed[this.ix(d)]}
   tunnel(d:number){return !!this.tunnels[this.ix(d)]}
-  suggested(d:number){return this.advisory[this.ix(d)]}
+  suggested(d:number,through=false){
+    const table=through?(this.throughAdvisory??=this.throughSpeeds()):this.advisory
+    return table[this.ix(d)]
+  }
+  private throughSpeeds(){
+    // On a non-stop leg a second bend may be under the leading car before
+    // the last car clears the first. Use the lowest advisory along the train.
+    // A rolling minimum keeps setup linear and each simulation step constant.
+    const guide=this.advisory,n=guide.length,radius=Math.ceil(this.halfTrain/STEP)
+    const result=new Float32Array(n),queue=new Int32Array(n)
+    let first=0,end=0,ahead=0
+    for(let i=0;i<n;i++){
+      while(ahead<n&&ahead<=i+radius){
+        while(end>first&&guide[queue[end-1]]>=guide[ahead])end--
+        queue[end++]=ahead++
+      }
+      while(queue[first]<i-radius)first++
+      const limit=guide[queue[first]]
+      // Let the target rise at a comfortable 0.45 m/s² after a restriction.
+      result[i]=i===0?limit:Math.min(limit,Math.sqrt((result[i-1]/3.6)**2+2*.45*STEP)*3.6)
+    }
+    return result
+  }
   curvature(d:number){return this.curves[this.ix(d)]}
   grade(d:number){const i=this.ix(d);return (this.y[i+1]-this.y[i-1])/(2*STEP)}
   frame(d:number):Frame{

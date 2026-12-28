@@ -1,8 +1,8 @@
 import type {Course,Platform} from '../course.ts'
 import {type Network,isToei,type Line,type Stop,mainCode} from '../lines.ts'
 import {canvasMap,font,latin,type Surfaces} from './materials.ts'
-import {displayLine,drawMark,drawOperator} from '../identity.ts'
-import {isEnglish} from '../i18n.ts'
+import {displayLine,displayText,drawMark,drawOperator} from '../identity.ts'
+import {isEnglish,serviceEnglish} from '../i18n.ts'
 type Ctx=CanvasRenderingContext2D
 const text=(c:Ctx,t:string,x:number,y:number,size:number,col:string,w:number,align:CanvasTextAlign='center',weight=700,en=false)=>{
   if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('city')==='istanbul'){
@@ -20,6 +20,7 @@ const arrow=(c:Ctx,x:number,y:number,dir:number,size:number,col:string)=>{
   const p= new Path2D('M-1 -.16H.39L0 -.56L.29 -.83L1.04 0L.29 .83L0 .56L.39 .16H-1Z')
   c.scale(size,size);c.fill(p);c.restore()
 }
+export type BoardService={type:string;destination:Stop;pass:boolean}
 // İstanbul platform boards use a condensed face with the Turkish capitals.
 const condensed='"Barlow Condensed",'+latin
 const upper=(name:string)=>name.toLocaleUpperCase('tr')
@@ -39,7 +40,7 @@ function fit(p:Ctx,label:string,x:number,y:number,size:number,width:number,color
   p.fillStyle=color;p.font=weight+' '+size+'px '+face;p.textAlign=align;p.textBaseline='middle'
   p.fillText(label,x,y,width)
 }
-export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>string)[]){
+export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>string)[],run?:BoardService,walkable=false,otherNumber?:string){
   const keys:string[]=[]
   const code=st.stop.code,line=c.line
   const route=displayLine(line.code)
@@ -50,9 +51,16 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
   const last=c.stations.at(-1)!.stop
   const links=Object.values(net).filter(l=>l.stops.some(s=>s.name===st.stop.name)&&l.code!==line.code&&l.code!=='Mb')
   const make=(id:string,w:number,h:number,draw:(ctx:Ctx,w:number,h:number)=>void,brightness=.97)=>{
-    const key=code+'_'+st.index+'_'+id
-    keys.push(key)
-    const paint=()=>kit.sign(key,canvasMap(w,h,draw),brightness)
+    // These signs share a line and a lifetime with the material kit. Keep
+    // station-specific canvases local so a discarded platform releases them.
+    const shared=['stop','operator','car'].includes(id)||id==='led'&&!walkable
+    const variant=id==='led'?[run?.type,run?.destination.code,run?.pass,run?.destination===st.stop].join('_'):''
+    const key=shared?'common_'+line.code+'_'+id+variant:code+'_'+st.index+'_'+id
+    if(!shared)keys.push(key)
+    if(kit.has(key))return key
+    // Static signs are painted once and read back for a WebGL texture.
+    // Keep the 2D canvas out of the live scene's GPU command queue.
+    const paint=()=>kit.has(key)?key:kit.sign(key,canvasMap(w,h,draw,true),brightness)
     if(queue)queue.push(paint)
     else paint()
     return key
@@ -114,7 +122,7 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     text(p,st.stop.en,w/2,920,27,'#fff',232,'center',510,true)
     p.fillStyle=line.color;p.fillRect(0,989,w,35)
   },.71)
-  const platform=make('platform',1280,256,(p,w,h)=>{
+  const direction=(id:string,number:string,next:Stop|undefined,last:Stop)=>make(id,1280,256,(p,w,h)=>{
     if(metro){
       // Navy station board hung above the platform.
       p.fillStyle='#17224f';p.fillRect(0,0,w,h)
@@ -132,6 +140,9 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     text(p,route.name,202,232,29,dark,427,'left',750)
     text(p,route.en,w-25,233,27,dark,544,'right',690,true)
   },1.23)
+  const platform=direction('platform',number,next,last)
+  const oppositePlatform=walkable&&st.side*c.opposingSide===1&&st.layout!=='stacked'&&prev?
+    direction('opposite-platform',otherNumber??(number==='1'?'2':'1'),prev,c.stations[0].stop):undefined
   const exit=make('exit',1024,256,(p,w,h)=>{
     p.fillStyle='#ffda27';p.fillRect(0,0,w,h)
     arrow(p,101,123,-Math.PI/2,71,'#101219')
@@ -170,7 +181,7 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
       options.slice(0,3).forEach((l,k)=>disc(p,l,x,392+k*43,20,l.code))
     })
   },.79)
-  const led=make('led',1024,256,(p,w,h)=>{
+  const drawBoard=(p:Ctx,w:number,h:number,board=run)=>{
     if(metro){
       // Blue departure screen: service, destination and minutes to the next two trains.
       const shade=p.createLinearGradient(0,0,0,h)
@@ -190,14 +201,32 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
       return
     }
     p.fillStyle='#060b0b';p.fillRect(0,0,w,h)
-    text(p,'先発',22,62,56,'#de8131',143,'left')
-    text(p,'各駅停車',205,62,57,'#50e298',271,'left')
-    text(p,last.name,750,62,61,'#f99730',503)
-    text(p,'Local',208,168,47,'#73d898',266,'left',570,true)
-    text(p,last.en,753,167,49,'#de8131',497,'center',580,true)
+    const dest=board?.destination??last,type=displayText(board?.type||'各駅停車')
+    if(board?.pass){
+      text(p,'電車が通過します',512,65,77,'#ff982d',900)
+      text(p,'TRAIN PASSING',512,177,60,'#ffd388',910,'center',720,true)
+    }else{
+      const end=dest===st.stop
+      text(p,end?'終着':'先発',22,62,56,'#de8131',143,'left')
+      text(p,type,205,62,57,'#50e298',271,'left')
+      text(p,dest.name,750,62,61,'#f99730',503)
+      text(p,end?'Terminus':serviceEnglish(type),25,168,47,'#73d898',449,'left',570,true)
+      text(p,dest.en,753,167,49,'#de8131',497,'center',580,true)
+    }
     for(let i=0;i<h;i+=5){p.fillStyle='#0008';p.fillRect(0,i,w,1.4)}
     for(let i=0;i<w;i+=5){p.fillStyle='#0006';p.fillRect(i,0,1,h)}
-  },1.8)
+  }
+  const led=make('led',1024,256,drawBoard,1.8)
+  const oppositeLed=oppositePlatform?make('opposite-led',1024,256,(p,w,h)=>
+    drawBoard(p,w,h,{type:'各駅停車',destination:c.stations[0].stop,pass:false}),1.8):undefined
+  const setService=(service:BoardService,opposite=false)=>{
+    const key=opposite?oppositeLed:led
+    if(!walkable||!key||!kit.has(key))return
+    const texture=kit.material(key).map!
+    const canvas=texture.image as HTMLCanvasElement
+    drawBoard(canvas.getContext('2d')!,canvas.width,canvas.height,service)
+    texture.needsUpdate=true
+  }
   const stopBoard=(p:Ctx,w:number,h:number)=>{
     p.fillStyle='#f4f4e9';p.fillRect(0,0,w,h)
     p.fillStyle='#18202c';p.fillRect(5,5,246,246)
@@ -262,5 +291,5 @@ export function signs(kit:Surfaces,c:Course,st:Platform,net:Network,queue?:(()=>
     p.fillStyle=red;p.textAlign='center';p.font='bold 33px Arial';p.fillText('M1B',X(14),494)
     p.fillStyle=ink;p.font='bold 28px Arial';p.textAlign='right';p.fillText(direction>0?'Atatürk Havalimanı  →':'Yenikapı  →',w-34,74)
   },.89)):[]
-  return {diagram,name,pole,platform,exit,map,led,stop,car,operator,refreshLanguage,dispose:()=>kit.remove(keys)}
+  return {diagram,name,pole,platform,exit,map,led,oppositePlatform,oppositeLed,stop,car,operator,setService,refreshLanguage,dispose:()=>kit.remove(keys)}
 }
