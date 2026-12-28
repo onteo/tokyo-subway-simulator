@@ -147,7 +147,17 @@ export function mergeSaved(net:Network,a:string|null,b:string|null):string|null{
       }
     }
     // Ties go to the earlier stop whichever device is read first.
-    for(const [leg,list] of marks)for(const mark of list.sort(earlier))improve(leg[mark.assisted?'assisted':'manual'],mark)
+    for(const [leg,list] of marks)for(const field of ['manual','assisted'] as const){
+      // Chosen outright, so the result cannot depend on the order the marks arrive in.
+      const own=list.filter(mark=>!!mark.assisted===(field==='assisted'))
+      if(!own.length)continue
+      // Ties follow the rule a saved book is read back by: the lower order, then the best score itself.
+      const score=own.slice().sort((x,y)=>y.score-x.score||x.order-y.order||earlier(x,y))[0]
+      const close=own.slice().sort((x,y)=>Math.abs(x.error)-Math.abs(y.error)||x.order-y.order||earlier(x,y))
+      const level=close.filter(m=>Math.abs(m.error)===Math.abs(close[0].error)&&m.order===close[0].order)
+      leg[field].score=score
+      leg[field].error=level.some(m=>m.at===score.at&&m.score===score.score&&m.error===score.error)?score:close[0]
+    }
     stats.legs=[...legs.values()].sort((x,y)=>x.from-y.from||x.to-y.to||(x.service<y.service?-1:x.service>y.service?1:0))
   }
   const seen=new Set<string>()

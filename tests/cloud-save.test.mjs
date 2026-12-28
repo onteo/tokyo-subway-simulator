@@ -49,3 +49,17 @@ test('a damaged cloud copy never harms the book on the phone',()=>{
   const phone=device();phone.drive(8,9,80)
   assert.equal(mergeSaved(net,phone.saved(),'{not json'),mergeSaved(net,phone.saved(),null))
 })
+test('equal stopping errors a millisecond apart still join the same way round',()=>{
+  // The clock ticks between the two devices: the case that used to depend on luck.
+  const real=Date.now
+  let now=1798495237817
+  Date.now=()=>now
+  try{
+    const phone=device(),tablet=device()
+    phone.drive(8,9,80);now++;phone.drive(9,10,88);tablet.drive(8,9,96)
+    const one=mergeSaved(net,phone.saved(),tablet.saved()),other=mergeSaved(net,tablet.saved(),phone.saved())
+    assert.equal(one,other)
+    assert.equal(mergeSaved(net,one,phone.saved()),one)
+    assert.equal(mergeSaved(net,one,null),one)
+  }finally{Date.now=real}
+})
