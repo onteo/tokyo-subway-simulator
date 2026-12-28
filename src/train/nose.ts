@@ -299,8 +299,11 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     strip(paint,band,-w,w,b+.5,b+.72,.011,42)
     // The lamp panel interrupts the band: red and white lamps either side of the set number.
     const px=.66*w
-    strip(paint,0x0c0f12,-px,px,b+.485,b+.735,.016,24)
-    strip(trim,0x23282c,-px,px,b+.735,b+.75,.02,24);strip(trim,0x23282c,-px,px,b+.47,b+.485,.02,24)
+    strip(paint,0x0c0f12,-px,px,b+.5,b+.735,.016,24)
+    strip(trim,0x23282c,-px,px,b+.735,b+.75,.02,24)
+    // Between the lamps and the bumper, a black sill that steps out part of the way.
+    strip(paint,0x101113,-w,w,b+.415,b+.5,.07,24)
+    m.patch(paint,0x1a1b1d,(u,v)=>{const x=mix(-w,w,u);return S(mix(.07,0,v))(x,b+.5)},24,1)
     // Red lenses dominate, bright at the outer end and deepening to cherry towards the middle;
     // the white lamp beside each is small.
     for(const d of sides){
@@ -315,14 +318,14 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     // Below it a dark grey bumper that leans in, and the dark recess over the coupler.
     // The bumper stands well proud under the lamps: a flat top, a face that leans in, a dark underside.
     const out=.2,foot=.1
-    m.patch(paint,0x47484a,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.47)},24,1)
-    m.patch(paint,0x3b3c3e,(u,v)=>{
+    m.patch(paint,0x5b5853,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.415)},24,1)
+    m.patch(paint,0x4d4a46,(u,v)=>{
       const x=mix(-w,w,u)
-      return S(mix(out,foot,v))(x,mix(b+.47,b+.2,v))
+      return S(mix(out,foot,v))(x,mix(b+.415,b+.2,v))
     },24,3)
     m.patch(paint,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.3,v))(x,b+.2)},24,1)
-    for(const d of sides)m.patch(paint,0x343537,(u,v)=>{
-      const y=mix(b+.47,b+.2,v)
+    for(const d of sides)m.patch(paint,0x403e3b,(u,v)=>{
+      const y=mix(b+.415,b+.2,v)
       return S(mix(mix(out,foot,v),0,u))(d*w,y)
     },1,3)
     // The lower third of the windscreen is blacked out; the destination glows there.
