@@ -387,13 +387,16 @@ export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
     // Seen through the windscreen either cab is black: its ceiling, the wall behind the driver
     // and the sides above and below their windows.
     const b=f.floor,black=0x0d0e0f,far=g.cabBack-.03,mid=(front+far)/2,len=far-front
-    m.box(lining,black,[0,ceiling-.012,mid],[(half-.13)*2,.02,len])
-    m.box(lining,black,[0,(b+ceiling)/2,far],[(half-.13)*2,ceiling-b,.02])
+    const dark:Finish=[.92,0,.02,0]
+    // The ceiling hangs under the saloon's light fittings, which run on through the cab,
+    // and takes no glow from them.
+    m.box(dark,black,[0,ceiling-.095,mid],[(half-.13)*2,.02,len])
+    m.box(dark,black,[0,(b+ceiling)/2,far],[(half-.13)*2,ceiling-b,.02])
     for(const s of sides){
-      m.box(lining,black,[s*(half-.135),(b+1.8+ceiling)/2,mid],[.02,ceiling-b-1.8,len])
-      m.box(lining,black,[s*(half-.135),b+.4,mid],[.02,.8,len])
+      m.box(dark,black,[s*(half-.135),(b+1.8+ceiling)/2,mid],[.02,ceiling-b-1.8,len])
+      m.box(dark,black,[s*(half-.135),b+.4,mid],[.02,.8,len])
       // Under the pale coving between wall and ceiling.
-      m.box(lining,black,[s*(half-.25),ceiling-.07,mid],[.26,.12,len])
+      m.box(dark,black,[s*(half-.25),ceiling-.09,mid],[.26,.16,len])
     }
   }
   const color=f.code==='G'?paris?0xdcdfdb:0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
@@ -401,9 +404,9 @@ export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
   const cap=(a:number,z:number):V=>[half*Math.sin(a),eave+crown*Math.pow(Math.max(0,Math.cos(a)),.58),z]
   if(paris&&cab){
     // The end of the saloon roof faces the raked glass; black it out on both faces.
-    for(const flip of [1,-1])m.patch(lining,0x0d0e0f,(u,v)=>{
+    for(const flip of [1,-1])m.patch([.92,0,.02,0],0x0d0e0f,(u,v)=>{
       const p=cap((flip*(u-.5))*Math.PI*.985,front-.014)
-      return [p[0],mix(ceiling-.05,p[1]-.006,v),p[2]]
+      return [p[0],mix(ceiling-.11,p[1]-.006,v),p[2]]
     },24,1)
   }
   if(g.round){roundedRoof(m,f,g,color,cab);return}
