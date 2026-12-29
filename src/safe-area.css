@@ -65,3 +65,9 @@
   #game .drive-bottom .views button{min-width:0;flex:1;padding-inline:0}
   #game .drive-bottom .dial{width:90px}
 }
+
+/* The city name stays beside the mark while the return button is shown: on a phone
+   there is room for it between the mark and the button. */
+@media (min-width:371px) and (max-width:559px){
+  html:not(:lang(ja)) #topbar:has(#continue:not([hidden])) .brand b{display:block;font-size:10.7px;letter-spacing:0;width:50px}
+}

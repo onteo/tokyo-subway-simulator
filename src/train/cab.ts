@@ -17,15 +17,17 @@ const panel=0x373e43
 const ivory=0xd4ceb8
 const bolt=0xbcbcb2
 
+// Paris: the driver sits on a raised floor, so desk and seat show well up the tall glass.
+const lift=paris?.22:0
 const driverX=(f:TrainSpec)=>-f.width*.215*drivingSide(f)
 export function cabPosition(f:TrainSpec){
-  return new Vector3(driverX(f),f.floor+1.357,-f.length/2+1.631)
+  return new Vector3(driverX(f),f.floor+lift+1.357,-f.length/2+1.631)
 }
 export function setMasterPosition(lever:Group,f:TrainSpec,notch:number){
   // Local +Z is towards the driver. Anchor the pointer in the slot and tilt
   // the exposed stem along the line from a pivot beneath the desk.
   const travel=clamp(notch,emergency,fullPower)*masterGate.pitch
-  lever.position.set(driverX(f)+masterGate.x,f.floor+masterGate.y,-f.length/2+masterGate.neutral+travel)
+  lever.position.set(driverX(f)+masterGate.x,f.floor+lift+masterGate.y,-f.length/2+masterGate.neutral+travel)
   lever.rotation.x=Math.atan(travel/.345)
 }
 // Hit test only on press. Keep the contact point under the finger even when
@@ -91,7 +93,8 @@ function instrument(m:CoachMesh,center:number,floor:number,front:number,label:st
   }
 }
 export function driverCab(m:CoachMesh,f:TrainSpec,g:CarSpace,unoccupied=false){
-  const b=f.floor,z=-f.length/2,d=drivingSide(f),x=cabPosition(f).x
+  const b=f.floor+lift,z=-f.length/2,d=drivingSide(f),x=cabPosition(f).x
+  if(lift)m.box(desk,0x1b1c1e,[0,b-lift/2,(z+.3+g.cabBack)/2],[(g.half-.14)*2,lift,g.cabBack-z-.3])
   const body=f.code==='G'?0x676959:f.code==='N'?0x978c7c:0x5b6265
   const L=x-.614,R=x+.614
   // An equipment pedestal under the console, then a single radiused main fascia.
