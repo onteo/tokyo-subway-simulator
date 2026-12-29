@@ -1,4 +1,4 @@
-import {abroad,istanbul,paris} from './region.ts'
+import {abroad,citiesUnseen,istanbul,paris,parisIsNew} from './region.ts'
 import {$,action,icon} from './ui.ts'
 import {tr,local,currentLanguage} from './i18n.ts'
 import {fullscreenButton} from './display.ts'
@@ -42,7 +42,7 @@ export function renderChrome(onMap=false){
   const language=currentLanguage()
   // İstanbul is offered in Turkish and English, Tokyo in all three.
   const cities:[boolean,string,string,string][]=[
-    [!abroad,'?lang='+language,'Tokyo',tr('13路線','13 lines','13 hat')],
+    [!abroad,'?city=tokyo&lang='+language,'Tokyo',tr('13路線','13 lines','13 hat')],
     [istanbul,'?city=istanbul&lang='+(language==='ja'?'en':language),'İstanbul',tr('M1A・18駅','M1A · 18 stations','M1A · 18 istasyon')],
     [paris,'?city=paris&lang='+(language==='ja'?'en':language),'Paris',tr('6号線・28駅','Line 6 · 28 stations','6. hat · 28 istasyon')]
   ]
@@ -51,10 +51,10 @@ export function renderChrome(onMap=false){
   $('#markers').setAttribute('aria-label',tr('東京の地下鉄路線図。駅・列車をクリックして選択できます。','Tokyo subway map. Select a station or train.'))
   $('#topbar').innerHTML=`
     <button type="button" class="brand${abroad?' wide':''}" data-do="cities" aria-haspopup="menu" aria-expanded="false" aria-label="${tr('都市を選ぶ','Choose a city','Şehir seç')}">
-      <img src="./mark.png" width="37" height="37" alt=""><div><b>${istanbul?'İSTANBUL METRO':paris?'PARIS MÉTRO':local('TOKYO SUBWAY')}</b><span>${local('SIMULATOR')}</span></div>${icon('ChevronDown',18)}
+      <img src="./mark.png" width="37" height="37" alt=""><div><b>${istanbul?'İSTANBUL METRO':paris?'PARIS MÉTRO':local('TOKYO SUBWAY')}</b><span>${local('SIMULATOR')}</span></div>${icon('ChevronDown',18)}${citiesUnseen()?'<i class="fresh"></i>':''}
     </button>
     <div id="cities" class="glass" role="menu" hidden>${cities.map(([here,href,name,detail])=>
-      `<a role="menuitem" href="${href}" ${here?'aria-current="true"':''}><b>${name}</b><small>${detail}</small>${here?icon('Check',17):''}</a>`).join('')}</div>
+      `<a role="menuitem" href="${href}" ${here?'aria-current="true"':''}><b>${name}${name==='Paris'&&parisIsNew()?`<em>${tr('新登場','New','Yeni')}</em>`:''}</b><small>${detail}</small>${here?icon('Check',17):''}</a>`).join('')}</div>
     <nav aria-label="${tr('メイン','Main')}">
       <button id="continue" data-do="continue" aria-label="${tr('走行に戻る','Return to train')}" ${onMap?'':'hidden'}>${icon('Play',15)}<b>${tr('走行に戻る','Resume')}</b><strong>${tr('戻る','Back')}</strong></button>
       <button data-do="map-home" class="current">${icon('MapIcon',17)}<span>${tr('路線マップ','Network map')}</span></button>

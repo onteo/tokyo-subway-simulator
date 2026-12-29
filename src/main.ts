@@ -1,4 +1,4 @@
-import {istanbul,paris} from './region.ts'
+import {istanbul,paris,sawCities} from './region.ts'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/noto-sans-jp'
 import '@fontsource/barlow-condensed/600.css'
@@ -486,6 +486,7 @@ async function init(){
   }
   function cities(open=$('#cities').hidden){
     $('#cities').hidden=!open
+    if(open){sawCities();$('.brand .fresh')?.remove()}
     $('.brand').setAttribute('aria-expanded',String(open))
   }
   function execute(k:string){
