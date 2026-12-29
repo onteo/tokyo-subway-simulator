@@ -211,7 +211,7 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     },columns,4)
   }
   const lowerColor=c==='E'?band:c==='I'?band:paris?0x0b0d0f:body
-  const topColor=c==='G'?paris?body:band:c==='I'?band:c==='E'?band:body
+  const topColor=c==='G'?paris?0x45433f:band:c==='I'?band:c==='E'?band:body
   const rimColor=c==='I'||c==='T'||c==='Y'||c==='F'||c==='Z'?band:paris?0x2b3034:body
   const mask=c==='M1A'?body:c==='G'?paris?0x45433f:0x241d22:c==='H'?0x14212d:maskBlack
   if(c==='E'){
@@ -324,13 +324,14 @@ export function nose(m:CoachMesh,f:TrainSpec,g:CarSpace,rear:boolean) {
     }
     // The bumper stands well proud under the lamps: a flat top, a face that leans in, a dark underside.
     const out=.2,foot=.1
-    m.patch(paint,0x625f5a,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.415)},24,1)
-    m.patch(paint,0x56534e,(u,v)=>{
+    const matt:Finish=[.9,0,.045,0]
+    m.patch(matt,0x625f5a,(u,v)=>{const x=mix(-w,w,u);return S(mix(out,0,v))(x,b+.415)},24,1)
+    m.patch(matt,0x56534e,(u,v)=>{
       const x=mix(-w,w,u)
       return S(mix(out,foot,v))(x,mix(b+.415,b+.13,v))
     },24,3)
-    m.patch(paint,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.3,v))(x,b+.13)},24,1)
-    for(const d of sides)m.patch(paint,0x403e3b,(u,v)=>{
+    m.patch(matt,0x18191b,(u,v)=>{const x=mix(-w,w,u);return S(mix(foot,-.3,v))(x,b+.13)},24,1)
+    for(const d of sides)m.patch(matt,0x403e3b,(u,v)=>{
       const y=mix(b+.415,b+.13,v)
       return S(mix(mix(out,foot,v),0,u))(d*w,y)
     },1,3)

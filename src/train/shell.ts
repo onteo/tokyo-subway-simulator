@@ -392,11 +392,20 @@ export function roof(m:CoachMesh,f:TrainSpec,g:CarSpace,cab:boolean){
     for(const s of sides){
       m.box(lining,black,[s*(half-.135),(b+1.8+ceiling)/2,mid],[.02,ceiling-b-1.8,len])
       m.box(lining,black,[s*(half-.135),b+.4,mid],[.02,.8,len])
+      // Under the pale coving between wall and ceiling.
+      m.box(lining,black,[s*(half-.25),ceiling-.07,mid],[.26,.12,len])
     }
   }
   const color=f.code==='G'?paris?0xdcdfdb:0xa52c29:f.code==='M'?0xd41424:'E'.includes(f.code)?0xa09a94:tint(f.body,.76)
   const crown=f.height-eave
   const cap=(a:number,z:number):V=>[half*Math.sin(a),eave+crown*Math.pow(Math.max(0,Math.cos(a)),.58),z]
+  if(paris&&cab){
+    // The end of the saloon roof faces the raked glass; black it out on both faces.
+    for(const flip of [1,-1])m.patch(lining,0x0d0e0f,(u,v)=>{
+      const p=cap((flip*(u-.5))*Math.PI*.985,front-.014)
+      return [p[0],mix(ceiling-.05,p[1]-.006,v),p[2]]
+    },24,1)
+  }
   if(g.round){roundedRoof(m,f,g,color,cab);return}
   m.patch(painted(f),color,(u,v)=>cap((u-.5)*Math.PI,mix(front,back,v)),m.detailed?32:14,1)
   m.box(lining,0xe7e6e0,[0,ceiling+.016,(front+back)/2],[(half-.24)*2,.038,back-front])
