@@ -1,7 +1,7 @@
 import type { Stop } from './lines.ts'
 
 // Lines with recorded next-station announcements in public/audio/voice/<line>/<stop code>.mp3.
-const voiced = new Set(['M1A', ...'GMHTCYZNFAISE', 'Mb'])
+const voiced = new Set(['M1A', 'L6', ...'GMHTCYZNFAISE', 'Mb'])
 const tracks = ['night.mp3', 'calm.mp3']
 
 async function clip(ctx:AudioContext, path:string, signal?:AbortSignal) {
@@ -13,7 +13,9 @@ async function clip(ctx:AudioContext, path:string, signal?:AbortSignal) {
 }
 
 /** Next-station announcements through the car's speakers: a chime, then the
- *  local language, then English at interchanges and the last station. */
+ *  local language, then English at interchanges and the last station.
+ *  Paris has no chime and says nothing on leaving: the name is called once, rising,
+ *  as the train runs in, and once more, falling, as it stops. */
 export class Announcer {
   private readonly abort = new AbortController()
   private readonly out?:GainNode
@@ -47,6 +49,7 @@ export class Announcer {
    *  courtesy notice follows the station, never the same one twice running. */
   next(stop:Stop, from?:Stop) {
     this.named = ''
+    if (this.line === 'L6') return
     const files = [stop.code]
     let extra = ''
     if (this.line === 'M1A' && from) {
@@ -56,12 +59,16 @@ export class Announcer {
     this.say(files, true, 3.5, extra)
   }
   /** On the approach, after a chime: the station's name. */
-  approach(stop:Stop) { this.say([stop.code + '-n'], true, 0) }
-  /** As the doors open: the station's name again. */
-  arrived(stop:Stop) {
+  approach(stop:Stop) {
+    if (this.line === 'L6') this.say([stop.code + '-a'], false, 0)
+    else this.say([stop.code + '-n'], true, 0)
+  }
+  /** As the doors open: the station's name again, and in Paris the word that the train ends here. */
+  arrived(stop:Stop, last = false) {
     // Once a stop: reopening the doors at the same platform says nothing more.
     if (this.named === stop.code) return
-    this.named = stop.code; this.say([stop.code + '-n'], false, .2)
+    this.named = stop.code
+    this.say(this.line === 'L6' && last ? [stop.code + '-n', 'terminus'] : [stop.code + '-n'], false, .2)
   }
   /** Plays the clips one after another, each behind the chime when `bell` is set.
    *  `extra` is added only after a short station call, so it ends well before the next platform. */
@@ -88,7 +95,7 @@ export class Announcer {
             this.playing.push(source)
             at += buffer.duration + .25
           }
-          at += .9
+          at += this.line === 'L6' ? .35 : .9
         }
       } catch (error) {
         if (!this.abort.signal.aborted) console.warn('Announcement unavailable', error instanceof Error ? error.message : error)

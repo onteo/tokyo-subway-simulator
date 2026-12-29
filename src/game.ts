@@ -93,7 +93,7 @@ export class Game {
       this.audio.event(name,this.sim)
       if(name==='depart')this.voice.next(this.sim.target.stop,this.sim.current.stop)
       else if(name==='approach')this.voice.approach(this.sim.target.stop)
-      else if(name==='opened')this.voice.arrived(this.sim.current.stop)
+      else if(name==='opened')this.voice.arrived(this.sim.current.stop,this.sim.current.i===this.sim.course.stations.at(-1)!.i)
       if(name==='arrival'){
         const s=this.sim,result=s.results.at(-1)!
         const update=this.host.records.arrive(this.plan,result,s.distanceTravelled-counted,
