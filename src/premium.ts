@@ -1,5 +1,5 @@
 import {Capacitor} from '@capacitor/core'
-import type {Journey} from './lines.ts'
+import {destIndex,type Journey} from './lines.ts'
 
 /** Free and Premium. The free game has two Tokyo lines and three-stop rides on
  *  İstanbul's M1A; one purchase opens every line, whole-line rides and the
@@ -29,13 +29,18 @@ function set(value:boolean){
 export const isPremium=()=>!gated||owned
 export const lineLocked=(code:string)=>!isPremium()&&code!=='M1A'&&code!=='L6'&&!freeLines.has(code)
 export const featureLocked=(_feature:Feature)=>!isPremium()
-/** A free ride on M1A ends three stops on; Premium runs to the terminal. */
+/** A free ride on M1A or Line 6 ends three stops on, whether it starts at a platform or
+ *  aboard a train picked from the map; Premium runs to the end of the service. */
 export function fairJourney(plan:Journey):Journey{
   // A plan kept from before the purchase loses its short end.
   if(isPremium())return plan.last===undefined?plan:{...plan,last:undefined}
-  if(plan.line.code!=='M1A'&&plan.line.code!=='L6'||plan.train)return plan
-  const end=plan.dir>0?plan.line.stops.length-1:0,last=plan.start+plan.dir*trialStops
-  return (plan.dir>0?last<end:last>end)?{...plan,last}:plan
+  return shortened(plan)
+}
+/** The trial rule on its own, apart from who owns what. */
+export function shortened(plan:Journey):Journey{
+  if(plan.line.code!=='M1A'&&plan.line.code!=='L6')return plan
+  const end=destIndex(plan),last=plan.start+plan.dir*trialStops
+  return (plan.dir>0?last<end:last>end)?{...plan,last}:plan.last===undefined?plan:{...plan,last:undefined}
 }
 
 const store=()=>import('@capgo/native-purchases')
