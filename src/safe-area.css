@@ -71,3 +71,9 @@
 @media (min-width:371px) and (max-width:559px){
   html:not(:lang(ja)) #topbar:has(#continue:not([hidden])) .brand b{display:block;font-size:10.7px;letter-spacing:0;width:50px}
 }
+/* Just above the narrowest phones the bar is full once the return button shows:
+   the city button gives its offset back and the bar its side padding. */
+@media (min-width:390px) and (max-width:401px){
+  html #topbar:has(#continue:not([hidden])){padding-inline:6px}
+  html #topbar:has(#continue:not([hidden])) button.brand{margin-left:0}
+}
