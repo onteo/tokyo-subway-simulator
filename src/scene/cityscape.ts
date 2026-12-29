@@ -9,7 +9,7 @@ import {Batch,random,PI,tint} from './geometry.ts'
 import {streetReach} from './highway.ts'
 import {canvasMap,type LightMode, type Surfaces} from './materials.ts'
 import type {Course} from '../course.ts'
-import {crossings,gardens,kept,seine,towerAlong,type Crossing} from './seine-layout.ts'
+import {beside,crossings,gardens,kept,seine,towerAlong,type Crossing} from './seine-layout.ts'
 import {clamp} from '../lines.ts'
 import {paris} from '../region.ts'
 
@@ -421,11 +421,12 @@ export class Skyline{
     if(this.floor)this.floor.visible=active
     for(const [key,b] of this.built)if(!need.has(key)){b.dispose();this.built.delete(key)}
   }
-  /** The wide floor: under the river bed near water, elsewhere below the rails. In Paris the
+  /** The wide floor: under the river bed and the tunnels near water, elsewhere below the rails. In Paris the
    * streets are level, so it never rises above them. */
   private ground(d:number,y:number){
     if(this.c.line.code==='L6'){
-      if(this.rivers.some(q=>d>q.from-760&&d<q.to+760))return seine.water-1.6
+      const river=beside(this.rivers,d)
+      if(river)return river.bed
       return Math.min(y-8.4,this.c.surfaceLevel(d)-.35)
     }
     return this.c.track.water?.some(([a,b])=>a-225<d&&d<b+220)?Math.min(-5,y-10):y-8.4

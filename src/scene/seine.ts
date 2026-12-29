@@ -3,11 +3,11 @@ import type {Course} from '../course.ts'
 import {Batch,random} from './geometry.ts'
 import {model} from './models.ts'
 import type {LightMode,Surfaces} from './materials.ts'
-import {crossings,gardens,seine,towerAcross,towerAlong,type Crossing} from './seine-layout.ts'
+import {crossings,gardens,opening,seine,towerAcross,towerAlong,type Crossing} from './seine-layout.ts'
 import {ashlar,grain,setts,spotlight,weathered} from './seine-textures.ts'
 import {seinePixel,seineVertex} from './seine-water.ts'
 
-const {water,low,street,road,wall,kerb,far,back,length,trees,pitch,lampPitch,lampHeight}=seine
+const {water,low,street,road,wall,kerb,far,back,length,reach:sight,trees,pitch,lampPitch,lampHeight}=seine
 type Sheet='wall'|'paved'|'plain'|'grass'
 const size:Record<Sheet,[number,number]>={wall:[12,6],paved:[4,4],plain:[7,7],grass:[9,9]}
 /** Collects flat faces in river coordinates (along, height, across) into one mesh for each sheet. */
@@ -112,8 +112,6 @@ export class Seine{
     const {skyRotation,radiance,keyDirection,airScatter,periods}=kit.daylight.uniforms
     this.shared={phase:{value:0},travel:{value:0},gild:{value:new T.Vector2()},skyRotation,radiance,keyDirection,airScatter,periods}
   }
-  /** Is a riverside in view, or so near that the wide ground of the city must stay below it? */
-  near(d:number){return this.crossings.some(q=>d>q.from-760&&d<q.to+760)}
   /** Light of the tower on the water: its gold, and the flicker of its lamps. */
   gild(gold:number,flicker:number){(this.shared.gild.value as T.Vector2).set(gold,flicker)}
   update(d:number,time:number,mode:LightMode,speed:number,plain:boolean){
@@ -132,7 +130,7 @@ export class Seine{
       this.shade.opacity=mode==='day'?.55:.4
     }
     for(const [i,q] of this.crossings.entries()){
-      const shown=d>q.from-760&&d<q.to+760
+      const shown=d>q.from-sight&&d<q.to+sight
       if(shown&&!this.parts[i])this.parts[i]=this.build(q,i,plain)
       const part=this.parts[i]
       if(!part)continue
@@ -153,19 +151,6 @@ export class Seine{
     this.sheets={wall:weathered(maps.wall,.3),paved:weathered(maps.paved,.28),plain:weathered(maps.plain,.3),grass:weathered(maps.grass,.42)}
     this.owned.push(...Object.values(maps),glow,...Object.values(this.sheets))
     return this.sheets
-  }
-  /** Where the street behind a bank must stay open, because the line passes under it there. */
-  private openings(q:Crossing,bank:1|-1){
-    let from=Infinity,to=-Infinity,left=0,right=0
-    for(let t=0;t<900;t+=6){
-      const d=bank>0?q.to+t:q.from-t
-      if(d<0||d>this.c.length||!this.c.tunnel(d))continue
-      const p=this.c.frame(d)
-      if(p.y>5||p.y<-7.5)continue
-      const dx=p.x-q.x,dz=p.z-q.z,along=dx*Math.cos(q.yaw)-dz*Math.sin(q.yaw)
-      from=Math.min(from,t);to=Math.max(to,t);left=Math.min(left,along);right=Math.max(right,along)
-    }
-    return from>to?undefined:{from:from-8,to:to+8,left:left-9,right:right+9}
   }
   private build(q:Crossing,index:number,plain:boolean){
     const sheets=this.materials(),{half}=q,root=new T.Group(),m=new Masonry(),rng=random(7001+index*97)
@@ -207,7 +192,7 @@ export class Seine{
       }else place(posts,a,h+tall*.27,across,.42,tall*.54,.42)
     }
     for(const bank of [-1,1] as const){
-      const hole=this.openings(q,bank),cut=hole&&hole.from<back?hole:undefined
+      const hole=opening(this.c,q,bank),cut=hole&&hole.from<back?hole:undefined
       for(const [a,z] of cut?[[-length,cut.left],[cut.right,length]]:[[-length,length]]){
         const band=(sheet:Sheet,o0:number,h0:number,o1:number,h1:number,first:number,last=first)=>m.band(sheet,bank,a,z,half,o0,h0,o1,h1,first,last)
         // Low quay: slimy at the waterline, bleached above, a broad granite edge, then setts.

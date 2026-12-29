@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {Course} from '../src/course.ts'
 import {parisNetwork,parisTracks} from '../src/paris.ts'
-import {crossings,gardens,kept,local,roadway,seine,towerAcross,towerAlong} from '../src/scene/seine-layout.ts'
+import {beside,crossings,gardens,kept,local,opening,roadway,seine,towerAcross,towerAlong} from '../src/scene/seine-layout.ts'
 import {sparkleSeconds,sparkling} from '../src/scene/eiffel.ts'
 
 const fetched=globalThis.fetch
@@ -59,4 +59,27 @@ test('the tower flashes on the hour and once for each night train, never by day'
   assert.equal(sparkling('night',30,10),true)
   assert.equal(sparkling('night',30,sparkleSeconds+1),false)
   assert.equal(sparkling('night',30,Infinity),false)
+})
+
+test('no sheet of ground crosses a tunnel beside the Seine',()=>{
+  for(const dir of [1,-1]){
+    const c=course(dir),list=crossings(c)
+    let seen=0
+    for(let d=0;d<c.length;d+=5){
+      const q=beside(list,d)
+      if(!q)continue
+      // The wide floor follows the train: it stays below the rails of every tunnel in sight.
+      for(let e=Math.max(0,d-300);e<Math.min(c.length,d+300);e+=5)if(c.tunnel(e)){
+        seen++
+        assert.ok(q.bed<c.frame(e).y-2,`floor ${q.bed} at ${d} against rails ${c.frame(e).y} at ${e}, dir ${dir}`)
+      }
+      // The street behind the quays is open wherever the tunnel, with its walls, passes through it.
+      const p=c.frame(d)
+      if(!c.tunnel(d)||p.y>1.5||p.y<-6)continue
+      const [along,across]=local(q,p.x,p.z),off=Math.abs(across)-q.half,hole=opening(c,q,Math.sign(across))
+      if(off<seine.back)continue
+      assert.ok(hole&&off>hole.from&&off<hole.to&&along>hole.left+6&&along<hole.right-6,`street closed at ${d}, dir ${dir}`)
+    }
+    assert.ok(seen>100)
+  }
 })
