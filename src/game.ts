@@ -82,7 +82,7 @@ export class Game {
   private light=prefs.light
   constructor(net:Network,plan:Journey,mode:StartMode,audio:AudioContext|undefined,host:Host){
     this.net=net;this.plan={...plan};this.mode=mode;this.host=host
-    this.audioContext=audio;this.audio=new RailAudio(audio,plan.line);this.voice=new Announcer(audio,plan.line.code);this.crowd=new Murmur(audio)
+    this.audioContext=audio;this.audio=new RailAudio(audio,plan.line);this.voice=new Announcer(audio,plan.line.code);this.crowd=new Murmur(audio,plan.line.code)
     this.game=$('#game')
   }
   private trackArrivals(){

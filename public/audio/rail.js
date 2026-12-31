@@ -334,6 +334,16 @@ export class RailMixer {
       voice.enable(this.regions[key], 0, 1, 0, 0, Infinity, true)
       voice.cursor = (.5 + .48*this.random()) * voice.frames
     }
+    // İstanbul's cars carry recorded traction: a gear whine that climbs with speed and a
+    // chopper buzz under load. They take the place of most of the synthesized motor.
+    if (this.code === 'M1A' && this.regions.traction1 && this.regions.traction2) {
+      for (const key of ['traction1','traction2']) {
+        const voice = this.loop[key] = new Sample()
+        voice.enable(this.regions[key], 0, 1, 0, 0, Infinity, true)
+        voice.cursor = this.random() * voice.frames
+      }
+      this.sampled = true
+    }
   }
   play(key, level, pitch = 1, pan = 0, at = this.time, duration = Infinity, door = false) {
     if (!this.samples) return
@@ -552,6 +562,8 @@ export class RailMixer {
     const tube = tunnel * (1 - .69 * station)
     const cabin = 1 - outside * .72 - window*.13
     const pace = .82 + .19 * run
+    // Where the traction is recorded, the shared rolling loops step back behind it.
+    const shared = this.sampled ? .62 : 1
     const platform = station * (.12 + .37 * opening + outside * .58 + window*.14) * (1-.32*cab-.27*this.front)
     const slow = movement * (1-.58*fast) * (.24 + .23*run) * (1-.34*outside)
     const rail = movement * (.07 + run*.43) * (.81 + .25*tube) * (1-.44*outside)
@@ -564,9 +576,17 @@ export class RailMixer {
     const pressure = .83 + .17 * sin(.44*this.liveTime)**2
     const friction = (braking * pressure * .22 + flange * .071) * (.86 + .33*outside + .18*window)
     field.vent.mix(data, left, right, offset, size, t, ratio, cabin*(.193 + .021*lfo), .997, -.04)
+    if (this.sampled) {
+      const load = unit(this.power + .7 * unit(brake*1.2) * ramp(.9, 3, speed))
+      const heard = 1 - .38*outside - .12*cab
+      const whine = movement * (.07 + .43*load) * (.5 + .5*run) * heard
+      const buzz = load * (1 - .7*ramp(7, 17, speed)) * ramp(.05, 1.2, speed + 2*this.power) * heard
+      field.traction1.mix(data, left, right, offset, size, t, ratio, 1.6*whine, .4 + 1.02*run, .12)
+      field.traction2.mix(data, left, right, offset, size, t, ratio, .8*buzz, .88 + .3*run, -.1)
+    }
     field.platform.mix(data, left, right, offset, size, t, ratio, platform, .985, side*.29)
-    field.roll.mix(data, left, right, offset, size, t, ratio, slow*rough, .7 + run*.52, .09)
-    field.rail.mix(data, left, right, offset, size, t, ratio, rail*rough, .67 + run*.46, -.19)
+    field.roll.mix(data, left, right, offset, size, t, ratio, slow*rough*shared, .7 + run*.52, .09)
+    field.rail.mix(data, left, right, offset, size, t, ratio, rail*rough*shared, .67 + run*.46, -.19)
     field.roar.mix(data, left, right, offset, size, t, ratio, roar*rough, pace*.986, .16)
     field.draft.mix(data, left, right, offset, size, t, ratio, draft*rough, .8 + run*.37, side*.29*window)
     field.flange.mix(data, left, right, offset, size, t, ratio, flange * (this.tyres ? .1 : this.linear ? .53 : .31),
@@ -643,6 +663,7 @@ export class RailMixer {
     const phaseDelta = (motorStep - this.lastNote) / size
     const wheels = wheelHz * inv
     const converter = (.95 + .29*outside - .1*cab - .3*this.front)
+    const synthetic = this.sampled ? .2 : 1
     for (let i = offset, end = offset + size; i < end; i++) {
       const noise = this.random()
       const other = this.random()
@@ -677,7 +698,7 @@ export class RailMixer {
       const pwm = smooth(sin(this.inverter), sin(this.hf), swap)
       const inverter = magnetic * pwm * (.82 + .79*sin(3*p) + .26*sin(6*p))
       const gearSound = mesh * (sin(this.mesh + rotorWobble) + .32*sin(2*this.mesh - rotorWobble)) * (1 + .2*sin(this.wheel*4))
-      const motor = converter * (housing*poles + inverter + gearSound)
+      const motor = converter * (housing*poles + inverter + gearSound) * synthetic
       const bogie = (this.floor - this.bass) * bass * (1+.097*sin(this.wheel*2))
       const wheelImpact = this.impact * (.83*(this.floor-this.bass) + .16*this.contact)
         + this.ringing * (.045*sin(this.metal) + .024*sin(3*this.metal) + .041*noise)
@@ -779,6 +800,8 @@ class PlatformTrack extends RailMixer {
     super(parent.rate, { code:parent.code, length:parent.length })
     this.seed ^= dir < 0 ? 0x9e3779b9 : 0x53bb91fe
     this.bank(parent.source)
+    // A train heard from the platform keeps the synthesized motor.
+    this.sampled = false
     this.l = new Float32Array(128)
     this.r = new Float32Array(128)
     this.outside = 1

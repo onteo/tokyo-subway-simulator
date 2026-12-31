@@ -56,7 +56,7 @@ test('all loops and cues fit inside the distributed PCM16 stereo bank', () => {
     previous = start + frames
     assert.ok(previous * 4 + 44 <= bank.length)
   }
-  assert.equal(Object.keys(index.regions).length, 23)
+  assert.equal(Object.keys(index.regions).length, 25)
 })
 
 test('finite, bounded, non-mono audio for all lines and the branch', () => {
