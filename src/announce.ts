@@ -141,7 +141,7 @@ export class Murmur {
     const { ctx, out } = this
     if (!ctx || !out) return
     const on = seated && volume > 0
-    out.gain.setTargetAtTime(on ? volume * .2 : 0, ctx.currentTime, on ? .6 : .12)
+    out.gain.setTargetAtTime(on ? volume * .6 : 0, ctx.currentTime, on ? .6 : .12)
     if (on && !this.heard) { this.heard = true; this.begin() }
   }
   private begin() {
@@ -163,7 +163,7 @@ export class Murmur {
       this.source = new AudioBufferSourceNode(ctx, { buffer, loop:true, playbackRate:.96 + Math.random() * .08 })
       this.source.connect(entry); this.source.start(now, Math.random() * buffer.duration)
     }
-    swell.gain.setTargetAtTime(quiet ? 0 : .35 + Math.random() * .65, now, quiet ? 2.5 : 4)
+    swell.gain.setTargetAtTime(quiet ? 0 : .45 + Math.random() * .55, now, quiet ? 2.5 : 4)
     const seconds = quiet ? 15 + Math.random() * 30 : 25 + Math.random() * 50
     this.timer = window.setTimeout(() => {
       // A quiet stretch lets the next one start with the other group.
