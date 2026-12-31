@@ -113,6 +113,71 @@ export class Announcer {
   }
 }
 
+/** Passengers talking somewhere down the car, heard from a seat or by the window and never in
+ *  the cab. It comes and goes: a few minutes of talk, a quiet car, another group. The two
+ *  loops are generated walla with no words to follow. */
+export class Murmur {
+  private readonly abort = new AbortController()
+  private readonly out?:GainNode
+  private readonly swell?:GainNode
+  private loops?:Promise<AudioBuffer[]>
+  private source?:AudioBufferSourceNode
+  private timer = 0
+  private heard = false
+
+  constructor(private ctx:AudioContext | undefined) {
+    if (!ctx) return
+    const high = new BiquadFilterNode(ctx, { type:'highpass', frequency:190 })
+    const low = new BiquadFilterNode(ctx, { type:'lowpass', frequency:3300 })
+    this.swell = new GainNode(ctx, { gain:0 })
+    this.out = new GainNode(ctx, { gain:0 })
+    high.connect(low).connect(this.swell).connect(this.out).connect(ctx.destination)
+    this.entry = high
+  }
+  private entry?:AudioNode
+
+  /** Full among the seats, silent in the cab and from outside. */
+  level(volume:number, seated:boolean) {
+    const { ctx, out } = this
+    if (!ctx || !out) return
+    const on = seated && volume > 0
+    out.gain.setTargetAtTime(on ? volume * .34 : 0, ctx.currentTime, on ? .6 : .12)
+    if (on && !this.heard) { this.heard = true; this.begin() }
+  }
+  private begin() {
+    const { ctx } = this
+    if (!ctx) return
+    this.loops = Promise.all(['voice/crowd1.mp3', 'voice/crowd2.mp3'].map(file => clip(ctx, file, this.abort.signal)))
+    this.loops.then(() => this.turn(), error => {
+      if (!this.abort.signal.aborted) console.warn('Passenger voices unavailable', error instanceof Error ? error.message : error)
+    })
+  }
+  /** One stretch of talk or of quiet, then the next. */
+  private async turn() {
+    const { ctx, swell, entry } = this
+    if (!ctx || !swell || !entry || !this.loops || this.abort.signal.aborted || ctx.state === 'closed') return
+    const loops = await this.loops
+    const quiet = Math.random() < .28, now = ctx.currentTime
+    if (!quiet && !this.source) {
+      const buffer = loops[Math.floor(Math.random() * loops.length)]
+      this.source = new AudioBufferSourceNode(ctx, { buffer, loop:true, playbackRate:.96 + Math.random() * .08 })
+      this.source.connect(entry); this.source.start(now, Math.random() * buffer.duration)
+    }
+    swell.gain.setTargetAtTime(quiet ? 0 : .35 + Math.random() * .65, now, quiet ? 2.5 : 4)
+    const seconds = quiet ? 15 + Math.random() * 30 : 25 + Math.random() * 50
+    this.timer = window.setTimeout(() => {
+      // A quiet stretch lets the next one start with the other group.
+      if (quiet && this.source) { try { this.source.stop() } catch { /* not started */ } this.source.disconnect(); this.source = undefined }
+      void this.turn()
+    }, seconds * 1000)
+  }
+  dispose() {
+    this.abort.abort(); clearTimeout(this.timer)
+    try { this.source?.stop() } catch { /* not started */ }
+    this.source?.disconnect(); this.out?.disconnect(); this.ctx = undefined
+  }
+}
+
 let fade:((seconds:number)=>void) | undefined
 /** Music for the loading screen, one of the tracks at random, looped until the ride begins. */
 export function playMusic(ctx:AudioContext | undefined, volume:number) {

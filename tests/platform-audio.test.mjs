@@ -98,7 +98,7 @@ test('both trains share the PCM bank, with independent door timing and track pos
     for (const dir of [1,-1]) a.platformEvent('close',frame,dir)
     a.platformEvent('reopen',frame,-1)
     const pending = (dir,name) => m.tracks[dir].voices.filter(v=>v.frames && v.start === m.regions[name][0])
-    assert.equal(pending(1,'chime').length,1)
+    assert.equal(pending(1,'chime').length,3)
     assert.equal(pending(-1,'chime').length,0)
     const [slide] = pending(1,'slide')
     assert.equal(pending(-1,'slide').length,0)

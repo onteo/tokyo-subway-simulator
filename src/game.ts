@@ -34,7 +34,7 @@ import {sendTrip} from './share-ui.ts'
 import {RailWorld} from './scene/world.ts'
 import type {LightMode} from './scene/materials.ts'
 import {RailAudio} from './audio.ts'
-import {Announcer} from './announce.ts'
+import {Announcer,Murmur} from './announce.ts'
 import {Hud,views} from './hud.ts'
 import {bindDriveInput} from './drive-input.ts'
 import {emergency,fullPower,notchStep} from './mascon.ts'
@@ -51,6 +51,7 @@ export class Game {
   audioContext?:AudioContext
   private audio:RailAudio
   private voice:Announcer
+  private crowd:Murmur
   private net:Network
   private plan:Journey
   private mode:StartMode
@@ -81,7 +82,7 @@ export class Game {
   private light=prefs.light
   constructor(net:Network,plan:Journey,mode:StartMode,audio:AudioContext|undefined,host:Host){
     this.net=net;this.plan={...plan};this.mode=mode;this.host=host
-    this.audioContext=audio;this.audio=new RailAudio(audio,plan.line);this.voice=new Announcer(audio,plan.line.code)
+    this.audioContext=audio;this.audio=new RailAudio(audio,plan.line);this.voice=new Announcer(audio,plan.line.code);this.crowd=new Murmur(audio)
     this.game=$('#game')
   }
   private trackArrivals(){
@@ -199,7 +200,10 @@ export class Game {
     const volume=prefs.muted?0:prefs.volume,paused=this.stage!=='on'
     if(this.platform)this.audio.updatePlatform(this.platform.view.sound(),paused,volume,this.rate)
     else if(this.sim&&this.world)this.audio.update(this.sim,this.world.mode==='platform'||this.world.mode==='road'?'exterior':this.world.mode,paused,volume,this.rate,this.world.listenerCar,this.world.traffic?.distance)
-    if(this.world)this.voice.level(paused||this.platform?0:volume,['cab','passenger','window'].includes(this.world.mode))
+    if(this.world){
+      this.voice.level(paused||this.platform?0:volume,['cab','passenger','window'].includes(this.world.mode))
+      this.crowd.level(paused||this.platform?0:volume,this.world.mode==='passenger'||this.world.mode==='window')
+    }
   }
   private reverseStop(){
     const {course:c,current}=this.sim
@@ -602,7 +606,7 @@ export class Game {
   dispose(reuse=false){
     this.stopHorn()
     this.stage='off';this.abort.abort();cancelAnimationFrame(this.raf)
-    this.audio.dispose();this.voice.dispose()
+    this.audio.dispose();this.voice.dispose();this.crowd.dispose()
     if(!reuse)endTripAudio(this.audioContext)
     const keep=reuse&&this.world&&!this.world.renderer.getContext().isContextLost()
     this.world?.dispose(!!keep);this.game.replaceChildren()

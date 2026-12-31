@@ -18,7 +18,13 @@ const STOCK = {
   I: [.86, 6.53, 2, 685, 1050, 5.4, .96, 1.14],
   S: [.86, 7.07, 2, 490,  760, 5.0, 1.14, 1.15],
   E: [.61, 0, 0,  625, 1210, 3.8, 1.09, 1.22],
+  // İstanbul's light metro cars: a low, coarse chopper note and louder running gear.
+  M1A: [.68, 5.63, 2, 318, 612, 6.6, 1.24, .92],
+  // Paris Line 6 on rubber tyres: a slow-rising inverter whine and soft running gear.
+  L6: [.98, 6.31, 3, 402, 846, 7.4, .82, 1.09],
 }
+// Tokyo's cars sound the door chime three times; the others once.
+const TRIPLE = new Set('GMHTCYZNFAISE')
 const TAU = 2 * Math.PI
 const wave = new Float32Array(16384)
 for (let i = 0; i < wave.length; i++) wave[i] = Math.sin(TAU * i / wave.length)
@@ -272,6 +278,8 @@ export class RailMixer {
     this.code = options.code === 'Mb' ? 'M' : options.code
     this.stock = STOCK[this.code] ?? STOCK.G
     this.linear = this.code === 'E'
+    this.tyres = this.code === 'L6'
+    this.triple = TRIPLE.has(this.code)
     this.space = new Space(sampleRate)
     this.horn = new AirHorn(sampleRate)
     this.started = this.disposed = false
@@ -446,11 +454,16 @@ export class RailMixer {
     const scatter = this.random() * .027
     const door = (key, level, pitch, balance, begin, duration) =>
       this.play(key, level, pitch, balance, begin, duration, true)
+    // Three strokes .92 s apart, each cut as the next begins; elsewhere the single long one.
+    const chime = (level, pitch, begin, duration) => {
+      if (!this.triple) return door('chime', level, pitch, pan * .5, begin, duration)
+      for (let i = 0; i < 3; i++) door('chime', level * (i ? .94 : 1), pitch, pan * .5, begin + i*.92, i < 2 ? .98 : 1.1)
+    }
     switch (name) {
       case 'close':
         this.stopDoors()
         // One warning as the doors start to close, as on opening.
-        door('chime', .6, tone, pan * .5, at, 3.30)
+        chime(.6, tone, at, 3.30)
         door('switch', .28, .91+scatter, pan, at+1.425)
         door('slide', .26, .91+scatter, pan, at+1.48, 1.9)
         door('shut', .63, .97+scatter, pan, at+3.38)
@@ -470,7 +483,7 @@ export class RailMixer {
         const end = at + .15 + slide
         if (name === 'unlock') {
           door('switch', .31, .96-scatter, pan, at)
-          door('chime', .45, tone*1.03, pan*.5, at+.05, 1.88)
+          chime(.45, tone*1.03, at+.05, 1.88)
         }
         door('slide', .31*strength, .99+scatter, pan, at+.15, slide)
         door('open', .56*strength, .99+scatter, pan, end)
@@ -513,7 +526,7 @@ export class RailMixer {
       const wear = ((Math.imul(id, 16807) + 47) & 255) / 255
       const severity = special ? .71 + .22*wear : id % 5 === 0 ? .95 : .1 + .68*wear*wear
       const near = i < 2 ? 1 : i < 4 ? .76 - this.cab*.32 : .31
-      const grade = severity * near * Math.sqrt(unit(speed/15) / rate)
+      const grade = severity * near * Math.sqrt(unit(speed/15) / rate) * (this.tyres ? .16 : 1)
       const pan = (i < 2 ? .21 : -.27) + this.random()*.117
       const pitch = .84 + speed*.014 + this.random()*.087
       this.play(i % 3 === 0 ? 'seam1' : i % 3 === 1 ? 'seam2' : 'seam3', .46*grade, pitch, pan)
@@ -556,7 +569,7 @@ export class RailMixer {
     field.rail.mix(data, left, right, offset, size, t, ratio, rail*rough, .67 + run*.46, -.19)
     field.roar.mix(data, left, right, offset, size, t, ratio, roar*rough, pace*.986, .16)
     field.draft.mix(data, left, right, offset, size, t, ratio, draft*rough, .8 + run*.37, side*.29*window)
-    field.flange.mix(data, left, right, offset, size, t, ratio, flange * (this.linear ? .53 : .31),
+    field.flange.mix(data, left, right, offset, size, t, ratio, flange * (this.tyres ? .1 : this.linear ? .53 : .31),
       .86 + .15*run, -.4 * clampCurve(steer))
     field.friction.mix(data, left, right, offset, size, t, ratio, friction, .79 + .16*run + .017*lfo,
       -.34 * clampCurve(steer))

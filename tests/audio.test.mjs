@@ -389,7 +389,7 @@ test('reopening cancels closing cues and follows actual travel through a fresh c
       synced(back[3],opened.at)
     }
     const fresh = cues.filter(c=>c.at>=close.at)
-    assert.equal(fresh.filter(c=>c.key==='chime').length,1)
+    assert.equal(fresh.filter(c=>c.key==='chime').length,3)
     synced(fresh.find(c=>c.key==='shut'),reclosed)
     synced(fresh.find(c=>c.key==='latch'),lock.at)
   }

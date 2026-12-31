@@ -114,7 +114,8 @@ export class RailAudio {
     ])
     if (signal.aborted) return
     if (!pcm.byteLength) throw Error('field.wav is empty')
-    const { code, length } = this.line.train
+    // Paris runs the Ginza bodyshell under its own name, with its own sound.
+    const { length } = this.line.train, code = this.line.code === 'L6' ? 'L6' : this.line.train.code
     const config = { code, length, index, pcm }
     if (worklet) {
       try {
