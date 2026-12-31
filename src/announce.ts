@@ -141,7 +141,7 @@ export class Murmur {
     const { ctx, out } = this
     if (!ctx || !out) return
     const on = seated && volume > 0
-    out.gain.setTargetAtTime(on ? volume * .34 : 0, ctx.currentTime, on ? .6 : .12)
+    out.gain.setTargetAtTime(on ? volume * .2 : 0, ctx.currentTime, on ? .6 : .12)
     if (on && !this.heard) { this.heard = true; this.begin() }
   }
   private begin() {
