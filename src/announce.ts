@@ -113,86 +113,68 @@ export class Announcer {
   }
 }
 
-/** Passengers down the car, heard from a seat or by the window and never in the cab: now
- *  and then one of them says a few words in the city's own language, sometimes answered
- *  by another, and then the car is quiet again. */
+/** Passengers talking somewhere down the car, heard from a seat or by the window and never in
+ *  the cab. It comes and goes: a few minutes of talk, a quiet car, another group. The two
+ *  loops are generated walla with no words to follow. */
 export class Murmur {
   private readonly abort = new AbortController()
   private readonly out?:GainNode
-  private readonly language:string
-  private readonly clips = new Map<number, Promise<AudioBuffer>>()
+  private readonly swell?:GainNode
+  private loops?:Promise<AudioBuffer[]>
+  private source?:AudioBufferSourceNode
   private timer = 0
-  private last = 0
-  private listening = false
-  static readonly lines = 12
+  private heard = false
 
-  constructor(private ctx:AudioContext | undefined, line:string) {
-    this.language = line === 'L6' ? 'fr' : line === 'M1A' ? 'tr' : 'ja'
+  constructor(private ctx:AudioContext | undefined) {
     if (!ctx) return
+    const high = new BiquadFilterNode(ctx, { type:'highpass', frequency:190 })
+    const low = new BiquadFilterNode(ctx, { type:'lowpass', frequency:3300 })
+    this.swell = new GainNode(ctx, { gain:0 })
     this.out = new GainNode(ctx, { gain:0 })
-    this.out.connect(ctx.destination)
+    high.connect(low).connect(this.swell).connect(this.out).connect(ctx.destination)
+    this.entry = high
   }
+  private entry?:AudioNode
 
-  /** Audible among the seats, silent in the cab and from outside. */
+  /** Full among the seats, silent in the cab and from outside. */
   level(volume:number, seated:boolean) {
     const { ctx, out } = this
     if (!ctx || !out) return
     const on = seated && volume > 0
-    out.gain.setTargetAtTime(on ? volume : 0, ctx.currentTime, on ? .4 : .1)
-    if (on === this.listening) return
-    this.listening = on
-    clearTimeout(this.timer)
-    if (on) this.wait(8 + Math.random() * 20)
+    out.gain.setTargetAtTime(on ? volume * .34 : 0, ctx.currentTime, on ? .6 : .12)
+    if (on && !this.heard) { this.heard = true; this.begin() }
   }
-  private wait(seconds:number) {
-    this.timer = window.setTimeout(() => void this.speak(), seconds * 1000)
-  }
-  private load(n:number) {
+  private begin() {
     const { ctx } = this
-    let clipped = this.clips.get(n)
-    if (!clipped && ctx) {
-      clipped = clip(ctx, `voice/talk/${this.language}/${String(n).padStart(2, '0')}.mp3`, this.abort.signal)
-      clipped.catch(() => this.clips.delete(n))
-      this.clips.set(n, clipped)
-    }
-    return clipped
-  }
-  private pick() {
-    let n = this.last
-    while (n === this.last) n = 1 + Math.floor(Math.random() * Murmur.lines)
-    return this.last = n
-  }
-  /** One remark from somewhere in the car, and a reply one time in three. */
-  private async speak() {
-    const { ctx, out } = this
-    if (!ctx || !out || !this.listening || this.abort.signal.aborted || ctx.state === 'closed') return
-    try {
-      const side = Math.random() < .5 ? -1 : 1, far = .35 + Math.random() * .65
-      let at = ctx.currentTime + .05
-      for (let turn = 0; turn < (Math.random() < .34 ? 2 : 1); turn++) {
-        const buffer = await this.load(this.pick())
-        if (!buffer || !this.listening) return
-        at = Math.max(at, ctx.currentTime + .05)
-        // Further down the car a voice is quieter and duller.
-        const source = new AudioBufferSourceNode(ctx, { buffer, playbackRate:.97 + Math.random() * .07 })
-        const dull = new BiquadFilterNode(ctx, { type:'lowpass', frequency:3600 - 1700 * far })
-        const thin = new BiquadFilterNode(ctx, { type:'highpass', frequency:170 })
-        const gain = new GainNode(ctx, { gain:(.3 - .17 * far) * (turn ? .85 : 1) })
-        const pan = new StereoPannerNode(ctx, { pan:side * (.25 + .5 * Math.random()) * (turn ? -1 : 1) })
-        source.connect(thin).connect(dull).connect(gain).connect(pan).connect(out)
-        source.start(at)
-        source.onended = () => pan.disconnect()
-        at += buffer.duration + .35 + Math.random() * .5
-      }
-    } catch (error) {
+    if (!ctx) return
+    this.loops = Promise.all(['voice/crowd1.mp3', 'voice/crowd2.mp3'].map(file => clip(ctx, file, this.abort.signal)))
+    this.loops.then(() => this.turn(), error => {
       if (!this.abort.signal.aborted) console.warn('Passenger voices unavailable', error instanceof Error ? error.message : error)
+    })
+  }
+  /** One stretch of talk or of quiet, then the next. */
+  private async turn() {
+    const { ctx, swell, entry } = this
+    if (!ctx || !swell || !entry || !this.loops || this.abort.signal.aborted || ctx.state === 'closed') return
+    const loops = await this.loops
+    const quiet = Math.random() < .28, now = ctx.currentTime
+    if (!quiet && !this.source) {
+      const buffer = loops[Math.floor(Math.random() * loops.length)]
+      this.source = new AudioBufferSourceNode(ctx, { buffer, loop:true, playbackRate:.96 + Math.random() * .08 })
+      this.source.connect(entry); this.source.start(now, Math.random() * buffer.duration)
     }
-    if (this.listening) this.wait(18 + Math.random() * 45)
+    swell.gain.setTargetAtTime(quiet ? 0 : .35 + Math.random() * .65, now, quiet ? 2.5 : 4)
+    const seconds = quiet ? 15 + Math.random() * 30 : 25 + Math.random() * 50
+    this.timer = window.setTimeout(() => {
+      // A quiet stretch lets the next one start with the other group.
+      if (quiet && this.source) { try { this.source.stop() } catch { /* not started */ } this.source.disconnect(); this.source = undefined }
+      void this.turn()
+    }, seconds * 1000)
   }
   dispose() {
     this.abort.abort(); clearTimeout(this.timer)
-    this.listening = false
-    this.out?.disconnect(); this.ctx = undefined
+    try { this.source?.stop() } catch { /* not started */ }
+    this.source?.disconnect(); this.out?.disconnect(); this.ctx = undefined
   }
 }
 
